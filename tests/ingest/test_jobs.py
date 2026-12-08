@@ -3,7 +3,7 @@ from datetime import timedelta
 import pytest
 from sqlalchemy import select
 
-from undertow.data.models import Game, GoalieGameStats, JobRun, Player
+from undertow.data.models import Game, GoalieGameStats, JobRun, Player, RawSnapshot, ShotEvent
 from undertow.ingest import jobs, sync
 from undertow.ingest.feed import FeedError
 
@@ -104,3 +104,99 @@ def test_run_job_records_success_and_failure_without_raising(session_factory):
         runs = {r.job: r for r in s.scalars(select(JobRun))}
     assert runs["ok_job"].ok and runs["ok_job"].detail == "did things"
     assert not runs["bad_job"].ok and "feed down" in runs["bad_job"].detail
+
+
+class CountingFeed:
+    """Wraps a feed and counts the calls made to each endpoint."""
+
+    def __init__(self, inner):
+        self._inner = inner
+        self.calls: list[tuple[str, tuple]] = []
+
+    def __getattr__(self, name):
+        def call(*args):
+            self.calls.append((name, args))
+            return getattr(self._inner, name)(*args)
+
+        return call
+
+    def count(self, name: str) -> int:
+        return sum(1 for n, _ in self.calls if n == name)
+
+
+def shot_count(session_factory, game_id=210) -> int:
+    with session_factory() as s:
+        return len(s.scalars(select(ShotEvent.id).where(ShotEvent.game_id == game_id)).all())
+
+
+def test_play_by_play_is_fetched_once_when_a_game_first_goes_final(session_factory, feed, seeded):
+    # Game 210 has a recorded play-by-play; pretend it is being played now.
+    start = game(session_factory, 210).start_utc
+    counting = CountingFeed(feed)
+    jobs._fetch_games(session_factory, counting, [210], start + timedelta(hours=3))
+    assert counting.calls == [("game_summary", (210,)), ("play_by_play", (210,))]
+    assert shot_count(session_factory) == 70
+    # Later box-score fetches (live poll, nightly re-sync) do not fetch it again.
+    jobs._fetch_games(session_factory, counting, [210], start + timedelta(hours=4))
+    assert counting.count("play_by_play") == 1
+
+
+def test_a_play_by_play_failure_never_blocks_the_box_score(session_factory, feed, seeded):
+    # Game 227 has no play-by-play fixture, so that fetch fails; the box score is still stored.
+    now = seeded + timedelta(hours=2)
+    assert jobs._fetch_games(session_factory, feed, [227], now) == 1
+    assert game(session_factory).final_at == now
+    assert shot_count(session_factory, 227) == 0
+
+
+def test_reconcile_refetches_play_by_play_with_the_box_score(session_factory, feed, seeded):
+    start = game(session_factory, 210).start_utc
+    t0 = start + timedelta(hours=3)
+    counting = CountingFeed(feed)
+    jobs._fetch_games(session_factory, counting, [210], t0)
+    jobs.reconcile_finals(session_factory, counting, now=t0 + timedelta(hours=6))
+    jobs.reconcile_finals(session_factory, counting, now=t0 + timedelta(hours=24))
+    assert counting.count("play_by_play") == 3  # at the final, +6 h and +24 h
+    assert shot_count(session_factory) == 70  # replaced each time, never doubled
+    jobs.reconcile_finals(session_factory, counting, now=t0 + timedelta(days=5))
+    assert counting.count("play_by_play") == 3
+
+
+def test_catch_up_fetches_only_recent_finals_that_have_no_play_by_play(
+    session_factory, feed, seeded
+):
+    with session_factory() as s:
+        sync.sync_game(s, feed, 210)  # a final with a box score and no shots, as in production
+        s.commit()
+    start = game(session_factory, 210).start_utc
+    with session_factory() as s:
+        # Leave only game 210 final, so the job has exactly one game to consider.
+        for g in s.scalars(select(Game).where(Game.id != 210)):
+            g.status = "scheduled"
+        s.commit()
+    counting = CountingFeed(feed)
+    detail = jobs.catch_up_play_by_play(
+        session_factory, counting, [8], now=start + timedelta(days=2)
+    )
+    assert detail == "play_by_play=1/1 missing=1"
+    assert counting.calls == [("play_by_play", (210,))]
+    assert shot_count(session_factory) == 70
+    with session_factory() as s:
+        assert s.scalar(select(RawSnapshot).where(RawSnapshot.url == "fixture://pxp:210"))
+    # Nothing missing now: no requests at all.
+    again = jobs.catch_up_play_by_play(
+        session_factory, NoNetworkFeed(), [8], now=start + timedelta(days=2)
+    )
+    assert again == "no finals missing play-by-play"
+
+
+def test_catch_up_ignores_old_games_and_other_seasons(session_factory, feed, seeded):
+    with session_factory() as s:
+        sync.sync_game(s, feed, 210)
+        s.commit()
+    start = game(session_factory, 210).start_utc
+    none = "no finals missing play-by-play"
+    late = start + jobs.PBP_CATCH_UP_LOOKBACK + timedelta(days=200)
+    assert jobs.catch_up_play_by_play(session_factory, NoNetworkFeed(), [8], now=late) == none
+    soon = start + timedelta(days=1)
+    assert jobs.catch_up_play_by_play(session_factory, NoNetworkFeed(), [11], now=soon) == none

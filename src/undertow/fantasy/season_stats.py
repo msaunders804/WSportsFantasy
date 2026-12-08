@@ -123,6 +123,8 @@ class SeasonStats:
     skaters: list[SkaterSeason]
     goalies: list[GoalieSeason]
     games: int  # final games the totals come from
+    is_current: bool = False  # the season being played now, so the totals are still growing
+    through: date | None = None  # Eastern date of the latest final game counted
 
 
 @dataclass
@@ -206,11 +208,10 @@ def _compute(session: Session, season_id: int) -> SeasonStats | None:
     season = session.get(Season, season_id)
     if season is None:
         return None
-    games = len(
-        session.scalars(
-            select(Game.id).where(Game.season_id == season_id, Game.status == "final")
-        ).all()
-    )
+    starts = session.scalars(
+        select(Game.start_utc).where(Game.season_id == season_id, Game.status == "final")
+    ).all()
+    games = len(starts)
     skaters: dict[int, SkaterSeason] = {}
     rows = session.execute(
         select(SkaterGameStats, Player, ProTeam.code)
@@ -283,6 +284,8 @@ def _compute(session: Session, season_id: int) -> SeasonStats | None:
         skaters=sorted(skaters.values(), key=lambda p: (-p.fantasy, p.name)),
         goalies=sorted(goalies.values(), key=lambda p: (-p.fantasy, p.name)),
         games=games,
+        is_current=bool(season.is_current),
+        through=eastern_date(max(starts)) if starts else None,
     )
 
 

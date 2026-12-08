@@ -1,0 +1,128 @@
+/* Games index and Game in Review. Phone first. Uses the site tokens. */
+.wrap.games, .wrap.review { max-width: 760px; }
+.wrap.games h1, .wrap.review h1 { margin-top: var(--space-3); font-size: clamp(1.8rem, 6.4vw, 2.8rem); }
+.wrap.games h2, .wrap.review h2 { margin-top: var(--space-6); font-size: clamp(1.3rem, 4.4vw, 1.6rem); }
+.wrap.review h3, .wrap.games h3 { margin-top: var(--space-4); }
+.crumb-back { display: inline-block; margin-top: var(--space-2); font-size: 0.9rem; }
+.review .eyebrow { display: block; margin: var(--space-4) 0 0; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.tag { display: inline-block; border: 1px solid var(--border); border-radius: 999px; padding: 2px 10px; font-size: 0.75rem; font-weight: 700; color: var(--text-muted); white-space: nowrap; }
+.tag.small { padding: 0 7px; font-size: 0.7rem; }
+.tag.live { color: var(--accent); border-color: var(--accent); }
+.story-team { display: inline-block; min-width: 2.6em; text-align: center; border-radius: 6px; padding: 1px 6px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.03em; background: var(--surface-2); color: var(--text-muted); }
+
+/* Index */
+h3.day { font-family: var(--font-body); font-size: 0.82rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-muted); margin: var(--space-5) 0 var(--space-2); }
+.upcoming { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.upcoming li { display: grid; grid-template-columns: 1fr auto; gap: 2px var(--space-3); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--border); }
+.upcoming li:last-child { border-bottom: 0; }
+.up-teams strong { font-weight: 600; }
+.up-when { font-weight: 600; white-space: nowrap; text-align: right; }
+.up-where, .up-chance { grid-column: 1 / -1; font-size: 0.85rem; }
+.cards { display: grid; gap: var(--space-3); }
+.game-card { display: grid; grid-template-columns: 1fr auto; gap: var(--space-2) var(--space-3); padding: var(--space-4); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); text-decoration: none; }
+.game-card:hover { border-color: var(--primary); }
+.gc-score { display: grid; gap: 2px; }
+.gc-row { display: flex; justify-content: space-between; gap: var(--space-3); font-family: var(--font-heading); font-size: 1.15rem; color: var(--text-muted); }
+.gc-row.won { color: var(--text); font-weight: 700; }
+.gc-goals { min-width: 1.4em; text-align: right; }
+.gc-meta { align-self: center; }
+.gc-story { grid-column: 1 / -1; color: var(--text); font-size: 0.95rem; }
+.gc-link { grid-column: 1 / -1; color: var(--primary); font-weight: 600; font-size: 0.9rem; }
+.pager { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--space-3); margin: var(--space-5) 0; font-size: 0.9rem; }
+.pager > :last-child { text-align: right; }
+@media (min-width: 700px) { .cards { grid-template-columns: 1fr 1fr; } }
+
+/* Scoreboard */
+.scoreboard { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-4); margin-top: var(--space-4); }
+.sb-row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--space-3); padding: 6px 0; color: var(--text-muted); }
+.sb-row.won { color: var(--text); }
+.sb-code { min-width: 3.2em; text-align: center; border-radius: 8px; padding: 2px 6px; font-size: 0.8rem; font-weight: 700; background: var(--surface-2); }
+.sb-name { font-family: var(--font-heading); font-size: 1.1rem; font-weight: 500; }
+.sb-row.won .sb-name { font-weight: 700; }
+.sb-goals { font-family: var(--font-heading); font-size: 2rem; font-weight: 700; line-height: 1; min-width: 1.2em; text-align: right; }
+.sb-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--space-3); margin: var(--space-3) 0 0; padding-top: var(--space-3); border-top: 1px solid var(--border); font-size: 0.88rem; color: var(--text-muted); }
+
+/* Storylines */
+.stories { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+.story { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--primary); border-radius: var(--radius-sm); padding: var(--space-3) var(--space-4); }
+.story-text { font-size: 1.05rem; font-weight: 600; margin: var(--space-2) 0; }
+.nums { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); margin: 0; }
+.nums div { display: grid; }
+.nums dt { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
+.nums dd { margin: 0; font-weight: 600; }
+.more, .plain { list-style: none; margin: 0; padding: 0; }
+.more li { padding: var(--space-2) 0; border-bottom: 1px solid var(--border); }
+.more li:last-child { border-bottom: 0; }
+.stars { margin: 0; padding-left: 1.4em; }
+.stars li { padding: 2px 0; }
+
+/* Charts */
+.chart { margin: var(--space-3) 0 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-3); }
+.chart svg { display: block; width: 100%; height: auto; max-width: 620px; margin: 0 auto; }
+.legend { list-style: none; display: flex; flex-wrap: wrap; gap: 4px var(--space-4); margin: 0 0 var(--space-2); padding: 0; font-size: 0.82rem; color: var(--text-muted); }
+.legend li { display: inline-flex; align-items: center; gap: 6px; }
+.swatch { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+.swatch.s-away { background: var(--primary); }
+.swatch.s-home { background: var(--accent); }
+.swatch.ring { background: transparent; border: 2px solid; }
+.swatch.ring.s-away { border-color: var(--primary); }
+.swatch.ring.s-home { border-color: var(--accent); }
+.swatch.goal-dot { background: var(--text); width: 9px; height: 9px; }
+svg .grid { stroke: var(--border); stroke-width: 1; }
+svg .grid.period { stroke: var(--text-muted); opacity: 0.45; }
+svg .axis { fill: var(--text-muted); font-size: 10px; font-family: var(--font-body); }
+svg .end-label { fill: var(--text); font-size: 11px; font-weight: 700; font-family: var(--font-body); }
+svg .flow-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+svg .flow-line.s-away, svg .map-shot.s-away { stroke: var(--primary); }
+svg .flow-line.s-home, svg .map-shot.s-home { stroke: var(--accent); }
+svg .flow-goal, svg .map-goal { stroke: var(--surface); stroke-width: 2; }
+svg .flow-goal.s-away, svg .map-goal.s-away { fill: var(--primary); }
+svg .flow-goal.s-home, svg .map-goal.s-home { fill: var(--accent); }
+svg .map-shot { fill: none; stroke-width: 2.5; opacity: 0.85; }
+svg .map-goal { stroke-width: 3; }
+svg .ice { fill: var(--surface-2); stroke: var(--border); stroke-width: 2; }
+svg .rink-line { stroke: var(--border); stroke-width: 2; fill: none; }
+svg .rink-line.zone { stroke-width: 3; }
+svg .crease { fill: var(--border); stroke: none; }
+.ends { display: flex; justify-content: space-between; gap: var(--space-3); max-width: 620px; margin: var(--space-2) auto 0; font-size: 0.78rem; color: var(--text-muted); }
+.ends span:last-child { text-align: right; }
+.chart figcaption { margin-top: var(--space-2); }
+
+/* Scoring summary */
+h3.period { font-family: var(--font-body); font-size: 0.82rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-muted); margin: var(--space-4) 0 var(--space-2); }
+.goals { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.goals li { display: grid; grid-template-columns: 3.2em 1fr; gap: 2px var(--space-3); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--border); }
+.goals li:last-child { border-bottom: 0; }
+.g-time { font-weight: 600; color: var(--text-muted); }
+.g-assists { display: block; font-size: 0.88rem; }
+.g-score { grid-column: 2; font-size: 0.82rem; color: var(--text-muted); }
+
+/* Tables and panels */
+.review table.data th, .review table.data td { white-space: normal; }
+.review table.data td.num { white-space: nowrap; }
+.review table.data thead th { position: static; }
+/* These two tables always fit a phone, so they do not scroll and a help tip can overflow them. */
+.review .table-scroll.fit { overflow: visible; }
+.review .table-scroll.fit thead th { background: transparent; }
+table.compare tr.sub th, table.compare tr.sub td { color: var(--text-muted); font-size: 0.85rem; padding-top: 4px; padding-bottom: 4px; }
+table.compare tr.sub th { padding-left: var(--space-5); }
+.two-up { display: grid; gap: var(--space-3); }
+@media (min-width: 640px) { .two-up { grid-template-columns: 1fr 1fr; } }
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: var(--space-3) var(--space-4); }
+.panel h3 { margin: 0 0 var(--space-2); font-size: 1rem; }
+.panel li { padding: var(--space-2) 0; border-bottom: 1px solid var(--border); }
+.panel li:last-child { border-bottom: 0; }
+.block { display: block; }
+.series li { padding: 2px 0; }
+details.box .table-scroll { margin-bottom: 0; }
+
+/* Help tips: a "?" that explains things on hover, focus or tap (same as the app's) */
+.help { position: relative; display: inline-block; vertical-align: middle; margin-left: 6px; text-transform: none; letter-spacing: 0; font-weight: 400; font-family: var(--font-body); }
+.help-btn { width: 24px; height: 24px; padding: 0; border-radius: 50%; border: 1px solid var(--text-muted); background: transparent; color: var(--text-muted); font: inherit; font-size: 0.72rem; font-weight: 700; line-height: 1; cursor: help; display: inline-grid; place-items: center; }
+.help-btn:hover, .help.open .help-btn { color: var(--primary); border-color: var(--primary); }
+.help-tip { display: none; white-space: normal; position: absolute; z-index: 20; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); width: max-content; max-width: min(260px, 70vw); background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; font-size: 0.82rem; line-height: 1.45; box-shadow: 0 10px 30px rgba(0,0,0,0.35); text-align: left; }
+.help:hover .help-tip, .help:focus-within .help-tip, .help.open .help-tip { display: block; }
+.help.right .help-tip { left: auto; right: -8px; transform: none; }
+.help.left .help-tip { left: -8px; transform: none; }
