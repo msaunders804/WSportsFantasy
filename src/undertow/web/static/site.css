@@ -193,3 +193,7 @@ footer p { margin-bottom: var(--space-2); }
   .bar-nav { justify-content: flex-end; margin: 0; padding: 0; overflow: visible; }
 }
 [data-section="fantasy"] .nav-link[href="/fantasy"] { color: var(--text); background: var(--surface); border-color: var(--border); }
+
+/* "Sign-ups are closed" note at the top of the fantasy page. */
+.closed-note { display: grid; gap: 4px; margin-bottom: var(--space-5); padding: var(--space-4); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border)); border-left: 5px solid var(--accent); border-radius: var(--radius); }
+.closed-note strong { font-family: var(--font-heading); font-size: 1.15rem; }

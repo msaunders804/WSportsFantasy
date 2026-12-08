@@ -92,6 +92,8 @@ def create_app() -> FastAPI:
     if accounts_on and settings.is_prod and settings.secret_key == "dev-only-change-me":
         raise RuntimeError("SECRET_KEY must be set to a long random value before accounts open.")
     templates.env.globals["accounts_enabled"] = accounts_on
+    signups_open = settings.signups_open
+    templates.env.globals["signups_open"] = signups_open
     app = FastAPI(title=settings.app_name, docs_url=None if settings.is_prod else "/docs")
     app.mount("/static", StaticFiles(directory=WEB_DIR / "static"), name="static")
     signup_limiter = RateLimiter(max_events=5, window_seconds=600)
@@ -147,12 +149,19 @@ def create_app() -> FastAPI:
     def fantasy_landing(
         request: Request, member: User | None = Depends(security.optional_user)
     ) -> Response:
+        if not signups_open:
+            # Sign-ups are closed: the fantasy page is the guide, for members and visitors alike.
+            return templates.TemplateResponse(
+                request, "fantasy101.html", {"app_name": settings.app_name}
+            )
         if member is not None and accounts_on:
             return RedirectResponse("/home", status_code=303)
         return landing(request)
 
     @app.post("/signup")
     async def signup(request: Request, session: Session = Depends(get_session)) -> Response:
+        if not signups_open:
+            return RedirectResponse("/fantasy", status_code=303)
         body = await request.body()
         if len(body) > MAX_FORM_BYTES:
             return Response(status_code=413)
@@ -193,6 +202,8 @@ def create_app() -> FastAPI:
 
     @app.get("/fantasy-101", response_class=HTMLResponse)
     def fantasy_101(request: Request) -> Response:
+        if not signups_open:
+            return RedirectResponse("/fantasy", status_code=302)  # the guide lives there now
         return templates.TemplateResponse(
             request, "fantasy101.html", {"app_name": settings.app_name}
         )
