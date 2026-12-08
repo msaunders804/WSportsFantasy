@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% from "partials/help.html" import help %}
+{% block title %}PWHL games: results and what stood out | Undertow Sports{% endblock %}
+{% block description %}Every PWHL game in plain words: the score, what stood out for each team, and what is coming up this week.{% endblock %}
+{% block head_extra %}
+  <link rel="stylesheet" href="/static/games.css?v={{ v }}">
+  <script src="/static/help.js?v={{ v }}" defer></script>
+{% endblock %}
+{% block content %}
+<section class="block">
+  <div class="wrap games">
+    <h1>Games</h1>
+    <p class="lede muted">Every PWHL game in plain words. Open a finished game for its Game in Review: what happened, and what went right for each team.</p>
+
+    {% if coming %}
+    <h2 id="coming-up">Coming up this week</h2>
+    <p class="muted fine">All times are Eastern.</p>
+    {% for group in coming %}
+    <h3 class="day">{{ group.label }}</h3>
+    <ul class="upcoming">
+      {% for g in group.games %}
+      <li>
+        <span class="up-teams"><strong>{{ g.away.short }}</strong> at <strong>{{ g.home.short }}</strong></span>
+        <span class="up-when">{% if g.live %}<span class="tag live">Under way</span>{% else %}{{ g.time }}{% endif %}</span>
+        <span class="up-where muted">{{ g.venue }}{% if g.location %}, {{ g.location }}{% endif %}</span>
+        {# PREDICTION SLOT. When a win probability saved before the game exists, set
+           `home_win_probability` on the game (content/game_review.py, UpcomingGame) and it
+           shows here. Nothing sets it yet, so nothing is shown. #}
+        {% if g.home_win_probability is not none %}
+        <span class="up-chance muted">{{ g.home.short }} {{ (g.home_win_probability * 100) | round | int }}% to win</span>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% endfor %}
+    {% endif %}
+
+    <h2 id="results">{% if results.page == 1 %}Latest results{% else %}Earlier results{% endif %}</h2>
+    {% if not results.days %}
+    <p class="muted">No finished games are loaded yet. Check back after the next game.</p>
+    {% endif %}
+    {% for group in results.days %}
+    <h3 class="day">{{ group.label }}</h3>
+    <div class="cards">
+      {% for r in group.games %}
+      <a class="game-card" href="/games/{{ r.game_id }}" aria-label="{{ r.headline }}. Open the Game in Review.">
+        <span class="gc-score">
+          <span class="gc-row{% if r.winner.id == r.away.id %} won{% endif %}"><span class="gc-team">{{ r.away.short }}</span><span class="gc-goals">{{ r.away_goals }}</span></span>
+          <span class="gc-row{% if r.winner.id == r.home.id %} won{% endif %}"><span class="gc-team">{{ r.home.short }}</span><span class="gc-goals">{{ r.home_goals }}</span></span>
+        </span>
+        <span class="gc-meta"><span class="tag">{{ result_labels[r.result_type] }}</span></span>
+        {% if r.top_storyline %}<span class="gc-story">{{ r.top_storyline.sentence }}</span>{% endif %}
+        <span class="gc-link">Game in Review ›</span>
+      </a>
+      {% endfor %}
+    </div>
+    {% endfor %}
+
+    {% if results.pages > 1 %}
+    <nav class="pager" aria-label="More results">
+      {% if results.page > 1 %}<a href="/games{% if results.page > 2 %}?page={{ results.page - 1 }}{% endif %}#results">‹ Newer games</a>{% else %}<span></span>{% endif %}
+      <span class="muted">Page {{ results.page }} of {{ results.pages }}</span>
+      {% if results.page < results.pages %}<a href="/games?page={{ results.page + 1 }}#results">Earlier games ›</a>{% else %}<span></span>{% endif %}
+    </nav>
+    {% endif %}
+
+    <p class="muted fine">Undertow is an independent fan project and is not affiliated with the PWHL. Scores and stats come from the league's public data feed and may contain small errors.</p>
+  </div>
+</section>
+{% endblock %}

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{% if data %}{{ data.season_name }} stats and fantasy points{% else %}Stats{% endif %} | Undertow Fantasy{% endblock %}
 {% block head_extra %}
-  <meta name="description" content="Every PWHL player's stats from last season, and the fantasy points they would have scored under Undertow's standard scoring.">
+  <meta name="description" content="Every PWHL player's stats by season, and the fantasy points they score under Undertow's standard scoring.">
   <link rel="stylesheet" href="/static/stats.css?v={{ v }}">
   <script src="/static/stats.js?v={{ v }}" defer></script>
 {% endblock %}
@@ -13,7 +13,8 @@
     <p>Past-season stats are not loaded yet. Check back soon.</p>
     {% else %}
     <h1>{{ data.season_name }}: stats and fantasy points</h1>
-    <p class="lede muted">Here is how every player would have scored in fantasy last season, using our standard scoring. {{ data.games }} games, {{ data.skaters | length }} skaters and {{ data.goalies | length }} goalies who played.</p>
+    <p class="lede muted">{% if data.is_current %}Here is how every player is scoring in fantasy this season so far, using our standard scoring.{% else %}Here is how every player would have scored in fantasy in the {{ data.season_name }}, using our standard scoring.{% endif %} {{ data.games }} {{ "game" if data.games == 1 else "games" }}, {{ data.skaters | length }} skaters and {{ data.goalies | length }} goalies who played.</p>
+    {% if data.through %}<p class="muted fine">{% if data.is_current %}Updated through the games of{% else %}Final totals. Last game:{% endif %} {{ data.through.strftime("%B") }} {{ data.through.day }}, {{ data.through.year }}.</p>{% endif %}
     {% if seasons | length > 1 %}
     <p class="muted fine">Season:
       {% for sid, name in seasons %}{% if sid == data.season_id %}<strong>{{ name }}</strong>{% else %}<a href="/stats?season={{ sid }}">{{ name }}</a>{% endif %}{% if not loop.last %} · {% endif %}{% endfor %}
