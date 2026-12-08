@@ -30,6 +30,7 @@ from undertow.web import (
     security,
     stats,
     team_live,
+    teams,
 )
 from undertow.web import preview_data as sample
 from undertow.web.ratelimit import RateLimiter
@@ -211,6 +212,7 @@ def create_app() -> FastAPI:
 
     app.include_router(stats.router)
     app.include_router(games.router)
+    app.include_router(teams.router)
 
     predictions_on = settings.predictions_enabled or not settings.is_prod
     templates.env.globals["predictions_enabled"] = predictions_on

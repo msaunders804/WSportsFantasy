@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% from "partials/help.html" import help %}
+{% from "partials/marks.html" import logo_code, face %}
+{% block title %}{{ t.club.name }}: how they are playing | Undertow Sports{% endblock %}
+{% block description %}{{ t.club.name }} this season in plain words: record, top scorers, fantasy standouts and what they need to work on.{% endblock %}
+{% block head_extra %}
+  <link rel="stylesheet" href="/static/games.css?v={{ v }}">
+  <link rel="stylesheet" href="/static/teams.css?v={{ v }}">
+  <script src="/static/help.js?v={{ v }}" defer></script>
+{% endblock %}
+{% block content %}
+<section class="game-hero conf-{{ t.club.conference | lower }}">
+  {% include "partials/wave.html" %}
+  <div class="wrap team-wrap">
+    <a class="crumb-back" href="/teams">‹ All teams</a>
+    <div class="team-head">
+      {{ logo_code(t.club.code, logos, "xl", link=False) }}
+      <div>
+        <p class="eyebrow">{% if t.club.conference %}{{ t.club.conference }}ern Conference{% else %}PWHL{% endif %}</p>
+        <h1>{{ t.club.name }}</h1>
+      </div>
+    </div>
+    <div class="team-tiles">
+      <div class="team-stat"><strong>{{ t.line.points }}</strong><span>{{ "point" if t.line.points == 1 else "points" }} in {{ t.line.gp }} {{ "game" if t.line.gp == 1 else "games" }}</span></div>
+      <div class="team-stat"><strong>{{ ordinal(t.conference_place) }}</strong><span>of {{ t.conference_size }} in the {{ t.club.conference or "league" }}</span></div>
+      <div class="team-stat"><strong>{{ t.line.goals_for }}-{{ t.line.goals_against }}</strong><span>goals for and against</span></div>
+      {% if race %}<a class="team-stat link" href="/playoff-race"><strong>{{ race.pct }}%</strong><span>chance to make the playoffs ›</span></a>{% endif %}
+    </div>
+  </div>
+</section>
+
+<section class="block after-hero">
+  <div class="wrap team-wrap">
+    <div class="team-story">
+      <p class="story-kicker">How they're playing</p>
+      <h2>{{ t.headline }}</h2>
+      <p>{{ t.summary }}</p>
+      {% if t.early and t.line.gp %}<p class="fine">It's only {{ t.line.gp }} {{ "game" if t.line.gp == 1 else "games" }}, so read this as a first impression, not a verdict. League ranks jump around this early.</p>{% endif %}
+      {% if t.working or t.to_work_on %}
+      <div class="story-cols">
+        {% if t.working %}
+        <div class="story-col good">
+          <h3>What's working</h3>
+          <ul>{% for s in t.working %}<li>{{ s }}</li>{% endfor %}</ul>
+        </div>
+        {% endif %}
+        {% if t.to_work_on %}
+        <div class="story-col focus">
+          <h3>What to work on</h3>
+          <ul>{% for s in t.to_work_on %}<li>{{ s }}</li>{% endfor %}</ul>
+        </div>
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+
+    {% if t.measures %}
+    <h2 class="squiggle">The numbers behind it</h2>
+    <div class="measures">
+      {% for m in t.measures %}
+      <div class="measure {{ m.standing }}">
+        <span class="measure-label">{{ m.label }} {{ help(m.label, m.tip) }}</span>
+        <strong>{{ m.value }}</strong>
+        <span class="measure-place">{{ ordinal(m.place) }} of {{ m.of }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    <p class="fine">Places compare this team with the rest of the league, best first. Green is the top third, coral the bottom third.</p>
+    {% endif %}
+
+    {% if t.scorers %}
+    <h2 class="squiggle">Top scorers</h2>
+    <ol class="scorers">
+      {% for s in t.scorers %}
+      <li>
+        <a href="/stats/player/{{ s.player_id }}">
+          {{ face(s.player_id, s.name, "md") }}
+          <span class="scorer-name">{{ s.name }}<span class="scorer-pos">{{ {"F": "Forward", "D": "Defender"}.get(s.position, s.position) }}</span></span>
+          <span class="scorer-line"><strong>{{ s.points }}</strong> {{ "point" if s.points == 1 else "points" }}<span class="scorer-split">{{ s.goals }} {{ "goal" if s.goals == 1 else "goals" }}, {{ s.assists }} {{ "assist" if s.assists == 1 else "assists" }} · {{ s.shots }} {{ "shot" if s.shots == 1 else "shots" }}</span></span>
+        </a>
+      </li>
+      {% endfor %}
+    </ol>
+    {% endif %}
+
+    {% if fantasy %}
+    <h2 class="squiggle">Fantasy impact</h2>
+    <ul class="fantasy-notes">
+      <li><strong>{{ fantasy.best.name }}</strong> is the team's top fantasy scorer with {{ fantasy.best.fantasy | pts }} points{% if fantasy.best_share %}, {{ fantasy.best_share }}% of everything the team has put up{% endif %}.</li>
+      {% if fantasy.by_game %}<li>Game for game, <strong>{{ fantasy.by_game.name }}</strong> has been the best value: {{ fantasy.by_game.fpg | pts(2) }} fantasy points a game.</li>{% endif %}
+      {% if fantasy.top_goalie and fantasy.top_goalie.player_id != fantasy.best.player_id and fantasy.top_goalie.fantasy > 0 %}<li>In goal, <strong>{{ fantasy.top_goalie.name }}</strong> has {{ fantasy.top_goalie.fantasy | pts }} fantasy points in {{ fantasy.top_goalie.gp }} {{ "game" if fantasy.top_goalie.gp == 1 else "games" }}.</li>{% endif %}
+    </ul>
+    <div class="table-wrap">
+    <table class="team-table">
+      <thead><tr><th scope="col">Player</th><th scope="col">Pos</th><th class="num" scope="col">Games</th><th class="num" scope="col">Fantasy pts</th><th class="num" scope="col">Per game</th><th class="num" scope="col">League rank</th></tr></thead>
+      <tbody>
+        {% for p, overall, at_pos in fantasy.rows %}
+        <tr>
+          <td class="who">{{ face(p.player_id, p.name, "sm") }}<a href="/stats/player/{{ p.player_id }}">{{ p.name }}</a></td>
+          <td>{{ p.pos }}</td><td class="num">{{ p.gp }}</td>
+          <td class="num"><strong>{{ p.fantasy | pts }}</strong></td><td class="num">{{ p.fpg | pts(2) }}</td>
+          <td class="num">#{{ overall }} of {{ fantasy.total_players }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    <p class="fine">Fantasy points use Undertow's standard scoring. <a href="/stats">See every player</a> · <a href="/fantasy">How fantasy works</a></p>
+    {% endif %}
+
+    {% if t.upcoming %}
+    <h2 class="squiggle">Coming up</h2>
+    <ul class="team-games">
+      {% for g in t.upcoming %}
+      <li>
+        {{ logo_code(g.opponent.code, logos, "md") }}
+        <span class="tg-main"><strong>{{ "vs" if g.home else "at" }} {{ g.opponent.name }}</strong><span class="tg-sub">{{ day_of(g.start_utc) }} · {{ time_of(g.start_utc) }}</span></span>
+        {% if loop.first and chance is not none %}<a class="tg-side" href="/predictions"><strong>{{ chance }}%</strong><span>chance to win</span></a>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+
+    {% if t.recent %}
+    <h2 class="squiggle">Latest results</h2>
+    <ul class="team-games">
+      {% for g in t.recent %}
+      <li class="{{ "won" if g.won else "lost" }}">
+        {{ logo_code(g.opponent.code, logos, "md") }}
+        <span class="tg-main"><strong>{{ g.label }}</strong><span class="tg-sub">{{ "vs" if g.home else "at" }} {{ g.opponent.name }} · {{ g.day.strftime("%b") }} {{ g.day.day }}</span></span>
+        <a class="tg-side" href="/games/{{ g.game_id }}"><span>Game in Review ›</span></a>
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+
+    <p class="muted fine">The sentences on this page are built from the numbers, the same way for every team. Undertow is an independent fan project and is not affiliated with the PWHL. Numbers come from the league's public data feed and may contain small errors.</p>
+  </div>
+</section>
+{% endblock %}

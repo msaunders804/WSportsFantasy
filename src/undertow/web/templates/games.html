@@ -24,8 +24,8 @@
     <a class="feature" href="/games/{{ f.game_id }}" aria-label="{{ f.headline }}. Open the Game in Review.">
       <span class="feature-label">Latest Game in Review</span>
       <span class="feature-score">
-        <span class="fs-side{% if f.winner.id == f.away.id %} won{% endif %}">{{ logo(f.away, logos, "lg") }}<span class="fs-name">{{ f.away.short }}</span><span class="fs-goals">{{ f.away_goals }}</span></span>
-        <span class="fs-side{% if f.winner.id == f.home.id %} won{% endif %}">{{ logo(f.home, logos, "lg") }}<span class="fs-name">{{ f.home.short }}</span><span class="fs-goals">{{ f.home_goals }}</span></span>
+        <span class="fs-side{% if f.winner.id == f.away.id %} won{% endif %}">{{ logo(f.away, logos, "lg", link=False) }}<span class="fs-name">{{ f.away.short }}</span><span class="fs-goals">{{ f.away_goals }}</span></span>
+        <span class="fs-side{% if f.winner.id == f.home.id %} won{% endif %}">{{ logo(f.home, logos, "lg", link=False) }}<span class="fs-name">{{ f.home.short }}</span><span class="fs-goals">{{ f.home_goals }}</span></span>
       </span>
       {% if f.top_storyline %}
       {% set k = kickers.get(f.top_storyline.key) %}
@@ -78,8 +78,8 @@
       {% for r in group.games %}
       <a class="game-card" href="/games/{{ r.game_id }}" aria-label="{{ r.headline }}. Open the Game in Review.">
         <span class="gc-score">
-          <span class="gc-row{% if r.winner.id == r.away.id %} won{% endif %}">{{ logo(r.away, logos, "sm") }}<span class="gc-team">{{ r.away.short }}</span><span class="gc-goals">{{ r.away_goals }}</span></span>
-          <span class="gc-row{% if r.winner.id == r.home.id %} won{% endif %}">{{ logo(r.home, logos, "sm") }}<span class="gc-team">{{ r.home.short }}</span><span class="gc-goals">{{ r.home_goals }}</span></span>
+          <span class="gc-row{% if r.winner.id == r.away.id %} won{% endif %}">{{ logo(r.away, logos, "sm", link=False) }}<span class="gc-team">{{ r.away.short }}</span><span class="gc-goals">{{ r.away_goals }}</span></span>
+          <span class="gc-row{% if r.winner.id == r.home.id %} won{% endif %}">{{ logo(r.home, logos, "sm", link=False) }}<span class="gc-team">{{ r.home.short }}</span><span class="gc-goals">{{ r.home_goals }}</span></span>
         </span>
         <span class="gc-meta"><span class="tag">{{ result_labels[r.result_type] }}</span></span>
         {% if r.top_storyline %}<span class="gc-story">{{ r.top_storyline.sentence }}</span>{% endif %}

@@ -37,6 +37,7 @@
       </a>
       <nav class="bar-nav" aria-label="Main">
         <a class="nav-link" href="/games">Games</a>
+        <a class="nav-link" href="/teams">Teams</a>
         <a class="nav-link" href="/stats">Stats</a>
         {% if predictions_enabled %}<a class="nav-link" href="/predictions">Predictions</a><a class="nav-link" href="/playoff-race">Playoff race</a>{% endif %}
         <a class="nav-link" href="/fantasy">Fantasy</a>
@@ -59,6 +60,15 @@
     </div>
   </footer>
   {% endblock %}
+  <script>
+    /* A team mark inside a card that is already a link: a click on the mark goes to the team. */
+    document.addEventListener("click", function (e) {
+      var mark = e.target.closest && e.target.closest("[data-team]");
+      if (!mark || !mark.closest("a")) return;
+      e.preventDefault();
+      window.location.href = mark.getAttribute("data-team");
+    });
+  </script>
   <script>
     (function () {
       var btn = document.getElementById("theme-toggle");

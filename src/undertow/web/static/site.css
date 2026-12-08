@@ -185,6 +185,7 @@ footer p { margin-bottom: var(--space-2); }
 .bar-nav .nav-link:hover { background: var(--surface); }
 [data-section="games"] .nav-link[href="/games"],
 [data-section="stats"] .nav-link[href="/stats"],
+[data-section="teams"] .nav-link[href="/teams"],
 [data-section="predictions"] .nav-link[href="/predictions"],
 [data-section="playoff-race"] .nav-link[href="/playoff-race"],
 [data-section="about"] .nav-link[href="/about"],

@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "partials/marks.html" import logo_code %}
+{% block title %}PWHL teams: how each one is playing | Undertow Sports{% endblock %}
+{% block description %}Every PWHL team's season so far in plain words: record, top scorers, fantasy standouts and what each team needs to work on.{% endblock %}
+{% block head_extra %}
+  <link rel="stylesheet" href="/static/games.css?v={{ v }}">
+  <link rel="stylesheet" href="/static/teams.css?v={{ v }}">
+{% endblock %}
+{% block content %}
+<section class="game-hero">
+  {% include "partials/wave.html" %}
+  <div class="wrap team-wrap">
+    <p class="eyebrow">Teams</p>
+    <h1>Pick a team</h1>
+    <p class="lede">How each team is playing, who is scoring, and what they need to work on. Tap a logo anywhere on the site to get to its team page.</p>
+  </div>
+</section>
+<section class="block after-hero">
+  <div class="wrap team-wrap">
+    {% if not conferences %}<p class="card">Teams are not loaded yet. Check back soon.</p>{% endif %}
+    {% for conference, clubs in conferences.items() %}
+    <h2 class="squiggle">{{ conference }}{% if conference in ("East", "West") %}ern Conference{% endif %}</h2>
+    <div class="team-grid conf-{{ conference | lower }}">
+      {% for c in clubs %}
+      <a class="team-tile" href="/teams/{{ c.slug }}">
+        {{ logo_code(c.code, logos, "xl", link=False) }}
+        <strong>{{ c.name }}</strong>
+      </a>
+      {% endfor %}
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

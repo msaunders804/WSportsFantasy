@@ -141,3 +141,31 @@ def test_the_page_shows_the_charts_and_the_change_since_last_week(league):
     assert "since last week" in text_  # two snapshots with few runs always differ somewhere
     assert not BETTING_WORDS.search(text_), BETTING_WORDS.search(text_)
     assert 'href="/playoff-race"' in client.get("/").text
+
+
+def test_team_pages_show_the_season_and_every_logo_leads_to_one(league):
+    store(league)
+    client = TestClient(web_app.create_app(), follow_redirects=False)
+    index = client.get("/teams")  # no login
+    assert index.status_code == 200
+    assert index.text.count('class="team-tile"') == 12
+    assert "Eastern Conference" in index.text and 'href="/teams/tor"' in index.text
+
+    page = client.get("/teams/tor")
+    assert page.status_code == 200
+    body = page.text[page.text.index("<main") : page.text.index("</main>")]
+    text_ = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", body))
+    assert "TOR Team" in text_ and "How they're playing" in text_
+    assert (
+        "Winning" in text_ and "1 win and 0 losses (3 points from 1 game), 1st in the East" in text_
+    )
+    assert "It's only 1 game" in text_
+    assert "chance to make the playoffs" in text_ and 'href="/playoff-race"' in body
+    assert "Won 3-1" in text_ and "Game in Review" in text_ and "Coming up" in text_
+    assert not BETTING_WORDS.search(text_), BETTING_WORDS.search(text_)
+
+    assert client.get("/teams/TOR").headers["location"] == "/teams/tor"
+    assert client.get("/teams/nope").status_code == 404
+    # A logo on another page is a link to its team; inside a card it carries the address.
+    assert 'href="/teams/tor"' in client.get("/playoff-race").text
+    assert 'href="/teams"' in client.get("/").text
