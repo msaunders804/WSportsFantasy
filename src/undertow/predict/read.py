@@ -113,6 +113,9 @@ class GameCard:
     away_goals: int
     result_type: str | None
     prediction: PregamePrediction | None
+    season_id: int = 0
+    home_team_id: int = 0
+    away_team_id: int = 0
 
     @property
     def home_pct(self) -> int:
@@ -149,6 +152,7 @@ class GameCard:
 _GAMES = text(
     """
     SELECT g.id, g.start_utc, g.status, g.home_goals, g.away_goals, g.result_type,
+           g.season_id, g.home_team_id, g.away_team_id,
            h.name AS home_name, h.code AS home_code, a.name AS away_name, a.code AS away_code
     FROM game g
     JOIN pro_team h ON h.id = g.home_team_id
@@ -200,6 +204,9 @@ def week_view(
             away_goals=r["away_goals"],
             result_type=r["result_type"],
             prediction=predictions.get(r["id"]),
+            season_id=r["season_id"],
+            home_team_id=r["home_team_id"],
+            away_team_id=r["away_team_id"],
         )
         (recent if started else upcoming).append(card)
     return upcoming, recent[::-1]

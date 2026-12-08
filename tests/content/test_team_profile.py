@@ -73,3 +73,14 @@ def test_the_summary_counts_wins_losses_and_shots_in_plain_words():
     assert "1 loss came after regulation." in text
     assert "been outshot 95-80 and scored 8 while allowing 6" in text
     assert summary_for(CLUB, TeamLine(), 1, None) == "Vancouver have not played yet this season."
+
+
+def test_a_league_wide_tie_or_a_zero_is_not_a_strength():
+    measures = {m.key: m for m in measures_for(1, totals())}
+    # Nobody has a power-play goal: all twelve are "first" on 0.00, which is nothing to praise.
+    assert (measures["power_play"].place, measures["power_play"].tied) == (1, 12)
+    assert measures["power_play"].empty and measures["power_play"].standing != "good"
+    # Everyone takes the same penalty minutes: a twelve-way tie for first is not a strength.
+    assert measures["discipline"].standing != "good"
+    working, _ = narrative(tuple(measures.values()))
+    assert not any("power play" in line or "penalty box" in line for line in working)

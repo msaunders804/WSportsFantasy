@@ -47,28 +47,31 @@ def by_day(cards: list[read.GameCard]) -> list[tuple[str, list[read.GameCard]]]:
     return days
 
 
-def changers_for(
-    session: Session, season_ids: list[int], cards: list[read.GameCard]
-) -> dict[int, GameChangers]:
+def changers_for(session: Session, cards: list[read.GameCard]) -> dict[int, GameChangers]:
     """Game-changers for each upcoming game that has a stored prediction: what could swing it
-    for the team with the lower chance, and what would seal it for the other."""
+    for the team with the lower chance, and what would seal it for the other. Each game uses
+    the numbers of its own season, and teams are matched by id, not by code."""
     cards = [c for c in cards if c.prediction is not None]
-    if not cards or not season_ids:
+    if not cards:
         return {}
-    totals = team_profile.team_totals(session, season_ids[0])
-    by_code = {c.code: c for c in team_profile.clubs(session).values()}
+    clubs = team_profile.clubs(session)
+    totals = {s: team_profile.team_totals(session, s) for s in {c.season_id for c in cards}}
     out: dict[int, GameChangers] = {}
     for card in cards:
-        home, away = by_code.get(card.home_code), by_code.get(card.away_code)
+        home, away = clubs.get(card.home_team_id), clubs.get(card.away_team_id)
         if home is None or away is None:
             continue
-        # Level chances: the home team is treated as the one with the edge.
-        fav, dog = (home, away) if card.home_pct >= card.away_pct else (away, home)
+        # The stored chances decide who has the edge, not the rounded ones; an exact tie goes
+        # to the home team. When the page shows them as even, the sentences name no leader.
+        p = card.prediction
+        fav, dog = (home, away) if p.p_home_win >= p.p_away_win else (away, home)
+        season = totals[card.season_id]
         found = game_changers(
             fav.short,
-            team_profile.measures_for(fav.id, totals),
+            team_profile.measures_for(fav.id, season),
             dog.short,
-            team_profile.measures_for(dog.id, totals),
+            team_profile.measures_for(dog.id, season),
+            level=card.home_pct == card.away_pct,
         )
         if found is not None:
             out[card.game_id] = found
@@ -83,13 +86,16 @@ async def predictions_page(request: Request, session: Session = Depends(get_sess
 
     def build():
         upcoming, recent = read.week_view(session, settings.season_ids, datetime.now(UTC))
+        logos = logos_by_code(session)
         try:
-            changers = changers_for(session, settings.season_ids, upcoming)
+            changers = changers_for(session, upcoming)
         except Exception:
             # The percentages are the page; a problem with the extra sentences must not hide them.
+            # Roll back so a failed query does not leave the session unusable for the request.
             log.exception("predictions: could not build game-changers")
+            session.rollback()
             changers = {}
-        return upcoming, recent, logos_by_code(session), changers
+        return upcoming, recent, logos, changers
 
     upcoming, recent, logos, changers = await run_in_threadpool(build)
     shown = [c for c in upcoming if c.prediction is not None]
