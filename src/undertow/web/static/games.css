@@ -271,3 +271,9 @@ h2.squiggle::after { content: ""; display: block; width: 64px; height: 9px; marg
 .eg-bar .home { background: var(--primary); text-align: right; }
 .example-game figcaption { display: flex; align-items: center; gap: var(--space-3); }
 .game-hero .page { padding-bottom: 0; }
+
+/* Team marks are links to the team page (a real link, or data-team inside a card). */
+a.mark { text-decoration: none; }
+a.mark, .mark[data-team] { cursor: pointer; transition: transform 0.15s ease; }
+a.mark:hover, a .mark[data-team]:hover { transform: scale(1.08); }
+a.mark:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; border-radius: 8px; }

@@ -1,11 +1,18 @@
 {# League marks and player photos, in ONE place so they can be removed in one change if the
    league ever asks (docs/brand.md, "League marks and trust"). Both fall back to plain text:
-   a team code chip, or a player's initials. Images come from the league's public asset host. #}
-{% macro logo(team, logos, size="md") -%}
-<span class="mark mark-{{ size }}">{% if logos.get(team.id) %}<img src="{{ logos[team.id] }}" alt="" loading="lazy" onerror="this.remove()">{% endif %}<span class="mark-code" aria-hidden="true">{{ team.code }}</span></span>
+   a team code chip, or a player's initials. Images come from the league's public asset host.
+
+   A team mark links to the team's page. Inside something that is already a link (a card), pass
+   link=False: the mark then carries data-team and a small script in base.html sends a click on
+   it to the team page, because a link cannot sit inside another link. #}
+{% macro _mark(code, src, size, link) -%}
+{% if link %}<a class="mark mark-{{ size }}" href="/teams/{{ code | lower }}" aria-label="{{ code }} team page">{% else %}<span class="mark mark-{{ size }}" data-team="/teams/{{ code | lower }}">{% endif %}{% if src %}<img src="{{ src }}" alt="" loading="lazy" onerror="this.remove()">{% endif %}<span class="mark-code" aria-hidden="true">{{ code }}</span>{% if link %}</a>{% else %}</span>{% endif %}
 {%- endmacro %}
-{% macro logo_code(code, logos, size="md") -%}
-<span class="mark mark-{{ size }}">{% if logos.get(code) %}<img src="{{ logos[code] }}" alt="" loading="lazy" onerror="this.remove()">{% endif %}<span class="mark-code" aria-hidden="true">{{ code }}</span></span>
+{% macro logo(team, logos, size="md", link=True) -%}
+{{ _mark(team.code, logos.get(team.id), size, link) }}
+{%- endmacro %}
+{% macro logo_code(code, logos, size="md", link=True) -%}
+{{ _mark(code, logos.get(code), size, link) }}
 {%- endmacro %}
 {% macro face(player_id, name, size="md") -%}
 <span class="face face-{{ size }}" aria-hidden="true"><span class="face-initials">{{ name.split()[0][:1] }}{{ name.split()[-1][:1] }}</span>{% if player_id %}<img src="https://assets.leaguestat.com/pwhl/240x240/{{ player_id }}.jpg" alt="" loading="lazy" onerror="this.remove()">{% endif %}</span>

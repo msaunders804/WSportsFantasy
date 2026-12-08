@@ -36,7 +36,7 @@
           {{ face(p.player_id, p.name, "lg") }}
           <span class="leader-label">{{ label }}</span>
           <span class="leader-name">{{ p.name }}</span>
-          <span class="leader-team">{{ logo_code(p.team, logos, "sm") }}{{ p.pos }} · {{ p.team }}</span>
+          <span class="leader-team">{{ logo_code(p.team, logos, "sm", link=False) }}{{ p.pos }} · {{ p.team }}</span>
           <strong class="leader-pts">{{ p.fantasy | pts }} <span>fantasy pts</span></strong>
         </a>
       </li>

@@ -1,4 +1,4 @@
-from undertow.data.models.analytics import GamePrediction, ModelRun, TeamRating
+from undertow.data.models.analytics import GamePrediction, ModelRun, SeasonOdds, TeamRating
 from undertow.data.models.draft import Draft, DraftQueueEntry, DraftSelection, RosterEntry
 from undertow.data.models.fantasy import (
     AuditLog,
@@ -35,6 +35,7 @@ from undertow.data.models.waitlist import WaitlistSignup
 __all__ = [
     "GamePrediction",
     "ModelRun",
+    "SeasonOdds",
     "TeamRating",
     "FantasyWeek",
     "LineupLock",

@@ -20,6 +20,7 @@ from undertow.fantasy import draft_room, lineups, matchup_jobs, rankings, season
 from undertow.ingest import jobs
 from undertow.ingest.feed import Feed, FeedError, HockeyTechFeed
 from undertow.predict import job as prediction_job
+from undertow.predict import season_job
 
 log = logging.getLogger("undertow.worker")
 
@@ -135,6 +136,22 @@ def build_scheduler(feed: Feed | None = None) -> BackgroundScheduler:
                 lambda: prediction_job.store_pregame_predictions(pred_sf, pred_seasons),
             ],
             id="store_predictions",
+            max_instances=1,
+            coalesce=True,
+            next_run_time=datetime.now(UTC),
+        )
+        # Weekly playoff chances. Checked every hour and at startup; it only does the work (a
+        # ten-second simulation) when Monday 06:00 Eastern has passed with no snapshot since.
+        scheduler.add_job(
+            jobs.run_job,
+            "interval",
+            hours=1,
+            args=[
+                pred_sf,
+                "store_season_odds",
+                lambda: season_job.store_season_odds(pred_sf, pred_seasons),
+            ],
+            id="store_season_odds",
             max_instances=1,
             coalesce=True,
             next_run_time=datetime.now(UTC),

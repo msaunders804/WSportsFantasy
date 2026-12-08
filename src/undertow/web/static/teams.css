@@ -1,0 +1,70 @@
+/* Team pages. Builds on games.css (hero band, marks, faces, squiggle). Phone first. */
+.team-wrap { max-width: 860px; }
+.conf-east { --conf: var(--primary); }
+.conf-west { --conf: var(--accent); }
+.team-wrap h2.squiggle { margin-top: var(--space-6); }
+.team-wrap .crumb-back { display: inline-block; margin-bottom: var(--space-3); font-size: 0.9rem; }
+
+.team-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); margin-top: var(--space-3); }
+.team-tile { display: grid; justify-items: center; gap: var(--space-2); padding: var(--space-4) var(--space-3); text-align: center; text-decoration: none; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-top: 5px solid var(--conf, var(--primary)); border-radius: var(--radius); transition: transform 0.15s ease; }
+.team-tile:hover { transform: translateY(-3px); }
+.team-tile strong { font-family: var(--font-heading); line-height: 1.2; }
+
+.team-head { display: flex; align-items: center; gap: var(--space-4); }
+.team-head h1 { margin: 0; max-width: none; }
+.team-head .eyebrow { margin: 0 0 4px; color: var(--conf, var(--primary)); }
+.team-head .mark-xl { width: clamp(84px, 24vw, 132px); height: clamp(84px, 24vw, 132px); }
+.team-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); margin-top: var(--space-4); }
+.team-stat { display: grid; padding: var(--space-3) var(--space-4); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); text-decoration: none; }
+.team-stat strong { font-family: var(--font-heading); font-size: 1.7rem; line-height: 1.15; }
+.team-stat span { color: var(--text-muted); font-size: 0.82rem; }
+.team-stat.link { border-color: var(--conf, var(--primary)); }
+.team-stat.link span { color: var(--conf, var(--primary)); font-weight: 600; }
+
+.team-story { padding: var(--space-5); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 10px 28px rgb(0 0 0 / 0.10); }
+.story-kicker { margin: 0 0 var(--space-2); font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); }
+.team-story h2 { margin: 0 0 var(--space-3); font-size: clamp(1.6rem, 6vw, 2.3rem); line-height: 1.1; text-wrap: balance; border: 0; padding: 0; }
+.team-story > p { margin: 0 0 var(--space-3); font-size: 1.05rem; }
+.story-cols { display: grid; gap: var(--space-3); margin-top: var(--space-4); }
+.story-col { padding: var(--space-4); border-radius: var(--radius); background: var(--surface-2); border-left: 5px solid var(--positive); }
+.story-col.focus { border-left-color: var(--accent); }
+.story-col h3 { margin: 0 0 var(--space-2); font-size: 1rem; }
+.story-col ul { margin: 0; padding-left: 1.1rem; display: grid; gap: var(--space-2); }
+
+.measures { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); margin-top: var(--space-3); }
+.measure { display: grid; gap: 2px; padding: var(--space-3) var(--space-4); background: var(--surface); border: 1px solid var(--border); border-bottom: 4px solid var(--border); border-radius: var(--radius); }
+.measure.good { border-bottom-color: var(--positive); }
+.measure.poor { border-bottom-color: var(--accent); }
+.measure-label { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 0.8rem; color: var(--text-muted); }
+.measure strong { font-family: var(--font-heading); font-size: 1.5rem; line-height: 1.2; }
+.measure-place { font-size: 0.8rem; font-weight: 600; }
+
+.scorers { list-style: none; margin: var(--space-3) 0 0; padding: 0; display: grid; gap: var(--space-2); }
+.scorers a { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--space-3); padding: var(--space-3); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); text-decoration: none; }
+.scorers li:first-child .face { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
+.scorer-name { font-family: var(--font-heading); font-weight: 700; line-height: 1.2; }
+.scorer-pos, .scorer-split, .tg-sub { display: block; font-family: var(--font-body, inherit); font-weight: 400; font-size: 0.8rem; color: var(--text-muted); }
+.scorer-line { text-align: right; white-space: nowrap; }
+.scorer-line strong { font-family: var(--font-heading); font-size: 1.4rem; }
+
+.fantasy-notes { margin: var(--space-3) 0; padding-left: 1.1rem; display: grid; gap: var(--space-2); }
+.table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.team-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.team-table th, .team-table td { padding: 8px 10px; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--border); }
+.team-table tbody tr:last-child td { border-bottom: 0; }
+.team-table th { color: var(--text-muted); font-weight: 600; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.team-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+.team-games { list-style: none; margin: var(--space-3) 0 0; padding: 0; display: grid; gap: var(--space-2); }
+.team-games li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--space-3); padding: var(--space-3); background: var(--surface); border: 1px solid var(--border); border-left: 5px solid var(--border); border-radius: var(--radius); }
+.team-games li.won { border-left-color: var(--positive); }
+.team-games li.lost { border-left-color: var(--text-muted); }
+.tg-side { display: grid; justify-items: end; text-align: right; font-size: 0.82rem; text-decoration: none; }
+.tg-side strong { font-family: var(--font-heading); font-size: 1.4rem; color: var(--text); line-height: 1.1; }
+
+@media (min-width: 720px) {
+  .team-grid { grid-template-columns: repeat(3, 1fr); }
+  .team-tiles { grid-template-columns: repeat(4, 1fr); }
+  .story-cols { grid-template-columns: 1fr 1fr; }
+  .measures { grid-template-columns: repeat(3, 1fr); }
+}

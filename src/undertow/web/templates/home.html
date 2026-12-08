@@ -29,9 +29,9 @@
     <a class="next-up" href="{% if predictions_enabled %}/predictions{% else %}/games#coming-up{% endif %}" aria-label="Next game: {{ g.away.short }} at {{ g.home.short }}, {{ next_day }} at {{ g.time }}">
       <span class="feature-label">{% if g.live %}<span class="tag live">Under way</span>{% elif next_is_today %}<span class="tag tonight">Today</span>{% else %}Next up{% endif %} {{ next_day }} · {{ g.time }}</span>
       <span class="next-teams">
-        <span class="next-team">{{ logo(g.away, logos, "xl") }}<strong>{{ g.away.short }}</strong>{% if chance is not none %}<span class="next-pct">{{ 100 - chance }}%</span>{% endif %}</span>
+        <span class="next-team">{{ logo(g.away, logos, "xl", link=False) }}<strong>{{ g.away.short }}</strong>{% if chance is not none %}<span class="next-pct">{{ 100 - chance }}%</span>{% endif %}</span>
         <span class="next-at">at</span>
-        <span class="next-team">{{ logo(g.home, logos, "xl") }}<strong>{{ g.home.short }}</strong>{% if chance is not none %}<span class="next-pct">{{ chance }}%</span>{% endif %}</span>
+        <span class="next-team">{{ logo(g.home, logos, "xl", link=False) }}<strong>{{ g.home.short }}</strong>{% if chance is not none %}<span class="next-pct">{{ chance }}%</span>{% endif %}</span>
       </span>
       {% if chance is not none %}
       <span class="chance-bar big" aria-hidden="true"><span class="away" style="width: {{ 100 - chance }}%"></span><span class="home" style="width: {{ chance }}%"></span></span>
@@ -51,8 +51,8 @@
     <a class="feature front-feature" href="/games/{{ f.game_id }}" aria-label="{{ f.headline }}. Open the Game in Review.">
       <span class="feature-label">Game in Review · {{ f.day }}</span>
       <span class="feature-score">
-        <span class="fs-side{% if f.winner.id == f.away.id %} won{% endif %}">{{ logo(f.away, logos, "lg") }}<span class="fs-name">{{ f.away.short }}</span><span class="fs-goals">{{ f.away_goals }}</span></span>
-        <span class="fs-side{% if f.winner.id == f.home.id %} won{% endif %}">{{ logo(f.home, logos, "lg") }}<span class="fs-name">{{ f.home.short }}</span><span class="fs-goals">{{ f.home_goals }}</span></span>
+        <span class="fs-side{% if f.winner.id == f.away.id %} won{% endif %}">{{ logo(f.away, logos, "lg", link=False) }}<span class="fs-name">{{ f.away.short }}</span><span class="fs-goals">{{ f.away_goals }}</span></span>
+        <span class="fs-side{% if f.winner.id == f.home.id %} won{% endif %}">{{ logo(f.home, logos, "lg", link=False) }}<span class="fs-name">{{ f.home.short }}</span><span class="fs-goals">{{ f.home_goals }}</span></span>
       </span>
       {% if f.top_storyline %}
       {% set k = kickers.get(f.top_storyline.key) %}
@@ -75,8 +75,8 @@
       {% for r in more %}
       <a class="game-card" href="/games/{{ r.game_id }}" aria-label="{{ r.headline }}. Open the Game in Review.">
         <span class="gc-score">
-          <span class="gc-row{% if r.winner.id == r.away.id %} won{% endif %}">{{ logo(r.away, logos, "sm") }}<span class="gc-team">{{ r.away.short }}</span><span class="gc-goals">{{ r.away_goals }}</span></span>
-          <span class="gc-row{% if r.winner.id == r.home.id %} won{% endif %}">{{ logo(r.home, logos, "sm") }}<span class="gc-team">{{ r.home.short }}</span><span class="gc-goals">{{ r.home_goals }}</span></span>
+          <span class="gc-row{% if r.winner.id == r.away.id %} won{% endif %}">{{ logo(r.away, logos, "sm", link=False) }}<span class="gc-team">{{ r.away.short }}</span><span class="gc-goals">{{ r.away_goals }}</span></span>
+          <span class="gc-row{% if r.winner.id == r.home.id %} won{% endif %}">{{ logo(r.home, logos, "sm", link=False) }}<span class="gc-team">{{ r.home.short }}</span><span class="gc-goals">{{ r.home_goals }}</span></span>
         </span>
         {% if r.top_storyline %}
         <span class="gc-story with-face">{% if r.game_id in faces %}{{ face(faces[r.game_id][0], faces[r.game_id][1], "md") }}{% endif %}<span>{{ r.top_storyline.sentence }}</span></span>
@@ -106,7 +106,17 @@
         <strong>Predictions</strong>
         <span class="path-d">Each team's chance for every game this week, saved before the puck drops.</span>
       </a>
+      <a class="path" href="/playoff-race">
+        <span class="path-q">Who's making the playoffs?</span>
+        <strong>Playoff race</strong>
+        <span class="path-d">Every team's chance of getting in, updated each Monday, next to today's standings.</span>
+      </a>
       {% endif %}
+      <a class="path" href="/teams">
+        <span class="path-q">How's my team doing?</span>
+        <strong>Teams</strong>
+        <span class="path-d">Each team's season in plain words: who is scoring and what they need to work on.</span>
+      </a>
       <a class="path" href="/stats">
         <span class="path-q">Who's playing well?</span>
         <strong>Stats</strong>
