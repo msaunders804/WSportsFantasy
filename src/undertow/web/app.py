@@ -119,8 +119,34 @@ def create_app() -> FastAPI:
         return templates.TemplateResponse(request, "index.html", context, status_code=status_code)
 
     @app.get("/", response_class=HTMLResponse)
-    def index(request: Request, member: User | None = Depends(security.optional_user)) -> Response:
-        # Someone who is signed in has no use for the signup form: send them to their home.
+    async def index(
+        request: Request,
+        member: User | None = Depends(security.optional_user),
+        session: Session = Depends(get_session),
+    ) -> Response:
+        # Someone who is signed in goes to their fantasy home; the wordmark takes them there too.
+        if member is not None and accounts_on:
+            return RedirectResponse("/home", status_code=303)
+        try:
+            context = await run_in_threadpool(
+                games.front_page_context,
+                session,
+                bool(templates.env.globals.get("predictions_enabled")),
+            )
+        except Exception:
+            # The front page must never be down because game data could not be read.
+            logger.exception("front page: could not load games")
+            context = {"feature": None, "more": [], "next_game": None, "stars": [], "logos": {}}
+        response = templates.TemplateResponse(
+            request, "home.html", {"app_name": settings.app_name, **context}
+        )
+        response.headers["Cache-Control"] = "private, max-age=120"
+        return response
+
+    @app.get("/fantasy", response_class=HTMLResponse)
+    def fantasy_landing(
+        request: Request, member: User | None = Depends(security.optional_user)
+    ) -> Response:
         if member is not None and accounts_on:
             return RedirectResponse("/home", status_code=303)
         return landing(request)

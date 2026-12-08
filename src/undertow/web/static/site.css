@@ -192,3 +192,4 @@ footer p { margin-bottom: var(--space-2); }
   .bar { grid-template-columns: auto 1fr auto; grid-template-areas: "mark nav acct"; }
   .bar-nav { justify-content: flex-end; margin: 0; padding: 0; overflow: visible; }
 }
+[data-section="fantasy"] .nav-link[href="/fantasy"] { color: var(--text); background: var(--surface); border-color: var(--border); }

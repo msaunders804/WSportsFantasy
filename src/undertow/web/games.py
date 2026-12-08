@@ -177,3 +177,48 @@ async def game_page(
         decisions=DECISIONS,
         result_label=RESULT_LABELS.get(review.result_type, "Final"),
     )
+
+
+def front_page_context(session: Session, predictions_on: bool) -> dict:
+    """What the public front page shows: the next game, the latest reviews, and the faces in them.
+
+    Everything is read from stored data. A win chance appears only if one was saved before the
+    game and the predictions page is on.
+    """
+    results = game_review.results(session, 1)
+    latest = [r for group in results.days for r in group.games][:4]
+    coming = [g for group in game_review.upcoming(session) for g in group.games]
+    next_game = coming[0] if coming else None
+    chance = None
+    if next_game and predictions_on:
+        stored = predictions.latest_pregame_predictions(session, [next_game.game_id])
+        if next_game.game_id in stored:
+            chance = round(stored[next_game.game_id].p_home_win * 100)
+    faces = {}
+    for review in latest:
+        if review.top_storyline:
+            found = story_faces(review, player_ids(review)).get(review.top_storyline.sentence)
+            if found:
+                faces[review.game_id] = found
+    feature = latest[0] if latest else None
+    stars = []
+    if feature:
+        ids = player_ids(feature)
+        stars = [(ids.get(name), name) for name, _ in feature.stars]
+    today = game_review.eastern(datetime.now(UTC)).date()
+    return {
+        "feature": feature,
+        "more": latest[1:],
+        "faces": faces,
+        "stars": stars,
+        "next_game": next_game,
+        "next_day": game_review.day_text(next_game.start_utc, year=False) if next_game else "",
+        "next_is_today": bool(
+            next_game and game_review.eastern(next_game.start_utc).date() == today
+        ),
+        "coming_count": len(coming),
+        "chance": chance,
+        "logos": team_logos(session),
+        "kickers": KICKERS,
+        "result_labels": RESULT_LABELS,
+    }

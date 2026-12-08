@@ -156,3 +156,10 @@ def test_game_page_has_player_photos_with_a_text_fallback_and_no_takes_block(cli
     assert "assets.leaguestat.com/pwhl/240x240/" in body  # photos, from the one marks partial
     assert 'class="face-initials"' in body  # initials show if a photo is missing
     assert "What we learned" not in body  # no hand-written take for this game
+
+
+def test_front_page_shows_the_latest_review_with_a_photo_and_links_to_it(client):
+    body = client.get("/").text
+    assert "Last time out" in body and 'href="/games/' in body
+    assert "assets.leaguestat.com/pwhl/" in body  # team marks or a player photo
+    assert "Where to next?" in body

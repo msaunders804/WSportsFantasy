@@ -276,8 +276,8 @@ async def forgot(request: Request, background: BackgroundTasks) -> Response:
 
 
 def share_url() -> str:
-    """The link members send to friends: the public front page."""
-    return get_settings().base_url.rstrip("/") + "/"
+    """The link members send to friends: the fantasy sign-up page."""
+    return get_settings().base_url.rstrip("/") + "/fantasy"
 
 
 @router.get("/home", response_class=HTMLResponse)
