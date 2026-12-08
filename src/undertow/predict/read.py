@@ -224,7 +224,7 @@ _ODDS = text(
     ORDER BY o.model_run_id DESC
     """
 )
-_TEAMS = text("SELECT id, code, name, nickname, conference FROM pro_team")
+_TEAMS = text("SELECT id, code, name, city, conference FROM pro_team")
 _SEASON_RESULTS = text(
     """
     SELECT home_team_id, away_team_id, home_goals, away_goals, result_type
@@ -238,6 +238,7 @@ class RaceRow:
     team_id: int
     code: str
     name: str
+    city: str  # the short name narrow screens show
     conference: str
     playoff_pct: float
     change: float | None  # against the snapshot before, in share points; None if there is none
@@ -309,6 +310,7 @@ def playoff_race(session: Session, season_id: int) -> RaceView | None:
                 team_id=t,
                 code=teams[t]["code"],
                 name=teams[t]["name"],
+                city=teams[t]["city"] or teams[t]["name"],
                 conference=teams[t]["conference"] or "",
                 playoff_pct=r["playoff_pct"],
                 change=(r["playoff_pct"] - before[t]) if t in before else None,

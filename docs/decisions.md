@@ -428,6 +428,10 @@ Megan asked to click a team's logo anywhere on the site and land on a team overv
 - **Logos as links:** the mark macros in `partials/marks.html` now emit a link to the team page. Where a mark sits inside a card that is already a link (front page and games cards, stats leader cards) it is a span with `data-team`, and a few lines of script in `base.html` send a click on it to the team page, because a link cannot be nested in a link. Those in-card marks are not keyboard-focusable; the team page is reachable from the header instead.
 - **Not done:** a full roster, past seasons, season-long charts, hand-written notes per team.
 
+## 2026-12-08: Playoff race page uses compact tables, not cards
+
+Megan found the one-card-per-team rows "too AI generated and clunky". The three charts are now standings-style tables: one line per team with hairlines, a small logo, the chance bar and percentage, then points, games played, place and projected points. The playoff line is a dashed rule under 4th place. Narrow screens drop the less important columns (games played, place, then projected points) and show city names; from 900px the two conference tables sit side by side. The per-row sentence is replaced by one legend line under the tables. Team names link to team pages.
+
 ## 2026-12-08: Game-changers on the predictions page
 
 Megan asked for a "game-changer" on each predicted game: what could win it for the less likely team, and what would lock it in for the leader (her example: Hamilton at Toronto).

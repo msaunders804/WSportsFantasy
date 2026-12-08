@@ -134,9 +134,9 @@ def test_the_page_shows_the_charts_and_the_change_since_last_week(league):
     text_ = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", body))
     assert "The whole league" in text_
     assert "Eastern Conference" in text_ and "Western Conference" in text_
-    assert text_.count("Playoff line: the top 4 make it") == 2
+    assert body.count("last-in") == 2 and "the top 4 in each conference make it" in text_
     assert body.count('class="race-row') == 24  # twelve overall, six in each conference
-    assert "3 points in 1 game" in text_ and "1st in the East, 1st overall" in text_
+    assert "1st East" in text_ and 'href="/teams/tor"' in body
     assert "It's early" in text_ and "near 67%" in text_
     assert "since last week" in text_  # two snapshots with few runs always differ somewhere
     assert not BETTING_WORDS.search(text_), BETTING_WORDS.search(text_)
