@@ -23,6 +23,7 @@ from undertow.web import (
     draft_live,
     draft_preview,
     games,
+    matchup_live,
     methods,
     predictions,
     security,
@@ -184,6 +185,7 @@ def create_app() -> FastAPI:
         app.include_router(draft_live.router)
         app.include_router(admin.router)
         app.include_router(team_live.router)
+        app.include_router(matchup_live.router)
 
     previews_on = settings.preview_enabled or not settings.is_prod
     templates.env.globals["previews_enabled"] = previews_on
