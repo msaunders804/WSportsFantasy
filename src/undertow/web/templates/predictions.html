@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}This week's PWHL games: who's likely to win | Undertow Sports{% endblock %}
+{% block description %}Each PWHL team's chance of winning this week's games, in plain numbers, with an honest note on how much we don't know.{% endblock %}
+{% block head_extra %}
+  <link rel="stylesheet" href="/static/predictions.css?v={{ v }}">
+{% endblock %}
+{% macro bar(card) %}
+  <div class="pred-teams">
+    <div class="pred-team"><span class="pred-name">{{ card.away_name }}</span><strong class="pred-pct">{{ card.away_pct }}%</strong></div>
+    <div class="pred-team home"><span class="pred-name">{{ card.home_name }} <span class="pred-home">home</span></span><strong class="pred-pct">{{ card.home_pct }}%</strong></div>
+  </div>
+  <div class="pred-bar" role="img" aria-label="{{ card.away_name }} {{ card.away_pct }} percent, {{ card.home_name }} {{ card.home_pct }} percent">
+    <span class="away" style="width: {{ card.away_pct }}%"></span><span class="home" style="width: {{ card.home_pct }}%"></span>
+  </div>
+{% endmacro %}
+{% block content %}
+<section class="block">
+  <div class="wrap pred-wrap">
+    <h1>This week's games</h1>
+    <p class="lede">Each team's chance of winning, worked out from the numbers before the puck drops. Hockey is one of the most unpredictable sports there is, so think of these as a weather forecast, not a promise.</p>
+
+    {% if early_season %}
+    <p class="pred-note"><strong>Early season:</strong> teams have only played a game or two, so right now these numbers are mostly our preseason projection (built from each roster's players). They will lean more on this season's results as the games add up.</p>
+    {% endif %}
+
+    {% if not any_upcoming %}
+    <p class="card">There are no games on the schedule in the next week. Check back soon.</p>
+    {% elif not any_predictions %}
+    <p class="card">We don't have any predictions saved for the coming week yet. We only show a prediction if it was saved before the game started, so there is nothing to show right now. Check back soon.</p>
+    {% endif %}
+
+    {% for day, cards in upcoming_days %}
+    <h2 class="pred-day">{{ day }}</h2>
+    <div class="pred-list">
+      {% for card in cards %}
+      <article class="card pred-card">
+        <p class="pred-when">{{ time_of(card.start_utc) }} · {{ card.away_name }} at {{ card.home_name }}</p>
+        {% if card.prediction %}
+        {{ bar(card) }}
+        <p class="pred-extra">Chance it goes to overtime: <strong>{{ card.overtime_pct }}%</strong></p>
+        <p class="fine">Saved {{ day_of(card.prediction.made_at) }} at {{ time_of(card.prediction.made_at) }}, before the game.</p>
+        {% else %}
+        <p class="muted">No prediction saved for this game yet. Check back soon.</p>
+        {% endif %}
+      </article>
+      {% endfor %}
+    </div>
+    {% endfor %}
+
+    <h2>How to read this</h2>
+    <div class="card pred-explain">
+      <ul>
+        <li><strong>The percentages are chances, not calls.</strong> A team at 60% is expected to lose about 4 times in every 10 games like this one. When that happens, nothing went wrong: that is what 60% means.</li>
+        <li><strong>Most games are close to a toss-up.</strong> PWHL teams are evenly matched, so you will mostly see numbers between 40% and 60%. We would rather be honest than bold.</li>
+        <li><strong>Home ice helps a little.</strong> Home teams have won about 55% of PWHL games so far, so the home team starts with a small head start.</li>
+        <li><strong>Overtime.</strong> If the score is tied after three periods, the game goes to overtime and then, if needed, a shootout. About 1 in 4 PWHL games get there. Each team's win chance already includes winning that way.</li>
+        <li><strong>What goes into it:</strong> a preseason projection of each roster, then this season's shots, goals and saves. Shots count the most early on, because they are steadier from game to game than goals. Wins and losses are not used directly.</li>
+        <li><strong>What it can't see:</strong> injuries, lineup changes, travel, or how a team is feeling. The starting goalie is not yet part of the maths either.</li>
+        <li><strong>We don't edit history.</strong> Every prediction is saved before its game starts and can't be changed afterwards. If none was saved in time, we show none.</li>
+      </ul>
+      <p><a href="/how-predictions-work">How our predictions work, and how well they have done</a></p>
+      <p class="fine">This is analysis for fans, not betting advice.</p>
+    </div>
+
+    {% if recent %}
+    <h2>How recent games went</h2>
+    <p class="muted">What we said before the game, next to what happened. One game never proves a prediction right or wrong; it takes dozens to tell.</p>
+    <div class="pred-list">
+      {% for card in recent %}
+      <article class="card pred-card">
+        <p class="pred-when">{{ day_of(card.start_utc) }} · {{ card.away_name }} at {{ card.home_name }}</p>
+        {% if card.status == "final" %}
+        <p class="pred-result">Final: {{ card.away_name }} {{ card.away_goals }}, {{ card.home_name }} {{ card.home_goals }}{% if card.result_type == "OT" %} (overtime){% elif card.result_type == "SO" %} (shootout){% endif %}</p>
+        {% else %}
+        <p class="pred-result">Under way or just finished.</p>
+        {% endif %}
+        {% if card.prediction %}
+        {{ bar(card) }}
+        <p class="fine">Chance of overtime: {{ card.overtime_pct }}%. Saved {{ day_of(card.prediction.made_at) }} at {{ time_of(card.prediction.made_at) }}, before the game.</p>
+        {% else %}
+        <p class="muted">No prediction was saved before this game started, so we are not showing one.</p>
+        {% endif %}
+      </article>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <p class="muted fine">Undertow is an independent fan project and is not affiliated with the PWHL. Numbers come from the league's public data feed and may contain small errors.</p>
+  </div>
+</section>
+{% endblock %}

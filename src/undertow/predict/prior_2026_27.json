@@ -1,0 +1,171 @@
+{
+  "what": "Preseason team ratings and league constants for the game model. Derived numbers only. Written by undertow.predict.prior; do not edit by hand.",
+  "code_version": "prior-1.0",
+  "built_at": "2026-12-08T12:51:45+00:00",
+  "target_season_id": 11,
+  "inputs": {
+    "history": [
+      {
+        "season_id": 8,
+        "weight": 1.0
+      },
+      {
+        "season_id": 5,
+        "weight": 0.5
+      },
+      {
+        "season_id": 1,
+        "weight": 0.25
+      }
+    ],
+    "rosters": "player.pro_team_id at build time",
+    "preseason_games": "not used (season 10 box scores are not in this database)",
+    "knobs": {
+      "off_weights": {
+        "goals": 0.4,
+        "assists": 0.3,
+        "shots": 0.3
+      },
+      "k_skater": 15,
+      "k_defense": 30,
+      "k_goalie": 500,
+      "goalie_share": [
+        0.65,
+        0.35
+      ],
+      "regress_attack": 0.25,
+      "regress_defense": 0.5
+    }
+  },
+  "league_history": {
+    "seasons": [
+      8,
+      5,
+      1
+    ],
+    "games": 282,
+    "reg_gpg": 2.27482,
+    "ot_rate": 0.27305,
+    "home_win_rate": 0.5461,
+    "so_share": 0.36364,
+    "home_ot_win_rate": 0.46753,
+    "reg_home_goal_ratio": 1.1419
+  },
+  "league": {
+    "gpg": 2.2748,
+    "home_factor": 1.1206,
+    "diag": 1.5844,
+    "ot_tilt": 0.5,
+    "so_share": 0.3636
+  },
+  "teams": {
+    "1": {
+      "code": "BOS",
+      "attack": 1.0004,
+      "goals_against_idx": 0.9258,
+      "team_sv": 0.9297,
+      "new_in_lineup": 6,
+      "projected_starter_id": 6,
+      "projected_starter": "Aerin Frankel"
+    },
+    "2": {
+      "code": "MIN",
+      "attack": 1.0282,
+      "goals_against_idx": 1.0097,
+      "team_sv": 0.9159,
+      "new_in_lineup": 8,
+      "projected_starter_id": 123,
+      "projected_starter": "Maddie Rooney"
+    },
+    "3": {
+      "code": "MTL",
+      "attack": 1.0377,
+      "goals_against_idx": 0.9363,
+      "team_sv": 0.928,
+      "new_in_lineup": 5,
+      "projected_starter_id": 28,
+      "projected_starter": "Ann-Ren\u00e9e Desbiens"
+    },
+    "4": {
+      "code": "NY",
+      "attack": 1.0099,
+      "goals_against_idx": 1.0205,
+      "team_sv": 0.9144,
+      "new_in_lineup": 6,
+      "projected_starter_id": 85,
+      "projected_starter": "Elaine Chuli"
+    },
+    "5": {
+      "code": "OTT",
+      "attack": 0.9891,
+      "goals_against_idx": 0.9721,
+      "team_sv": 0.9247,
+      "new_in_lineup": 6,
+      "projected_starter_id": 222,
+      "projected_starter": "Gwyneth Philips"
+    },
+    "6": {
+      "code": "TOR",
+      "attack": 0.9695,
+      "goals_against_idx": 0.9814,
+      "team_sv": 0.9219,
+      "new_in_lineup": 6,
+      "projected_starter_id": 211,
+      "projected_starter": "Raygan Kirk"
+    },
+    "8": {
+      "code": "SEA",
+      "attack": 0.9883,
+      "goals_against_idx": 1.0269,
+      "team_sv": 0.9165,
+      "new_in_lineup": 7,
+      "projected_starter_id": 250,
+      "projected_starter": "Hannah Murphy"
+    },
+    "9": {
+      "code": "VAN",
+      "attack": 1.017,
+      "goals_against_idx": 1.0116,
+      "team_sv": 0.9172,
+      "new_in_lineup": 6,
+      "projected_starter_id": 59,
+      "projected_starter": "Emerance Maschmeyer"
+    },
+    "10": {
+      "code": "DET",
+      "attack": 1.0347,
+      "goals_against_idx": 1.0452,
+      "team_sv": 0.9117,
+      "new_in_lineup": 3,
+      "projected_starter_id": 407,
+      "projected_starter": "Michelle Pasiechnyk"
+    },
+    "11": {
+      "code": "HAM",
+      "attack": 0.9932,
+      "goals_against_idx": 1.0415,
+      "team_sv": 0.9123,
+      "new_in_lineup": 8,
+      "projected_starter_id": 228,
+      "projected_starter": "Kayle Osborne"
+    },
+    "12": {
+      "code": "VGS",
+      "attack": 0.9724,
+      "goals_against_idx": 1.0331,
+      "team_sv": 0.9131,
+      "new_in_lineup": 7,
+      "projected_starter_id": 22,
+      "projected_starter": "Nicole Hensley"
+    },
+    "13": {
+      "code": "SJ",
+      "attack": 0.9595,
+      "goals_against_idx": 0.9959,
+      "team_sv": 0.9188,
+      "new_in_lineup": 10,
+      "projected_starter_id": 155,
+      "projected_starter": "Corinne Schroeder"
+    }
+  }
+}
