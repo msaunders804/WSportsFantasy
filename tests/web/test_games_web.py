@@ -142,3 +142,17 @@ def test_stats_page_words_past_and_current_seasons_differently(client):
     assert "is scoring in fantasy this season so far" in page.text
     assert "Updated through the games of April 25, 2026." in page.text
     assert "last season" not in page.text
+
+
+def test_takes_are_shown_only_for_games_that_have_them():
+    from undertow.content import takes
+
+    assert [t.team_code for t in takes.takes_for(367)] == ["MIN", "SJ"]
+    assert takes.takes_for(210) == ()
+
+
+def test_game_page_has_player_photos_with_a_text_fallback_and_no_takes_block(client):
+    body = client.get("/games/210").text
+    assert "assets.leaguestat.com/pwhl/240x240/" in body  # photos, from the one marks partial
+    assert 'class="face-initials"' in body  # initials show if a photo is missing
+    assert "What we learned" not in body  # no hand-written take for this game

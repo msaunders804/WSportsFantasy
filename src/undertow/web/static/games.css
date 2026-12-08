@@ -126,3 +126,134 @@ details.box .table-scroll { margin-bottom: 0; }
 .help:hover .help-tip, .help:focus-within .help-tip, .help.open .help-tip { display: block; }
 .help.right .help-tip { left: auto; right: -8px; transform: none; }
 .help.left .help-tip { left: -8px; transform: none; }
+
+/* ───────── Design refresh (2026-12-08): people, team marks, a real scoreboard, the wave ─────────
+   Layout idea: a full-width hero band that ends in the brand wave, then one lead story told
+   big with a face next to it; everything after is quieter. Rules here override the ones above. */
+
+/* Hero band */
+.game-hero { position: relative; overflow: hidden; padding: var(--space-4) 0 var(--space-7); background: linear-gradient(180deg, color-mix(in srgb, var(--primary) 16%, var(--bg)) 0%, var(--bg) 78%); }
+.game-hero .wrap { position: relative; z-index: 1; }
+.game-hero .wave { height: 38%; opacity: 0.8; }
+.game-hero h1 { text-wrap: balance; max-width: 18ch; }
+.game-hero .lede { color: var(--text); opacity: 0.85; }
+.game-hero .eyebrow { display: block; margin: var(--space-4) 0 var(--space-2); }
+section.block.after-hero { padding-top: var(--space-2); }
+
+/* Section headings carry a short wave underline, the brand's mark */
+h2.squiggle { text-wrap: balance; }
+h2.squiggle::after { content: ""; display: block; width: 64px; height: 9px; margin-top: 10px; background: var(--accent); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 9'%3E%3Cpath d='M1 5.5 C6 0.5 11 0.5 16 4.5 S26 8.5 32 4.5 S42 0.5 48 4.5 S58 8.5 63 3.5' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat left center / contain; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 9'%3E%3Cpath d='M1 5.5 C6 0.5 11 0.5 16 4.5 S26 8.5 32 4.5 S42 0.5 48 4.5 S58 8.5 63 3.5' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat left center / contain; }
+
+/* Team marks and player faces (markup in partials/marks.html) */
+.mark { display: inline-grid; place-items: center; flex: none; vertical-align: middle; }
+.mark img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.mark img + .mark-code { display: none; }
+.mark-code { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.03em; color: var(--text-muted); background: var(--surface-2); border-radius: 6px; padding: 1px 6px; }
+.mark-sm { width: 24px; height: 24px; margin-right: 6px; }
+.mark-md { width: 44px; height: 44px; }
+.mark-lg { width: 56px; height: 56px; }
+.mark-xl { width: clamp(64px, 20vw, 96px); height: clamp(64px, 20vw, 96px); }
+.mark-sm:not(:has(img)), .mark-md:not(:has(img)), .mark-lg:not(:has(img)), .mark-xl:not(:has(img)) { width: auto; height: auto; }
+.face { position: relative; display: inline-grid; place-items: center; flex: none; overflow: hidden; border-radius: 50%; background: var(--surface-2); box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--primary); vertical-align: middle; }
+.face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 20%; }
+.face-initials { font-family: var(--font-heading); font-weight: 700; color: var(--text-muted); }
+.face-sm { width: 32px; height: 32px; font-size: 0.7rem; box-shadow: 0 0 0 1px var(--border); margin-right: 8px; }
+.face-md { width: 52px; height: 52px; font-size: 0.95rem; }
+.face-lg { width: 76px; height: 76px; font-size: 1.3rem; }
+
+/* Scoreboard: two sides and a result pill, the score as the biggest thing on the page */
+.scoreboard { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--space-2); padding: var(--space-5) var(--space-3); margin-top: var(--space-4); border: 0; background: var(--surface); box-shadow: 0 18px 44px rgba(3, 12, 28, 0.28); position: relative; overflow: hidden; }
+.scoreboard::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 5px; background: linear-gradient(90deg, var(--primary), var(--accent)); }
+.sb-side { display: grid; justify-items: center; gap: 6px; text-align: center; color: var(--text-muted); }
+.sb-side .sb-name { font-family: var(--font-heading); font-size: 1rem; font-weight: 500; line-height: 1.2; }
+.sb-side .sb-name small { display: block; font-family: var(--font-body); font-size: 0.68rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+.sb-side .sb-goals { font-family: var(--font-heading); font-weight: 700; font-size: clamp(3.4rem, 17vw, 5.6rem); line-height: 0.95; min-width: 0; text-align: center; opacity: 0.55; }
+.sb-side.won { color: var(--text); }
+.sb-side.won .sb-name { font-weight: 700; }
+.sb-side.won .sb-goals { opacity: 1; }
+.sb-side:not(.won) .mark img { opacity: 0.8; }
+.sb-mid { display: grid; justify-items: center; gap: 4px; }
+.tag.solid { background: var(--text); color: var(--bg); border-color: var(--text); }
+.game-hero .sb-meta { justify-content: center; border: 0; padding-top: 0; margin-top: var(--space-4); text-align: center; }
+.game-hero .sb-meta strong { color: var(--text); }
+
+/* Megan's takes: a person talking, so it looks like one */
+.takes { display: grid; grid-template-columns: auto 1fr; gap: var(--space-3); align-items: start; margin: 0 0 var(--space-2); }
+.takes-pic { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
+.takes > div { background: color-mix(in srgb, var(--accent) 11%, var(--surface)); border-radius: 4px var(--radius) var(--radius) var(--radius); padding: var(--space-4); }
+.wrap.review .takes h2 { margin: 0 0 var(--space-2); font-family: var(--font-body); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.takes ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+.takes li { font-family: var(--font-heading); font-size: 1.12rem; font-weight: 500; line-height: 1.35; text-wrap: pretty; }
+.takes .story-team { background: var(--bg); vertical-align: 2px; margin-right: 4px; }
+.takes-by { margin: var(--space-3) 0 0; font-size: 0.82rem; color: var(--text-muted); }
+
+/* Storylines: one lead told big, with a face; the rest quieter */
+.kicker { margin: 0; font-size: 0.74rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--primary); }
+.kicker .story-team { letter-spacing: 0.03em; margin-right: 4px; }
+.celebrate .kicker, .kicker.celebrate { color: var(--accent); }
+.story { display: grid; grid-template-columns: auto 1fr; gap: var(--space-4); align-items: start; border: 0; border-radius: var(--radius); padding: var(--space-4); }
+.story .mark { align-self: start; }
+.story-text { font-size: 1.05rem; margin: 6px 0 var(--space-2); text-wrap: pretty; }
+.story.celebrate .face { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
+.story.lead { grid-template-columns: 1fr; padding: var(--space-5) var(--space-4); background: radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--primary) 20%, var(--surface)) 0%, var(--surface) 60%); }
+.story.lead.celebrate { background: radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--accent) 20%, var(--surface)) 0%, var(--surface) 60%); }
+.story.lead .story-text { font-family: var(--font-heading); font-size: clamp(1.3rem, 5.2vw, 1.7rem); font-weight: 700; line-height: 1.22; letter-spacing: -0.01em; margin: var(--space-2) 0 var(--space-3); }
+.story.lead .nums { gap: var(--space-3) var(--space-5); padding-top: var(--space-3); border-top: 1px solid var(--border); }
+.story.lead .nums dd { font-family: var(--font-heading); font-size: 1.5rem; font-weight: 700; line-height: 1.2; }
+@media (min-width: 640px) {
+  .stories { grid-template-columns: 1fr 1fr; }
+  .story.lead { grid-column: 1 / -1; grid-template-columns: auto 1fr; gap: var(--space-5); padding: var(--space-5); }
+  .story.lead .face-lg, .story.lead .mark-lg { width: 112px; height: 112px; }
+}
+
+/* Three stars as a small podium of faces */
+.stars { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); }
+.stars li { display: grid; justify-items: center; gap: 4px; text-align: center; padding: var(--space-4) var(--space-2); background: var(--surface); border-radius: var(--radius); font-size: 0.92rem; line-height: 1.25; }
+.stars li:first-child .face { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
+.star-rank { margin-top: var(--space-2); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+.stars li:first-child .star-rank { color: var(--accent); }
+
+/* Quieter containers: fill instead of an outline on everything */
+.chart, .goals, .panel { border: 0; }
+.goals li { grid-template-columns: 3.2em 1fr; align-items: start; }
+.g-main .face-sm { float: left; margin-top: 2px; }
+.panel h3 { display: flex; align-items: center; }
+.panel li.with-face { display: grid; grid-template-columns: auto 1fr; column-gap: 2px; align-items: center; }
+.panel li.with-face .face { grid-row: span 2; }
+.panel li.with-face .block { grid-column: 2; }
+.panel li.with-face .muted:not(.block) { display: none; }
+
+/* Games index: the latest game as a feature */
+.feature { display: grid; gap: var(--space-4); margin-top: var(--space-5); padding: var(--space-5) var(--space-4); border-radius: var(--radius); background: var(--surface); color: var(--text); text-decoration: none; box-shadow: 0 18px 44px rgba(3, 12, 28, 0.28); position: relative; overflow: hidden; transition: transform 0.15s ease; }
+.feature::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 5px; background: linear-gradient(90deg, var(--primary), var(--accent)); }
+.feature-label { font-size: 0.74rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+.feature-score { display: grid; gap: var(--space-2); }
+.fs-side { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--space-3); font-family: var(--font-heading); color: var(--text-muted); }
+.fs-name { font-size: 1.3rem; font-weight: 500; }
+.fs-goals { font-size: 2.6rem; font-weight: 700; line-height: 1; opacity: 0.55; }
+.fs-side.won { color: var(--text); }
+.fs-side.won .fs-name { font-weight: 700; }
+.fs-side.won .fs-goals { opacity: 1; }
+.feature-story { display: grid; gap: 4px; padding-top: var(--space-4); border-top: 1px solid var(--border); }
+.feature-text { font-family: var(--font-heading); font-size: 1.15rem; font-weight: 500; line-height: 1.3; text-wrap: pretty; }
+@media (min-width: 700px) { .feature { grid-template-columns: 1fr 1.2fr; align-items: center; column-gap: var(--space-6); } .feature-label, .feature .gc-link { grid-column: 1 / -1; } .feature-story { border-top: 0; padding-top: 0; } }
+
+/* Coming up */
+.tag.tonight { background: var(--accent); border-color: var(--accent); color: var(--on-primary); letter-spacing: 0.04em; text-transform: uppercase; margin-right: 6px; }
+.upcoming { border: 0; }
+.upcoming li { padding: var(--space-4); }
+.up-teams { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; font-family: var(--font-heading); }
+.up-teams .mark-sm { margin-right: 0; }
+.up-chance { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--space-2); margin-top: var(--space-2); }
+.chance-num { font-size: 0.82rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.chance-bar { display: flex; gap: 2px; height: 8px; border-radius: 999px; overflow: hidden; }
+.chance-bar .away { background: var(--text-muted); }
+.chance-bar .home { background: var(--primary); }
+
+/* Result cards */
+.game-card { border: 0; transition: transform 0.15s ease, box-shadow 0.15s ease; }
+.gc-row { justify-content: flex-start; align-items: center; gap: 4px; }
+.gc-row .gc-goals { margin-left: auto; font-size: 1.4rem; }
+.game-card:hover, .feature:hover { transform: translateY(-2px); box-shadow: 0 14px 34px rgba(3, 12, 28, 0.3); }
+@media (prefers-reduced-motion: reduce) { .game-card, .feature { transition: none; } .game-card:hover, .feature:hover { transform: none; } }
+.up-team { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }

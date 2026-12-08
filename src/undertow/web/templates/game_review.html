@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "partials/help.html" import help %}
+{% from "partials/marks.html" import logo, face %}
 {% block title %}{{ r.headline }}: Game in Review | Undertow Sports{% endblock %}
 {% block description %}{{ r.headline }} on {{ r.day }}.{% if r.top_storyline %} {{ r.top_storyline.sentence }}{% endif %}{% endblock %}
 {% block head_extra %}
@@ -7,35 +8,68 @@
   <link rel="stylesheet" href="/static/games.css?v={{ v }}">
   <script src="/static/help.js?v={{ v }}" defer></script>
 {% endblock %}
-{% macro story(s) %}
-<li class="story">
-  <span class="story-team">{{ r.home.code if s.team_id == r.home.id else r.away.code }}</span>
-  <p class="story-text">{{ s.sentence }}{% if s.tip %}{{ help(s.tip) }}{% endif %}</p>
-  {% if s.numbers %}
-  <dl class="nums">{% for label, value in s.numbers %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}</dl>
-  {% endif %}
+{% macro story(s, lead=False) %}
+{% set kicker = kickers.get(s.key) %}
+<li class="story{% if lead %} lead{% endif %}{% if kicker and kicker[1] %} celebrate{% endif %}">
+  {% if s.sentence in faces %}{{ face(faces[s.sentence][0], faces[s.sentence][1], "lg" if lead else "md") }}{% else %}{{ logo(r.home if s.team_id == r.home.id else r.away, logos, "lg" if lead else "md") }}{% endif %}
+  <div class="story-body">
+    <p class="kicker"><span class="story-team">{{ r.home.code if s.team_id == r.home.id else r.away.code }}</span>{% if kicker %} {{ kicker[0] }}{% endif %}</p>
+    <p class="story-text">{{ s.sentence }}{% if s.tip %}{{ help(s.tip) }}{% endif %}</p>
+    {% if s.numbers %}
+    <dl class="nums">{% for label, value in s.numbers %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}</dl>
+    {% endif %}
+  </div>
 </li>
 {% endmacro %}
+{% macro side(team, goals, won, where) %}
+<div class="sb-side{% if won %} won{% endif %}">
+  {{ logo(team, logos, "xl") }}
+  <span class="sb-name">{{ team.short }}<small>{{ where }}</small></span>
+  <span class="sb-goals">{{ goals }}</span>
+</div>
+{% endmacro %}
 {% block content %}
-<section class="block">
+<section class="game-hero">
+  <div class="wave" aria-hidden="true">
+    <svg class="w3" viewBox="0 0 1440 320" preserveAspectRatio="none"><path d="M0,220 C240,170 480,270 720,220 C960,170 1200,270 1440,220 L1440,320 L0,320 Z"/></svg>
+    <svg class="w2" viewBox="0 0 1440 320" preserveAspectRatio="none"><path d="M0,160 C240,100 480,220 720,160 C960,100 1200,220 1440,160 L1440,320 L0,320 Z"/></svg>
+    <svg class="w1" viewBox="0 0 1440 320" preserveAspectRatio="none"><path d="M0,200 C240,140 480,260 720,200 C960,140 1200,260 1440,200 L1440,320 L0,320 Z"/></svg>
+  </div>
   <div class="wrap review">
     <a class="crumb-back" href="/games">‹ All games</a>
-    <p class="eyebrow">Game in Review</p>
+    <p class="eyebrow">Game in Review · {{ r.day }}</p>
     <h1>{{ r.headline }}</h1>
 
     <div class="scoreboard" aria-label="Final score">
-      <div class="sb-row{% if r.winner.id == r.away.id %} won{% endif %}"><span class="sb-code">{{ r.away.code }}</span><span class="sb-name">{{ r.away.name }}</span><span class="sb-goals">{{ r.away_goals }}</span></div>
-      <div class="sb-row{% if r.winner.id == r.home.id %} won{% endif %}"><span class="sb-code">{{ r.home.code }}</span><span class="sb-name">{{ r.home.name }}</span><span class="sb-goals">{{ r.home_goals }}</span></div>
-      <p class="sb-meta"><span class="tag">{{ result_label }}</span>{% if r.result_type == "OT" %}{{ help(tips.overtime) }}{% elif r.result_type == "SO" %}{{ help(tips.shootout) }}{% endif %}
-        <span>{{ r.day }}</span>
-        <span>{{ r.venue }}{% if r.location %}, {{ r.location }}{% endif %}</span>
-        {% if r.attendance %}<span>{{ "{:,}".format(r.attendance) }} fans</span>{% endif %}
-      </p>
+      {{ side(r.away, r.away_goals, r.winner.id == r.away.id, "Away") }}
+      <span class="sb-mid"><span class="tag solid">{{ result_label }}</span>{% if r.result_type == "OT" %}{{ help(tips.overtime) }}{% elif r.result_type == "SO" %}{{ help(tips.shootout) }}{% endif %}</span>
+      {{ side(r.home, r.home_goals, r.winner.id == r.home.id, "Home") }}
     </div>
+    <p class="sb-meta">
+      <span>{{ r.venue }}{% if r.location %}, {{ r.location }}{% endif %}</span>
+      {% if r.attendance %}<span><strong>{{ "{:,}".format(r.attendance) }} fans</strong> in the building</span>{% endif %}
+    </p>
+  </div>
+</section>
+<section class="block after-hero">
+  <div class="wrap review">
+
+    {% if takes %}
+    <aside class="takes" aria-labelledby="takes-title">
+      <img class="takes-pic" src="/static/megan.jpg?v={{ v }}" alt="Megan, founder of Undertow Sports" width="56" height="56">
+      <div>
+        <h2 id="takes-title">What we learned</h2>
+        <ul>
+          {% for t in takes %}<li><span class="story-team">{{ t.team_code }}</span> {{ t.text }}</li>{% endfor %}
+        </ul>
+        <p class="takes-by">Megan's take. More on <a href="https://www.tiktok.com/@undertowsports">TikTok</a> and <a href="https://www.instagram.com/undertowsports">Instagram</a>.</p>
+      </div>
+    </aside>
+    {% endif %}
 
     {% if r.storylines %}
-    <h2>What stood out</h2>
-    <ul class="stories">{% for s in r.storylines %}{{ story(s) }}{% endfor %}</ul>
+    <h2 class="squiggle">What stood out</h2>
+    <ul class="stories">{% for s in r.storylines %}{{ story(s, loop.first) }}{% endfor %}</ul>
     {% if r.more_storylines %}
     <h3>Also worth knowing</h3>
     <ul class="more">
@@ -47,14 +81,14 @@
     {% endif %}
 
     {% if r.stars %}
-    <h2>Three stars{{ help(tips.stars) }}</h2>
+    <h2 class="squiggle">Three stars{{ help(tips.stars) }}</h2>
     <ol class="stars">
-      {% for name, code in r.stars %}<li><strong>{{ name }}</strong> <span class="muted">{{ code }}</span></li>{% endfor %}
+      {% for name, code in r.stars %}<li>{{ face(ids.get(name), name, "lg") }}<span class="star-rank">{{ ["1st", "2nd", "3rd"][loop.index0] }} star</span><strong>{{ name }}</strong> <span class="muted">{{ code }}</span></li>{% endfor %}
     </ol>
     {% endif %}
 
     {% if r.flow %}
-    <h2>Game flow{{ help(tips.flow) }}</h2>
+    <h2 class="squiggle">Game flow{{ help(tips.flow) }}</h2>
     <p class="muted">Shots on goal as the game went on.{{ help(tips.shots) }}</p>
     <figure class="chart">
       <ul class="legend" aria-hidden="true">
@@ -82,7 +116,7 @@
     {% endif %}
 
     {% if r.shot_map %}
-    <h2>Shot map</h2>
+    <h2 class="squiggle">Shot map</h2>
     <p class="muted">Where each shot on goal was taken from. The closer to the net, the more dangerous the shot tends to be.</p>
     <figure class="chart">
       <ul class="legend" aria-hidden="true">
@@ -111,7 +145,7 @@
     {% endif %}
 
     {% if r.periods %}
-    <h2>Scoring</h2>
+    <h2 class="squiggle">Scoring</h2>
     {% for name, goals in r.periods %}
     <h3 class="period">{{ name }}</h3>
     {% if goals %}
@@ -119,7 +153,7 @@
       {% for g in goals %}
       <li>
         <span class="g-time">{{ g.time }}</span>
-        <span class="g-main"><span class="story-team">{{ r.home.code if g.team_id == r.home.id else r.away.code }}</span> <strong>{{ g.scorer }}</strong>{% for tag in g.tags %} <span class="tag small">{{ tag }}</span>{% endfor %}
+        <span class="g-main">{{ face(ids.get(g.scorer), g.scorer, "sm") }}<span class="story-team">{{ r.home.code if g.team_id == r.home.id else r.away.code }}</span> <strong>{{ g.scorer }}</strong>{% for tag in g.tags %} <span class="tag small">{{ tag }}</span>{% endfor %}
           <span class="g-assists muted">{% if g.assists %}Assisted by {{ g.assists | join(" and ") }}{% else %}No assist{% endif %}</span></span>
         <span class="g-score">{{ r.away.code }} {{ g.away_score }}, {{ r.home.code }} {{ g.home_score }}</span>
       </li>
@@ -139,7 +173,7 @@
     {% endif %}
 
     {% if r.goalies %}
-    <h2>Goalies</h2>
+    <h2 class="squiggle">Goalies</h2>
     <div class="table-scroll fit">
       <table class="data">
         <thead><tr><th scope="col">Goalie</th><th class="num" scope="col">Saves</th><th class="num" scope="col">Save %{{ help(tips.save_pct, "right") }}</th><th scope="col">Result{{ help(tips.decision, "right") }}</th></tr></thead>
@@ -154,7 +188,7 @@
 
     {% if r.team_stats %}
     {% set a, h = r.team_stats %}
-    <h2>Team numbers</h2>
+    <h2 class="squiggle">Team numbers</h2>
     <div class="table-scroll fit">
       <table class="data compare">
         <thead><tr><th scope="col"><span class="sr">Stat</span></th><th class="num" scope="col">{{ a.team.code }}</th><th class="num" scope="col">{{ h.team.code }}</th></tr></thead>
@@ -187,13 +221,13 @@
     {% endif %}
 
     {% if r.standouts and (r.standouts[0][1] or r.standouts[1][1]) %}
-    <h2>Skater standouts{{ help(tips.standouts) }}</h2>
+    <h2 class="squiggle">Skater standouts{{ help(tips.standouts) }}</h2>
     <div class="two-up">
       {% for team, picks in r.standouts %}{% if picks %}
       <div class="panel">
-        <h3>{{ team.name }}</h3>
+        <h3>{{ logo(team, logos, "sm") }} {{ team.name }}</h3>
         <ul class="plain">
-          {% for p in picks %}<li><strong>{{ p.name }}</strong>{% if p.pos in ("F", "D") %} <span class="muted">{{ "Forward" if p.pos == "F" else "Defender" }}</span>{% endif %}<span class="muted block">{{ p.line }}</span></li>{% endfor %}
+          {% for p in picks %}<li class="with-face">{{ face(ids.get(p.name), p.name, "sm") }}<strong>{{ p.name }}</strong>{% if p.pos in ("F", "D") %} <span class="muted">{{ "Forward" if p.pos == "F" else "Defender" }}</span>{% endif %}<span class="muted block">{{ p.line }}</span></li>{% endfor %}
         </ul>
       </div>
       {% endif %}{% endfor %}
@@ -201,7 +235,7 @@
     {% endif %}
 
     {% if r.series %}
-    <h2>Season series</h2>
+    <h2 class="squiggle">Season series</h2>
     <p>{{ r.series.text }}</p>
     {% if r.series.games | length > 1 %}
     <ul class="plain series">
@@ -214,7 +248,7 @@
     {% endif %}
 
     {% if r.box %}
-    <h2>Box score</h2>
+    <h2 class="squiggle">Box score</h2>
     {% for team, skaters in r.box %}
     <details class="box">
       <summary>{{ team.name }} skaters</summary>

@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "partials/help.html" import help %}
+{% from "partials/marks.html" import logo, face %}
 {% block title %}PWHL games: results and what stood out | Undertow Sports{% endblock %}
 {% block description %}Every PWHL game in plain words: the score, what stood out for each team, and what is coming up this week.{% endblock %}
 {% block head_extra %}
@@ -7,27 +8,59 @@
   <script src="/static/help.js?v={{ v }}" defer></script>
 {% endblock %}
 {% block content %}
-<section class="block">
+<section class="game-hero">
+  <div class="wave" aria-hidden="true">
+    <svg class="w3" viewBox="0 0 1440 320" preserveAspectRatio="none"><path d="M0,220 C240,170 480,270 720,220 C960,170 1200,270 1440,220 L1440,320 L0,320 Z"/></svg>
+    <svg class="w2" viewBox="0 0 1440 320" preserveAspectRatio="none"><path d="M0,160 C240,100 480,220 720,160 C960,100 1200,220 1440,160 L1440,320 L0,320 Z"/></svg>
+    <svg class="w1" viewBox="0 0 1440 320" preserveAspectRatio="none"><path d="M0,200 C240,140 480,260 720,200 C960,140 1200,260 1440,200 L1440,320 L0,320 Z"/></svg>
+  </div>
   <div class="wrap games">
+    <p class="eyebrow">PWHL · 2026-27</p>
     <h1>Games</h1>
-    <p class="lede muted">Every PWHL game in plain words. Open a finished game for its Game in Review: what happened, and what went right for each team.</p>
+    <p class="lede">Every PWHL game in plain words: what happened, and what went right for each team.</p>
+
+    {% if featured %}
+    {% set f = featured %}
+    <a class="feature" href="/games/{{ f.game_id }}" aria-label="{{ f.headline }}. Open the Game in Review.">
+      <span class="feature-label">Latest Game in Review</span>
+      <span class="feature-score">
+        <span class="fs-side{% if f.winner.id == f.away.id %} won{% endif %}">{{ logo(f.away, logos, "lg") }}<span class="fs-name">{{ f.away.short }}</span><span class="fs-goals">{{ f.away_goals }}</span></span>
+        <span class="fs-side{% if f.winner.id == f.home.id %} won{% endif %}">{{ logo(f.home, logos, "lg") }}<span class="fs-name">{{ f.home.short }}</span><span class="fs-goals">{{ f.home_goals }}</span></span>
+      </span>
+      {% if f.top_storyline %}
+      {% set k = kickers.get(f.top_storyline.key) %}
+      <span class="feature-story">
+        {% if k %}<span class="kicker{% if k[1] %} celebrate{% endif %}">{{ k[0] }}</span>{% endif %}
+        <span class="feature-text">{{ f.top_storyline.sentence }}</span>
+      </span>
+      {% endif %}
+      <span class="gc-link">Read the Game in Review ›</span>
+    </a>
+    {% endif %}
+  </div>
+</section>
+<section class="block after-hero">
+  <div class="wrap games">
 
     {% if coming %}
-    <h2 id="coming-up">Coming up this week</h2>
-    <p class="muted fine">All times are Eastern.</p>
+    <h2 id="coming-up" class="squiggle">Coming up this week</h2>
+    <p class="muted fine">All times are Eastern.{% if chances %} The bar shows each team's chance of winning, saved before the game. <a href="/how-predictions-work">How we work it out</a>.{% endif %}</p>
     {% for group in coming %}
-    <h3 class="day">{{ group.label }}</h3>
+    <h3 class="day">{% if group.day == today %}<span class="tag tonight">Today</span> {% endif %}{{ group.label }}</h3>
     <ul class="upcoming">
       {% for g in group.games %}
       <li>
-        <span class="up-teams"><strong>{{ g.away.short }}</strong> at <strong>{{ g.home.short }}</strong></span>
+        <span class="up-teams"><span class="up-team">{{ logo(g.away, logos, "sm") }}<strong>{{ g.away.short }}</strong></span> <span class="muted">at</span> <span class="up-team">{{ logo(g.home, logos, "sm") }}<strong>{{ g.home.short }}</strong></span></span>
         <span class="up-when">{% if g.live %}<span class="tag live">Under way</span>{% else %}{{ g.time }}{% endif %}</span>
         <span class="up-where muted">{{ g.venue }}{% if g.location %}, {{ g.location }}{% endif %}</span>
-        {# PREDICTION SLOT. When a win probability saved before the game exists, set
-           `home_win_probability` on the game (content/game_review.py, UpcomingGame) and it
-           shows here. Nothing sets it yet, so nothing is shown. #}
-        {% if g.home_win_probability is not none %}
-        <span class="up-chance muted">{{ g.home.short }} {{ (g.home_win_probability * 100) | round | int }}% to win</span>
+        {# Only a win chance that was saved before the game is ever shown here. #}
+        {% if g.game_id in chances %}
+        {% set home_pct = chances[g.game_id] %}
+        <span class="up-chance" role="img" aria-label="{{ g.away.short }} {{ 100 - home_pct }} percent chance to win, {{ g.home.short }} {{ home_pct }} percent">
+          <span class="chance-num">{{ 100 - home_pct }}%</span>
+          <span class="chance-bar"><span class="away" style="width: {{ 100 - home_pct }}%"></span><span class="home" style="width: {{ home_pct }}%"></span></span>
+          <span class="chance-num">{{ home_pct }}%</span>
+        </span>
         {% endif %}
       </li>
       {% endfor %}
@@ -35,7 +68,7 @@
     {% endfor %}
     {% endif %}
 
-    <h2 id="results">{% if results.page == 1 %}Latest results{% else %}Earlier results{% endif %}</h2>
+    <h2 id="results" class="squiggle">{% if results.page == 1 %}Latest results{% else %}Earlier results{% endif %}</h2>
     {% if not results.days %}
     <p class="muted">No finished games are loaded yet. Check back after the next game.</p>
     {% endif %}
@@ -45,8 +78,8 @@
       {% for r in group.games %}
       <a class="game-card" href="/games/{{ r.game_id }}" aria-label="{{ r.headline }}. Open the Game in Review.">
         <span class="gc-score">
-          <span class="gc-row{% if r.winner.id == r.away.id %} won{% endif %}"><span class="gc-team">{{ r.away.short }}</span><span class="gc-goals">{{ r.away_goals }}</span></span>
-          <span class="gc-row{% if r.winner.id == r.home.id %} won{% endif %}"><span class="gc-team">{{ r.home.short }}</span><span class="gc-goals">{{ r.home_goals }}</span></span>
+          <span class="gc-row{% if r.winner.id == r.away.id %} won{% endif %}">{{ logo(r.away, logos, "sm") }}<span class="gc-team">{{ r.away.short }}</span><span class="gc-goals">{{ r.away_goals }}</span></span>
+          <span class="gc-row{% if r.winner.id == r.home.id %} won{% endif %}">{{ logo(r.home, logos, "sm") }}<span class="gc-team">{{ r.home.short }}</span><span class="gc-goals">{{ r.home_goals }}</span></span>
         </span>
         <span class="gc-meta"><span class="tag">{{ result_labels[r.result_type] }}</span></span>
         {% if r.top_storyline %}<span class="gc-story">{{ r.top_storyline.sentence }}</span>{% endif %}

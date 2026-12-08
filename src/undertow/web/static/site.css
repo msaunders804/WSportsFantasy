@@ -173,3 +173,22 @@ footer p { margin-bottom: var(--space-2); }
 .btn-copy[hidden] { display: none; }
 .page .fine + p, .page .fine + h3 { margin-top: var(--space-4); }
 .page .nowrap { white-space: nowrap; }
+
+/* Header: wordmark and account on the first row; on a phone the links sit on their own row
+   and scroll sideways instead of wrapping into a ragged block. */
+.bar { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "mark acct" "nav nav"; }
+.wordmark { grid-area: mark; justify-self: start; }
+.bar-actions { grid-area: acct; }
+.bar-nav { grid-area: nav; display: flex; gap: var(--space-2); overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--gutter)); padding: 2px var(--gutter); }
+.bar-nav::-webkit-scrollbar { display: none; }
+.bar-nav .nav-link { padding: 6px 12px; border-radius: 999px; border: 1px solid transparent; }
+.bar-nav .nav-link:hover { background: var(--surface); }
+[data-section="games"] .nav-link[href="/games"],
+[data-section="stats"] .nav-link[href="/stats"],
+[data-section="predictions"] .nav-link[href="/predictions"],
+[data-section="about"] .nav-link[href="/about"],
+[data-section="fantasy-101"] .nav-link[href="/fantasy-101"] { color: var(--text); background: var(--surface); border-color: var(--border); }
+@media (min-width: 760px) {
+  .bar { grid-template-columns: auto 1fr auto; grid-template-areas: "mark nav acct"; }
+  .bar-nav { justify-content: flex-end; margin: 0; padding: 0; overflow: visible; }
+}
