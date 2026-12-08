@@ -28,6 +28,23 @@ class RawResponse:
     fetched_at: datetime = field(default_factory=lambda: datetime.now(UTC))
 
 
+def snapshot_url(client_code: str, **params: str | int) -> str:
+    """The key-free URL a response is stored under in `raw_snapshot` (parameters sorted)."""
+    public = {"client_code": client_code, "fmt": "json", **params}
+    query = "&".join(f"{k}={v}" for k, v in sorted(public.items()))
+    return f"{BASE_URL}?{query}"
+
+
+def game_summary_urls(game_id: int, client_code: str | None = None) -> list[str]:
+    """Every URL a stored box score for this game can be filed under (live feed, then fixture),
+    so readers such as the game review can find the raw response without a request."""
+    code = client_code or get_settings().hockeytech_client_code
+    return [
+        snapshot_url(code, feed="statviewfeed", view="gameSummary", game_id=game_id),
+        f"fixture://game:{game_id}",
+    ]
+
+
 class Feed(Protocol):
     def seasons(self) -> RawResponse: ...
     def teams(self, season_id: int) -> RawResponse: ...
@@ -73,8 +90,8 @@ class HockeyTechFeed:
                 self._last = time.monotonic()
         if resp.status_code != 200:
             raise FeedError(f"HockeyTech returned HTTP {resp.status_code} for {public}")
-        query = "&".join(f"{k}={v}" for k, v in sorted(public.items()))
-        return RawResponse(source_url=f"{BASE_URL}?{query}", body=resp.text)
+        url = snapshot_url(self._s.hockeytech_client_code, **params)
+        return RawResponse(source_url=url, body=resp.text)
 
     def seasons(self) -> RawResponse:
         return self._get(feed="modulekit", view="seasons")

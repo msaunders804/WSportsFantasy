@@ -63,6 +63,16 @@ def save_snapshot(session: Session, raw: RawResponse) -> tuple[RawSnapshot | Non
     return snap, payload
 
 
+def latest_snapshot(session: Session, urls: list[str]) -> RawSnapshot | None:
+    """The newest stored response filed under any of these URLs, or None."""
+    return session.scalar(
+        select(RawSnapshot)
+        .where(RawSnapshot.url.in_(urls))
+        .order_by(RawSnapshot.fetched_at.desc(), RawSnapshot.id.desc())
+        .limit(1)
+    )
+
+
 def upsert_seasons(
     session: Session, seasons: list[SeasonDTO], current_id: int | None = None
 ) -> None:

@@ -1,0 +1,664 @@
+"""The facts of one finished game, read from the database. No HTTP, no feed requests.
+
+`load_facts` gathers everything the review needs: the game row, the stored box-score lines,
+shots from play-by-play, and the extras that only the stored raw box score has (goal times and
+assists, attendance, the three stars, power plays, shots by period). `parse_summary` and the
+dataclasses are pure. Anything missing stays `None` so the page can leave that section out.
+"""
+
+from dataclasses import dataclass, field
+from datetime import datetime
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from undertow.data.models import (
+    Game,
+    GoalieGameStats,
+    Player,
+    ProTeam,
+    RawSnapshot,
+    Season,
+    ShotEvent,
+    SkaterGameStats,
+)
+from undertow.ingest import store
+from undertow.ingest.feed import game_summary_urls
+
+PERIOD_SECONDS = 20 * 60
+
+
+def period_label(period: int) -> str:
+    """1st, 2nd, 3rd, then OT (a second overtime, in the playoffs, is 2OT)."""
+    if period <= 3:
+        return ("1st", "2nd", "3rd")[period - 1]
+    return "OT" if period == 4 else f"{period - 3}OT"
+
+
+def clock(seconds: int) -> str:
+    return f"{seconds // 60}:{seconds % 60:02d}"
+
+
+def _clock_seconds(text: str | None) -> int:
+    try:
+        minutes, seconds = str(text or "").split(":")[-2:]
+        return int(minutes) * 60 + int(seconds)
+    except ValueError:
+        return 0
+
+
+def _int(value) -> int | None:
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+@dataclass(frozen=True)
+class Team:
+    id: int
+    code: str
+    name: str  # "Vancouver Goldeneyes"
+    city: str  # "Vancouver", the short name sentences use
+
+    @property
+    def short(self) -> str:
+        return self.city or self.name
+
+
+@dataclass(frozen=True)
+class Goal:
+    period: int
+    seconds: int  # elapsed in the period
+    team_id: int
+    scorer_id: int
+    scorer: str
+    assists: tuple[str, ...]
+    power_play: bool = False
+    short_handed: bool = False
+    empty_net: bool = False
+    penalty_shot: bool = False
+    game_winner: bool = False
+    # The score once this goal counted.
+    away_score: int = 0
+    home_score: int = 0
+
+    @property
+    def time(self) -> str:
+        return clock(self.seconds)
+
+    @property
+    def period_label(self) -> str:
+        return period_label(self.period)
+
+    @property
+    def tags(self) -> list[str]:
+        flags = (
+            ("PP", self.power_play),
+            ("SH", self.short_handed),
+            ("EN", self.empty_net),
+            ("PS", self.penalty_shot),
+            ("GWG", self.game_winner),
+        )
+        return [tag for tag, on in flags if on]
+
+
+@dataclass(frozen=True)
+class Shootout:
+    winner_team_id: int | None
+    decider: str | None  # who scored the deciding goal, when the feed says
+    attempts: dict[int, tuple[int, int]]  # team id -> (goals, attempts)
+
+
+@dataclass(frozen=True)
+class Summary:
+    """What only the raw box score knows."""
+
+    goals: list[Goal]
+    attendance: int | None
+    stars: list[tuple[str, str]]  # (name, team code), first star first
+    shots_by_period: dict[int, list[int]]  # team id -> shots in each period
+    power_plays: dict[int, tuple[int, int]]  # team id -> (goals, chances)
+    team_shots: dict[int, int]
+    shootout: Shootout | None
+    fetched_at: datetime | None = None
+
+
+@dataclass(frozen=True)
+class Skater:
+    player_id: int
+    name: str
+    pos: str
+    team_id: int
+    goals: int
+    assists: int
+    shots: int
+    hits: int
+    blocks: int
+    toi_seconds: int
+    faceoff_wins: int
+    faceoff_attempts: int
+    pp_goals: int
+    gwg: int
+    en_goals: int
+
+    @property
+    def points(self) -> int:
+        return self.goals + self.assists
+
+
+@dataclass(frozen=True)
+class Goalie:
+    player_id: int
+    name: str
+    team_id: int
+    toi_seconds: int
+    shots_against: int
+    saves: int
+    goals_against: int
+    decision: str | None
+    shutout: bool
+    started: bool
+
+    @property
+    def save_pct(self) -> float | None:
+        return self.saves / self.shots_against if self.shots_against else None
+
+    @property
+    def save_pct_text(self) -> str:
+        """Hockey style: .941, or 1.000 for a perfect night."""
+        pct = self.save_pct
+        if pct is None:
+            return "-"
+        text = f"{pct:.3f}"
+        return text if pct >= 1 else text[1:]
+
+
+@dataclass(frozen=True)
+class Shot:
+    """One shot attempt from play-by-play. `on_goal` is false for a blocked attempt."""
+
+    period: int
+    seconds: int  # elapsed in the period
+    team_id: int
+    is_home: bool
+    shooter: str
+    x: int | None
+    y: int | None
+    on_goal: bool
+    is_goal: bool
+    empty_net: bool = False
+
+    @property
+    def game_seconds(self) -> int:
+        return (self.period - 1) * PERIOD_SECONDS + self.seconds
+
+
+@dataclass(frozen=True)
+class SeriesGame:
+    game_id: int
+    start_utc: datetime
+    away_code: str
+    home_code: str
+    away_goals: int
+    home_goals: int
+    result_type: str | None
+    winner_id: int
+
+
+@dataclass(frozen=True)
+class NextMeeting:
+    game_id: int
+    start_utc: datetime
+    home: Team
+    venue: str
+    location: str
+
+
+@dataclass(frozen=True)
+class History:
+    """What came before this game, for the "first" storylines. `complete` is false when the
+    database is missing any earlier regular-season game, and then no "first" is ever claimed."""
+
+    complete: bool = False
+    team_games: dict[int, int] = field(default_factory=dict)  # earlier regular-season games
+    team_wins: dict[int, int] = field(default_factory=dict)
+    skater_games: dict[int, int] = field(default_factory=dict)  # player id -> earlier games
+    skater_goals: dict[int, int] = field(default_factory=dict)
+    goalie_games: dict[int, int] = field(default_factory=dict)
+    # Attendance of every finished game this season that has one (this game included).
+    season_crowds: dict[int, int] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class GameFacts:
+    game_id: int
+    season_id: int
+    season_name: str
+    start_utc: datetime
+    away: Team
+    home: Team
+    away_goals: int
+    home_goals: int
+    result_type: str  # REG / OT / SO
+    venue: str
+    location: str
+    skaters: list[Skater]
+    goalies: list[Goalie]
+    summary: Summary | None
+    shots: list[Shot]  # empty when no play-by-play is stored
+    series: list[SeriesGame]
+    next_meeting: NextMeeting | None
+    history: History
+
+    def team(self, team_id: int) -> Team:
+        return self.home if team_id == self.home.id else self.away
+
+    def opponent(self, team_id: int) -> Team:
+        return self.away if team_id == self.home.id else self.home
+
+    def score_of(self, team_id: int) -> int:
+        return self.home_goals if team_id == self.home.id else self.away_goals
+
+    @property
+    def winner(self) -> Team:
+        return self.home if self.home_goals > self.away_goals else self.away
+
+    @property
+    def loser(self) -> Team:
+        return self.opponent(self.winner.id)
+
+    def goals_in_play(self, team_id: int) -> int:
+        """Goals scored by skaters: the final score without the extra goal the feed adds to the
+        winner of a shootout (docs/feed.md)."""
+        score = self.score_of(team_id)
+        if self.result_type == "SO" and team_id == self.winner.id:
+            return score - 1
+        return score
+
+    def team_skaters(self, team_id: int) -> list[Skater]:
+        return [s for s in self.skaters if s.team_id == team_id]
+
+    def team_goalies(self, team_id: int) -> list[Goalie]:
+        return [g for g in self.goalies if g.team_id == team_id]
+
+    def skater_shots(self, team_id: int) -> int:
+        return sum(s.shots for s in self.team_skaters(team_id))
+
+    def team_shots(self, team_id: int) -> int:
+        """Shots on goal: the box score's team total when stored, else the skaters' sum. The
+        team total is sometimes one more than the skater lines add up to (20 of the 288 games
+        in 2024 to 2026), and it is the number the league's own box score shows."""
+        if self.summary is not None and team_id in self.summary.team_shots:
+            return self.summary.team_shots[team_id]
+        return self.skater_shots(team_id)
+
+
+def _name(info: dict | None) -> str:
+    info = info or {}
+    return f"{info.get('firstName') or ''} {info.get('lastName') or ''}".strip()
+
+
+def parse_summary(
+    payload: dict, home_id: int, away_id: int, fetched_at: datetime | None = None
+) -> Summary:
+    """Pull the review's extras out of a stored `gameSummary` response. Pure."""
+    goals: list[Goal] = []
+    shots_by_period: dict[int, list[int]] = {home_id: [], away_id: []}
+    away_score = home_score = 0
+    for index, period in enumerate(payload.get("periods") or [], start=1):
+        number = _int((period.get("info") or {}).get("id")) or index
+        stats = period.get("stats") or {}
+        shots_by_period[home_id].append(_int(stats.get("homeShots")) or 0)
+        shots_by_period[away_id].append(_int(stats.get("visitingShots")) or 0)
+        for goal in period.get("goals") or []:
+            team_id = _int((goal.get("team") or {}).get("id"))
+            scorer = goal.get("scoredBy") or {}
+            props = goal.get("properties") or {}
+            if team_id == home_id:
+                home_score += 1
+            else:
+                away_score += 1
+            goals.append(
+                Goal(
+                    period=number,
+                    seconds=_clock_seconds(goal.get("time")),
+                    team_id=team_id or 0,
+                    scorer_id=_int(scorer.get("id")) or 0,
+                    scorer=_name(scorer),
+                    assists=tuple(_name(a) for a in goal.get("assists") or []),
+                    power_play=props.get("isPowerPlay") == "1",
+                    short_handed=props.get("isShortHanded") == "1",
+                    empty_net=props.get("isEmptyNet") == "1",
+                    penalty_shot=props.get("isPenaltyShot") == "1",
+                    game_winner=props.get("isGameWinningGoal") == "1",
+                    away_score=away_score,
+                    home_score=home_score,
+                )
+            )
+
+    power_plays: dict[int, tuple[int, int]] = {}
+    team_shots: dict[int, int] = {}
+    for side, team_id in (("homeTeam", home_id), ("visitingTeam", away_id)):
+        stats = (payload.get(side) or {}).get("stats") or {}
+        pp_goals, chances = (
+            _int(stats.get("powerPlayGoals")),
+            _int(stats.get("powerPlayOpportunities")),
+        )
+        if pp_goals is not None and chances is not None:
+            power_plays[team_id] = (pp_goals, chances)
+        if _int(stats.get("shots")) is not None:
+            team_shots[team_id] = int(stats["shots"])
+
+    stars = []
+    for entry in payload.get("mostValuablePlayers") or []:
+        name = _name((entry.get("player") or {}).get("info"))
+        if name:
+            stars.append((name, (entry.get("team") or {}).get("abbreviation") or ""))
+
+    shootout = None
+    details = payload.get("shootoutDetails")
+    if payload.get("hasShootout") and isinstance(details, dict):
+        attempts: dict[int, tuple[int, int]] = {}
+        decider = None
+        for key in ("homeTeamShots", "visitingTeamShots"):
+            for shot in details.get(key) or []:
+                team_id = _int((shot.get("shooterTeam") or {}).get("id"))
+                if team_id is None:
+                    continue
+                made, tried = attempts.get(team_id, (0, 0))
+                attempts[team_id] = (made + (1 if shot.get("isGoal") else 0), tried + 1)
+                if shot.get("isGameWinningGoal"):
+                    decider = _name(shot.get("shooter")) or None
+        shootout = Shootout(
+            winner_team_id=_int((details.get("winningTeam") or {}).get("id")),
+            decider=decider,
+            attempts=attempts,
+        )
+
+    attendance = _int((payload.get("details") or {}).get("attendance"))
+    return Summary(
+        goals=goals,
+        attendance=attendance if attendance and attendance > 0 else None,
+        stars=stars,
+        shots_by_period=shots_by_period,
+        power_plays=power_plays,
+        team_shots=team_shots,
+        shootout=shootout,
+        fetched_at=fetched_at,
+    )
+
+
+def _team(row: ProTeam) -> Team:
+    return Team(id=row.id, code=row.code, name=row.name, city=row.city)
+
+
+def _regular_season_ids(session: Session) -> list[int]:
+    """Regular seasons, recognised by the feed's name as on the stats pages."""
+    return list(
+        session.scalars(
+            select(Season.id).where(
+                Season.is_playoff.is_(False), Season.name.ilike("%regular season%")
+            )
+        )
+    )
+
+
+def _history_complete(session: Session, game: Game, regular: list[int]) -> bool:
+    """True when every regular-season game before this one is final and has its box score, so
+    "no earlier games" really means a first."""
+    if game.season_id not in regular:
+        return False
+    earlier = [s for s in regular if s < game.season_id]
+    for season_id in earlier:
+        if not session.scalar(
+            select(func.count()).select_from(Game).where(Game.season_id == season_id)
+        ):
+            return False
+    has_box = select(SkaterGameStats.game_id).distinct()
+    gaps = session.scalar(
+        select(func.count())
+        .select_from(Game)
+        .where(
+            Game.season_id.in_([*earlier, game.season_id]),
+            Game.start_utc < game.start_utc,
+            (Game.status != "final") | Game.id.not_in(has_box),
+        )
+    )
+    return gaps == 0
+
+
+def season_crowds(session: Session, season_id: int) -> dict[int, int]:
+    """Attendance for each finished game of a season, from the newest stored box score."""
+    ids = list(
+        session.scalars(select(Game.id).where(Game.season_id == season_id, Game.status == "final"))
+    )
+    by_url = {url: game_id for game_id in ids for url in game_summary_urls(game_id)}
+    if not by_url:
+        return {}
+    attendance = RawSnapshot.payload["details"]["attendance"].astext
+    crowds: dict[int, int] = {}
+    rows = session.execute(
+        select(RawSnapshot.url, attendance)
+        .where(RawSnapshot.url.in_(list(by_url)))
+        .order_by(RawSnapshot.fetched_at, RawSnapshot.id)
+    )
+    for url, value in rows:  # oldest first, so the newest wins
+        number = _int(value)
+        if number and number > 0:
+            crowds[by_url[url]] = number
+        else:
+            crowds.pop(by_url[url], None)
+    return crowds
+
+
+def _history(session: Session, game: Game, player_ids: list[int]) -> History:
+    regular = _regular_season_ids(session)
+    if not _history_complete(session, game, regular):
+        return History(complete=False, season_crowds=season_crowds(session, game.season_id))
+    before = (Game.season_id.in_(regular), Game.status == "final", Game.start_utc < game.start_utc)
+    teams = (game.home_team_id, game.away_team_id)
+    team_games: dict[int, int] = dict.fromkeys(teams, 0)
+    team_wins: dict[int, int] = dict.fromkeys(teams, 0)
+    rows = session.execute(
+        select(Game.home_team_id, Game.away_team_id, Game.home_goals, Game.away_goals).where(
+            *before, Game.home_team_id.in_(teams) | Game.away_team_id.in_(teams)
+        )
+    )
+    for home_id, away_id, home_goals, away_goals in rows:
+        winner = home_id if home_goals > away_goals else away_id
+        for team_id in (home_id, away_id):
+            if team_id in team_games:
+                team_games[team_id] += 1
+                team_wins[team_id] += 1 if team_id == winner else 0
+    skater_games: dict[int, int] = {}
+    skater_goals: dict[int, int] = {}
+    for player_id, games, goals in session.execute(
+        select(SkaterGameStats.player_id, func.count(), func.sum(SkaterGameStats.goals))
+        .join(Game, Game.id == SkaterGameStats.game_id)
+        .where(*before, SkaterGameStats.player_id.in_(player_ids), SkaterGameStats.toi_seconds > 0)
+        .group_by(SkaterGameStats.player_id)
+    ):
+        skater_games[player_id] = games
+        skater_goals[player_id] = int(goals or 0)
+    goalie_games = dict(
+        session.execute(
+            select(GoalieGameStats.player_id, func.count())
+            .join(Game, Game.id == GoalieGameStats.game_id)
+            .where(
+                *before, GoalieGameStats.player_id.in_(player_ids), GoalieGameStats.toi_seconds > 0
+            )
+            .group_by(GoalieGameStats.player_id)
+        ).all()
+    )
+    return History(
+        complete=True,
+        team_games=team_games,
+        team_wins=team_wins,
+        skater_games=skater_games,
+        skater_goals=skater_goals,
+        goalie_games=goalie_games,
+        season_crowds=season_crowds(session, game.season_id),
+    )
+
+
+def _series(
+    session: Session, game: Game, teams: dict[int, Team]
+) -> tuple[list[SeriesGame], NextMeeting | None]:
+    pair = (game.home_team_id, game.away_team_id)
+    rows = list(
+        session.scalars(
+            select(Game)
+            .where(
+                Game.season_id == game.season_id,
+                Game.home_team_id.in_(pair),
+                Game.away_team_id.in_(pair),
+            )
+            .order_by(Game.start_utc, Game.id)
+        )
+    )
+    played = [
+        SeriesGame(
+            game_id=g.id,
+            start_utc=g.start_utc,
+            away_code=teams[g.away_team_id].code,
+            home_code=teams[g.home_team_id].code,
+            away_goals=g.away_goals,
+            home_goals=g.home_goals,
+            result_type=g.result_type,
+            winner_id=g.home_team_id if g.home_goals > g.away_goals else g.away_team_id,
+        )
+        for g in rows
+        if g.status == "final" and g.start_utc <= game.start_utc
+    ]
+    upcoming = next((g for g in rows if g.status != "final" and g.start_utc > game.start_utc), None)
+    next_meeting = None
+    if upcoming is not None:
+        next_meeting = NextMeeting(
+            game_id=upcoming.id,
+            start_utc=upcoming.start_utc,
+            home=teams[upcoming.home_team_id],
+            venue=venue_name(upcoming.venue_name),
+            location=upcoming.venue_location,
+        )
+    return played, next_meeting
+
+
+def venue_name(raw: str) -> str:
+    """The feed writes "Pacific Coliseum | Vancouver"; the arena is the part before the bar."""
+    return (raw or "").split("|")[0].strip()
+
+
+def load_facts(session: Session, game_id: int) -> GameFacts | None:
+    """Everything stored about a finished game, or None if it is unknown or not final."""
+    game = session.get(Game, game_id)
+    if game is None or game.status != "final":
+        return None
+    teams = {
+        t.id: _team(t)
+        for t in session.scalars(
+            select(ProTeam).where(ProTeam.id.in_((game.home_team_id, game.away_team_id)))
+        )
+    }
+    if len(teams) != 2:
+        return None
+    season = session.get(Season, game.season_id)
+
+    skaters = [
+        Skater(
+            player_id=player.id,
+            name=f"{player.first_name} {player.last_name}".strip(),
+            pos=player.position or "",
+            team_id=row.team_id,
+            goals=row.goals,
+            assists=row.assists,
+            shots=row.shots,
+            hits=row.hits,
+            blocks=row.blocks,
+            toi_seconds=row.toi_seconds,
+            faceoff_wins=row.faceoff_wins,
+            faceoff_attempts=row.faceoff_attempts,
+            pp_goals=row.pp_goals,
+            gwg=row.gwg,
+            en_goals=row.en_goals,
+        )
+        for row, player in session.execute(
+            select(SkaterGameStats, Player)
+            .join(Player, Player.id == SkaterGameStats.player_id)
+            .where(SkaterGameStats.game_id == game_id, SkaterGameStats.toi_seconds > 0)
+            .order_by(Player.last_name, Player.first_name, Player.id)
+        )
+    ]
+    goalies = [
+        Goalie(
+            player_id=player.id,
+            name=f"{player.first_name} {player.last_name}".strip(),
+            team_id=row.team_id,
+            toi_seconds=row.toi_seconds,
+            shots_against=row.shots_against,
+            saves=row.saves,
+            goals_against=row.goals_against,
+            decision=row.decision,
+            shutout=row.shutout,
+            started=row.started,
+        )
+        for row, player in session.execute(
+            select(GoalieGameStats, Player)
+            .join(Player, Player.id == GoalieGameStats.player_id)
+            .where(GoalieGameStats.game_id == game_id, GoalieGameStats.toi_seconds > 0)
+            .order_by(GoalieGameStats.started.desc(), Player.last_name, Player.id)
+        )
+    ]
+    shots = [
+        Shot(
+            period=row.period,
+            seconds=row.period_seconds,
+            team_id=row.team_id,
+            is_home=row.is_home,
+            shooter=f"{player.first_name} {player.last_name}".strip(),
+            x=row.x,
+            y=row.y,
+            on_goal=row.kind != "blocked_shot",
+            is_goal=row.is_goal,
+            empty_net=row.is_empty_net,
+        )
+        for row, player in session.execute(
+            select(ShotEvent, Player)
+            .join(Player, Player.id == ShotEvent.shooter_id)
+            .where(ShotEvent.game_id == game_id)
+            .order_by(ShotEvent.period, ShotEvent.period_seconds, ShotEvent.id)
+        )
+    ]
+
+    summary = None
+    snapshot = store.latest_snapshot(session, game_summary_urls(game_id))
+    if snapshot is not None and isinstance(snapshot.payload, dict):
+        try:
+            summary = parse_summary(
+                snapshot.payload, game.home_team_id, game.away_team_id, snapshot.fetched_at
+            )
+        except (AttributeError, KeyError, TypeError, ValueError):
+            summary = None  # an unexpected shape: the page simply leaves those sections out
+
+    series, next_meeting = _series(session, game, teams)
+    player_ids = [s.player_id for s in skaters] + [g.player_id for g in goalies]
+    return GameFacts(
+        game_id=game.id,
+        season_id=game.season_id,
+        season_name=season.name if season else "",
+        start_utc=game.start_utc,
+        away=teams[game.away_team_id],
+        home=teams[game.home_team_id],
+        away_goals=game.away_goals,
+        home_goals=game.home_goals,
+        result_type=game.result_type or "REG",
+        venue=venue_name(game.venue_name),
+        location=game.venue_location,
+        skaters=skaters,
+        goalies=goalies,
+        summary=summary,
+        shots=shots,
+        series=series,
+        next_meeting=next_meeting,
+        history=_history(session, game, player_ids),
+    )
