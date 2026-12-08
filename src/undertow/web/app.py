@@ -22,6 +22,7 @@ from undertow.web import (
     admin,
     draft_live,
     draft_preview,
+    games,
     methods,
     predictions,
     security,
@@ -170,6 +171,7 @@ def create_app() -> FastAPI:
         )
 
     app.include_router(stats.router)
+    app.include_router(games.router)
 
     predictions_on = settings.predictions_enabled or not settings.is_prod
     templates.env.globals["predictions_enabled"] = predictions_on

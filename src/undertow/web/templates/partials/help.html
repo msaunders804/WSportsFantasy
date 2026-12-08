@@ -1,0 +1,6 @@
+{# A small "?" that explains something on hover, focus or tap, for public pages. Same markup as
+   the app's `help` macro (templates/app/_macros.html); styles are in games.css, behaviour in
+   help.js. Never leave a reader guessing. #}
+{% macro help(text, align="") %}
+<span class="help {{ align }}"><button type="button" class="help-btn" aria-label="What does this mean?" aria-expanded="false">?</button><span class="help-tip" role="tooltip">{{ text }}</span></span>
+{% endmacro %}

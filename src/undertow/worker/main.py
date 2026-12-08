@@ -151,6 +151,17 @@ def build_scheduler(feed: Feed | None = None) -> BackgroundScheduler:
             minute=0,
             timezone="America/New_York",
         )
+        # Finals with no play-by-play stored: after the nightly re-sync, and once at startup so
+        # a deploy catches up straight away. Makes no requests when nothing is missing.
+        add(
+            lambda: jobs.catch_up_play_by_play(sf, feed, season_ids),
+            "play_by_play_catch_up",
+            "cron",
+            hour=5,
+            minute=15,
+            timezone="America/New_York",
+            next_run_time=datetime.now(UTC),
+        )
         add(lambda: jobs.poll_live(sf, feed), "poll_live", "interval", seconds=90)
         add(lambda: jobs.reconcile_finals(sf, feed), "reconcile_finals", "interval", minutes=30)
     # Later phases register scoring recompute and waiver processing here.
