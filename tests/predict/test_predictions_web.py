@@ -111,3 +111,11 @@ def test_the_page_is_off_in_production_until_enabled(monkeypatch, db):
         monkeypatch.undo()
         get_settings.cache_clear()
         web_app.create_app()  # put the shared template globals back for later tests
+
+
+def test_no_game_changers_are_shown_for_teams_that_have_not_played(client, db):
+    job.store_pregame_predictions(db, [SEASON])
+    page = client.get("/predictions")
+    assert page.status_code == 200 and "%" in main_text(page)
+    assert 'class="changers"' not in page.text  # no box scores yet, so nothing to build them from
+    assert not BETTING_WORDS.search(main_text(page))

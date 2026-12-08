@@ -431,3 +431,13 @@ Megan asked to click a team's logo anywhere on the site and land on a team overv
 ## 2026-12-08: Playoff race page uses compact tables, not cards
 
 Megan found the one-card-per-team rows "too AI generated and clunky". The three charts are now standings-style tables: one line per team with hairlines, a small logo, the chance bar and percentage, then points, games played, place and projected points. The playoff line is a dashed rule under 4th place. Narrow screens drop the less important columns (games played, place, then projected points) and show city names; from 900px the two conference tables sit side by side. The per-row sentence is replaced by one legend line under the tables. Team names link to team pages.
+
+## 2026-12-08: Game-changers on the predictions page
+
+Megan asked for a "game-changer" on each predicted game: what could win it for the less likely team, and what would lock it in for the leader (her example: Hamilton at Toronto).
+
+- **Two templated sentences per upcoming game** (`content/game_changer.py`), shown under the win chances: "Swing it" for the team with the lower chance and "Seal it" for the other. Level chances treat the home team as the leader.
+- **Built from the six team measures on the team pages**, each paired with what the opponent gives up: shots against shots allowed, finishing against goaltending, power play against penalties, and the three mirror images. The pairing chosen is something the team itself does well (its league place counts double), against an opponent weak at stopping it, or strong at the thing the team has to stop. A measure the team is in the bottom third for is never the story; staying out of the box is only the story against a top-third power play; the second sentence is never the mirror image of the first.
+- **Wording:** "seal it", not "lock it in": "lock" is on the list of betting words the pages are tested against.
+- **Not generated, not a prediction.** The sentences do not change the percentages and are not stored with them; they are rebuilt from current season numbers on each page load, so they can change between page loads as games are played. A team with no games this season gets none. A failure building them is logged and the page still shows its percentages.
+- **Early season:** with a game or two each the numbers behind them are thin (a team "scores 1.00 a game on the power play" after one goal). The "How to read this" list says so.
