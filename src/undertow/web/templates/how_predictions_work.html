@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}How our PWHL predictions work | Undertow Sports{% endblock %}
+{% block description %}How Undertow works out each PWHL team's chance of winning, what goes into it, what it can't see, and how well it has done on past seasons.{% endblock %}
+{% block content %}
+<section class="block">
+  <div class="wrap page">
+    <a class="crumb-back" href="{% if predictions_enabled %}/predictions{% else %}/{% endif %}">‹ Back{% if predictions_enabled %} to this week's games{% else %} home{% endif %}</a>
+    <span class="eyebrow">Behind the numbers</span>
+    <h1>How our predictions work</h1>
+    <p class="lede">Before every PWHL game we work out each team's chance of winning. Here is how, in plain words: what goes in, what it can't see, and how well it has really done. No maths degree needed.</p>
+
+    <nav class="toc" aria-label="On this page">
+      <a href="#short">The short version</a>
+      <a href="#steps">Step by step</a>
+      <a href="#example">An example</a>
+      <a href="#how-good">How good is it?</a>
+      <a href="#blind-spots">What it can't see</a>
+      <a href="#honest">How we keep it honest</a>
+      <a href="#words">Words we use</a>
+    </nav>
+
+    <h2 id="short">The short version</h2>
+    <ul>
+      <li><strong>We start with the players.</strong> Before the season we rate every roster from what its players have done in the PWHL so far.</li>
+      <li><strong>Then we watch the games.</strong> As the season goes on, each team's rating moves with its shots, saves and goals. Shots move it fastest, because they are the steadiest from game to game.</li>
+      <li><strong>We give a chance, not a call.</strong> You will see "57%", never "Toronto will win". Hockey is one of the hardest sports to predict, and most PWHL games are close to a toss-up.</li>
+      <li><strong>Every prediction is saved before the puck drops</strong> and can't be changed afterwards, so you can always check how we did.</li>
+    </ul>
+
+    <h2 id="steps">Step by step</h2>
+
+    <h3>1. Start with the rosters</h3>
+    <p>This season has four brand-new teams and a lot of players in new places, so last year's standings don't tell us much. Instead we rate players, using their goals, assists and shots from the last {{ m.history_seasons }} PWHL seasons (recent seasons count more), and each goalie's save record. Then we build each team's starting rating from the players on its roster today.</p>
+    <p>Players with only a few games are pulled toward average, so one hot month doesn't make anyone a superstar. Players new to the league start at what first-year players have typically done.</p>
+    <p>We also pull every team part of the way back toward average. Chemistry, coaching and how a new group comes together are real, and no spreadsheet can see them yet.</p>
+
+    <h3>2. Update with this season, carefully</h3>
+    <p>One game tells you very little. So each number has to earn our trust, and some earn it much faster than others:</p>
+    <table>
+      <thead><tr><th>What we watch</th><th class="num">Games before it counts as much as our preseason view</th><th>Why</th></tr></thead>
+      <tbody>
+        <tr><td>Shots for and against</td><td class="num">about {{ m.k_shots }}</td><td>Teams that outshoot opponents tend to keep doing it.</td></tr>
+        <tr><td>Saves</td><td class="num">about {{ m.k_save }}</td><td>Goalies are streaky. It takes a while to know what is real.</td></tr>
+        <tr><td>How often shots go in</td><td class="num">about {{ m.k_finish }}</td><td>Mostly luck over short stretches. A hot streak usually cools off.</td></tr>
+        <tr><td>Wins and losses</td><td class="num">not used</td><td>In past PWHL seasons, a team's record so far told us almost nothing about its record from there on.</td></tr>
+      </tbody>
+    </table>
+    <p>That last row surprises people. A team can win while being badly outshot, because its goalie had the game of her life. We celebrate that win. We just don't expect it every night.</p>
+
+    <h3>3. Add home ice</h3>
+    <p>Home teams have won about {{ m.home_win_pct }}% of the {{ m.games }} PWHL regular-season games played before this season. So the home team starts each game with a small head start, and it is the same size for everyone.</p>
+
+    <h3>4. Leave room for overtime</h3>
+    <p>About {{ m.ot_pct }}% of PWHL games are tied after three periods and go to overtime, and around {{ m.shootout_share_pct }}% of those need a shootout. That is more often than simple maths would guess, so we build it in on purpose. Overtime and shootouts are close to a coin flip, with a slight lean to the stronger team.</p>
+
+    <h3>5. Turn it into a chance</h3>
+    <p>From the two teams' ratings we work out how many goals each is likely to score, then how likely every possible score is: 2-1, 3-2, 1-0 and so on. Add up all the scores where a team wins, plus its share of the tied games, and you have its chance of winning.</p>
+
+    <h2 id="example">An example from opening weekend</h2>
+    <p>San Jose lost its first-ever game 3-1 to Minnesota. But San Jose outshot Minnesota 32-23, and Minnesota's goalie, Maddie Rooney, stopped 31 of them.</p>
+    <p>A model that only looked at the result would have marked San Jose down. Ours nudged San Jose <em>up</em> a little, because creating more shots than the other team is the thing most likely to repeat. Minnesota still got full credit in the standings, and Rooney still stole the show.</p>
+    <p>The other side of the same idea: when a team wins while being heavily outshot, our numbers will stay a bit cautious about it until we see more.</p>
+
+    <h2 id="how-good">How good is it?</h2>
+    <p>Honest answer: a little better than simple guesses, and not by much. That is normal for hockey. Even the best models for the men's NHL, with far more data, only do slightly better than a coin flip.</p>
+    <p>To test ours, we replayed every game from the first three PWHL seasons ({{ m.games }} games). For each one, the model could only use what was known before that game, exactly as it works now. Then we scored its percentages against a few simple methods.</p>
+    <table>
+      <thead><tr><th>Method</th><th class="num">Score (lower is better)</th></tr></thead>
+      <tbody>
+        {% for row in m.scores %}
+        <tr><td>{% if row.is_model %}<strong>{{ row.label }}</strong>{% else %}{{ row.label }}{% endif %}</td><td class="num">{% if row.is_model %}<strong>{{ "%.3f"|format(row.logloss) }}</strong>{% else %}{{ "%.3f"|format(row.logloss) }}{% endif %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p class="fine">The score is called log loss. It rewards percentages that turn out to be about right, and it punishes being confident and wrong. Saying 50/50 for every game scores 0.693.</p>
+
+    <p>Our model comes out ahead of each simple method, but the gaps are small, and the result is not the same every season:</p>
+    <table>
+      <thead><tr><th>Season</th><th class="num">Games</th><th class="num">Our model</th><th class="num">Home edge only</th><th class="num">Coin flip</th></tr></thead>
+      <tbody>
+        {% for s in m.seasons %}
+        <tr><td class="nowrap">{{ s.name }}</td><td class="num">{{ s.games }}</td><td class="num">{{ "%.3f"|format(s.model) }}</td><td class="num">{{ "%.3f"|format(s.home_rate) }}</td><td class="num">{{ "%.3f"|format(s.coin_flip) }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p>In the first two seasons the model was no better than a coin flip. Nearly all of its edge comes from 2025-26, when the gap between the strongest and weakest teams was wider. If this season is as even as the early ones, expect our numbers to hover close to 50/50, and that will be the honest answer.</p>
+
+    <h3>When we say 60%, does it happen 60% of the time?</h3>
+    <p>This is the test we care about most. We grouped the replayed games by the chance we gave the home team, then checked how often the home team really won.</p>
+    <table>
+      <thead><tr><th>We gave the home team</th><th class="num">Games</th><th class="num">Our average</th><th class="num">Home team won</th></tr></thead>
+      <tbody>
+        {% for b in m.bins %}
+        <tr><td>{{ b.label }}</td><td class="num">{{ b.games }}</td><td class="num">{{ b.predicted_pct }}%</td><td class="num">{{ b.actual_pct }}%</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% if m.small_bin_games %}<p class="fine">{{ m.small_bin_games }} games fell outside these groups, too few to say anything about.</p>{% endif %}
+    {% if not m.passed_own_bar %}
+    <p>Close, but not perfect. When we were most confident, the home team won even more often than we said, so the model was a bit too cautious about clear favourites. We set ourselves a bar of every group landing within about 10 points, and that one group missed it. With so few games in it, that could easily be chance, but we would rather tell you than hide it. We are keeping an eye on it this season.</p>
+    {% endif %}
+
+    <h3>Why we don't count "right" and "wrong"</h3>
+    <p>If you only counted which team was favoured, always choosing the home team would have been right {{ m.home_right_pct }}% of the time, and our model {{ m.model_right_pct }}%. Neither is impressive, and that is the point: most PWHL games are too close to call. A 52% favourite losing isn't a miss. What matters is whether the percentages hold up over many games.</p>
+
+    <h2 id="blind-spots">What it can't see</h2>
+    <ul>
+      <li><strong>Injuries and lineup changes.</strong> It doesn't know who is out tonight.</li>
+      <li><strong>Tonight's goalie.</strong> It uses each team's goaltending as a whole for now. Adding the starter is next on our list.</li>
+      <li><strong>Travel, rest and schedule.</strong> A third game in four nights looks the same as a week off.</li>
+      <li><strong>Shots that miss the net.</strong> The league's public data only records shots on goal and blocked shots.</li>
+      <li><strong>Everything human.</strong> Chemistry, confidence, a rivalry, a rookie finding her feet. That is why they play the games.</li>
+    </ul>
+    <p>Early in the season the numbers are mostly our preseason view of each roster. They lean on this season more as the games add up.</p>
+
+    <h2 id="honest">How we keep it honest</h2>
+    <ul>
+      <li><strong>Saved before the game.</strong> Each prediction is stored with a timestamp before puck drop. Our database refuses to accept one for a game that has already started.</li>
+      <li><strong>Never edited.</strong> Stored predictions can't be changed or deleted. If we improve the model, the new version makes new predictions and the old ones stay on the record.</li>
+      <li><strong>No prediction, no claim.</strong> If nothing was saved in time for a game, we show nothing for it. We didn't save any before opening weekend, so we don't claim any.</li>
+      <li><strong>A public record.</strong> As this season's games pile up we will publish how the percentages are doing, good weeks and bad.</li>
+    </ul>
+    <p>This is analysis for fans who like to understand the game. It is not betting advice.</p>
+
+    <h2 id="words">Words we use</h2>
+    <ul>
+      <li><strong>Chance of winning:</strong> out of 100 games just like this one, how many we would expect that team to win. Overtime and shootout wins are included.</li>
+      <li><strong>Shot on goal:</strong> a shot that would go in if the goalie didn't stop it. Shots that miss the net don't count.</li>
+      <li><strong>Save percentage:</strong> the share of shots on goal a goalie stops. Stopping 27 of 30 is 90%.</li>
+      <li><strong>Overtime and shootout:</strong> if a game is tied after three periods, the teams play a short extra period with fewer skaters, where the next goal wins. If nobody scores, a shootout decides it.</li>
+      <li><strong>Preseason projection:</strong> our rating of each team before any games were played, built from its players.</li>
+    </ul>
+
+    <p class="muted fine">Model version {{ m.model_version }}. Questions, or spotted something that looks off? <a href="mailto:dev@undertowsports.com">Email us</a>. Undertow is an independent fan project and is not affiliated with the PWHL. Numbers come from the league's public data feed and may contain small errors.</p>
+  </div>
+</section>
+{% endblock %}
