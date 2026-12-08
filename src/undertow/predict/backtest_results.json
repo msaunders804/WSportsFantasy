@@ -1,0 +1,419 @@
+{
+  "model_version": "1.0.0",
+  "knobs": {
+    "k_shots": 6.0,
+    "k_finish": 50.0,
+    "k_save": 30.0,
+    "ot_tilt": 0.5
+  },
+  "league_by_season": {
+    "1": {
+      "facts_from_earlier_seasons": {
+        "reg_gpg": 2.5,
+        "ot_rate": 0.23,
+        "home_win_rate": 0.54,
+        "so_share": 0.33
+      },
+      "gpg": 2.5,
+      "home_factor": 1.0958,
+      "diag": 1.3373,
+      "ot_tilt": 0.5,
+      "so_share": 0.33
+    },
+    "5": {
+      "facts_from_earlier_seasons": {
+        "seasons": [
+          1
+        ],
+        "games": 72,
+        "reg_gpg": 2.2778,
+        "ot_rate": 0.2778,
+        "home_win_rate": 0.5278,
+        "so_share": 0.35,
+        "home_ot_win_rate": 0.45,
+        "reg_home_goal_ratio": 1.1161
+      },
+      "gpg": 2.2778,
+      "home_factor": 1.0711,
+      "diag": 1.6144,
+      "ot_tilt": 0.5,
+      "so_share": 0.35
+    },
+    "8": {
+      "facts_from_earlier_seasons": {
+        "seasons": [
+          5,
+          1
+        ],
+        "games": 162,
+        "reg_gpg": 2.3241,
+        "ot_rate": 0.2901,
+        "home_win_rate": 0.5309,
+        "so_share": 0.383,
+        "home_ot_win_rate": 0.5532,
+        "reg_home_goal_ratio": 1.0407
+      },
+      "gpg": 2.3241,
+      "home_factor": 1.0798,
+      "diag": 1.7401,
+      "ot_tilt": 0.5,
+      "so_share": 0.383
+    }
+  },
+  "scores": {
+    "season 1": {
+      "model": {
+        "games": 72,
+        "logloss": 0.6913,
+        "brier": 0.2492,
+        "logloss_3way": 1.0946,
+        "accuracy": 0.542,
+        "pred_ot_rate": 0.23,
+        "actual_ot_rate": 0.278,
+        "pred_home_win": 0.534,
+        "actual_home_win": 0.528
+      },
+      "coin flip": {
+        "games": 72,
+        "logloss": 0.6931,
+        "brier": 0.25,
+        "logloss_3way": 1.0915,
+        "accuracy": 0.472,
+        "pred_ot_rate": 0.273,
+        "actual_ot_rate": 0.278,
+        "pred_home_win": 0.5,
+        "actual_home_win": 0.528
+      },
+      "home rate (54.6%)": {
+        "games": 72,
+        "logloss": 0.6923,
+        "brier": 0.2496,
+        "logloss_3way": 1.0867,
+        "accuracy": 0.528,
+        "pred_ot_rate": 0.273,
+        "actual_ot_rate": 0.278,
+        "pred_home_win": 0.546,
+        "actual_home_win": 0.528
+      },
+      "prior only": {
+        "games": 72,
+        "logloss": 0.6919,
+        "brier": 0.2494,
+        "logloss_3way": 1.0929,
+        "accuracy": 0.528,
+        "pred_ot_rate": 0.23,
+        "actual_ot_rate": 0.278,
+        "pred_home_win": 0.54,
+        "actual_home_win": 0.528
+      },
+      "Elo (as in elo_baseline.py)": {
+        "games": 72,
+        "logloss": 0.7182,
+        "brier": 0.262,
+        "logloss_3way": 1.1185,
+        "accuracy": 0.542,
+        "pred_ot_rate": 0.273,
+        "actual_ot_rate": 0.278,
+        "pred_home_win": 0.641,
+        "actual_home_win": 0.528
+      },
+      "Elo (fair home edge, 50% carry-over)": {
+        "games": 72,
+        "logloss": 0.6916,
+        "brier": 0.2493,
+        "logloss_3way": 1.0895,
+        "accuracy": 0.486,
+        "pred_ot_rate": 0.273,
+        "actual_ot_rate": 0.278,
+        "pred_home_win": 0.546,
+        "actual_home_win": 0.528
+      }
+    },
+    "season 5": {
+      "model": {
+        "games": 90,
+        "logloss": 0.6929,
+        "brier": 0.2499,
+        "logloss_3way": 1.1077,
+        "accuracy": 0.5,
+        "pred_ot_rate": 0.277,
+        "actual_ot_rate": 0.3,
+        "pred_home_win": 0.527,
+        "actual_home_win": 0.533
+      },
+      "coin flip": {
+        "games": 90,
+        "logloss": 0.6931,
+        "brier": 0.25,
+        "logloss_3way": 1.0979,
+        "accuracy": 0.467,
+        "pred_ot_rate": 0.273,
+        "actual_ot_rate": 0.3,
+        "pred_home_win": 0.5,
+        "actual_home_win": 0.533
+      },
+      "home rate (54.6%)": {
+        "games": 90,
+        "logloss": 0.6912,
+        "brier": 0.249,
+        "logloss_3way": 1.1049,
+        "accuracy": 0.533,
+        "pred_ot_rate": 0.273,
+        "actual_ot_rate": 0.3,
+        "pred_home_win": 0.546,
+        "actual_home_win": 0.533
+      },
+      "prior only": {
+        "games": 90,
+        "logloss": 0.6883,
+        "brier": 0.2476,
+        "logloss_3way": 1.0964,
+        "accuracy": 0.533,
+        "pred_ot_rate": 0.278,
+        "actual_ot_rate": 0.3,
+        "pred_home_win": 0.528,
+        "actual_home_win": 0.533
+      },
+      "Elo (as in elo_baseline.py)": {
+        "games": 90,
+        "logloss": 0.7262,
+        "brier": 0.2653,
+        "logloss_3way": 1.1862,
+        "accuracy": 0.522,
+        "pred_ot_rate": 0.273,
+        "actual_ot_rate": 0.3,
+        "pred_home_win": 0.643,
+        "actual_home_win": 0.533
+      },
+      "Elo (fair home edge, 50% carry-over)": {
+        "games": 90,
+        "logloss": 0.7002,
+        "brier": 0.2534,
+        "logloss_3way": 1.1253,
+        "accuracy": 0.5,
+        "pred_ot_rate": 0.273,
+        "actual_ot_rate": 0.3,
+        "pred_home_win": 0.548,
+        "actual_home_win": 0.533
+      }
+    },
+    "season 8": {
+      "model": {
+        "games": 120,
+        "logloss": 0.6618,
+        "brier": 0.2347,
+        "logloss_3way": 1.0424,
+        "accuracy": 0.542,
+        "pred_ot_rate": 0.287,
+        "actual_ot_rate": 0.25,
+        "pred_home_win": 0.53,
+        "actual_home_win": 0.567
+      },
+      "coin flip": {
+        "games": 120,
+        "logloss": 0.6931,
+        "brier": 0.25,
+        "logloss_3way": 1.0836,
+        "accuracy": 0.433,
+        "pred_ot_rate": 0.273,
+        "actual_ot_rate": 0.25,
+        "pred_home_win": 0.5,
+        "actual_home_win": 0.567
+      },
+      "home rate (54.6%)": {
+        "games": 120,
+        "logloss": 0.6851,
+        "brier": 0.246,
+        "logloss_3way": 1.062,
+        "accuracy": 0.567,
+        "pred_ot_rate": 0.273,
+        "actual_ot_rate": 0.25,
+        "pred_home_win": 0.546,
+        "actual_home_win": 0.567
+      },
+      "prior only": {
+        "games": 120,
+        "logloss": 0.6888,
+        "brier": 0.2478,
+        "logloss_3way": 1.0726,
+        "accuracy": 0.567,
+        "pred_ot_rate": 0.29,
+        "actual_ot_rate": 0.25,
+        "pred_home_win": 0.531,
+        "actual_home_win": 0.567
+      },
+      "Elo (as in elo_baseline.py)": {
+        "games": 120,
+        "logloss": 0.6785,
+        "brier": 0.243,
+        "logloss_3way": 1.042,
+        "accuracy": 0.567,
+        "pred_ot_rate": 0.273,
+        "actual_ot_rate": 0.25,
+        "pred_home_win": 0.641,
+        "actual_home_win": 0.567
+      },
+      "Elo (fair home edge, 50% carry-over)": {
+        "games": 120,
+        "logloss": 0.6669,
+        "brier": 0.2373,
+        "logloss_3way": 1.0427,
+        "accuracy": 0.592,
+        "pred_ot_rate": 0.273,
+        "actual_ot_rate": 0.25,
+        "pred_home_win": 0.547,
+        "actual_home_win": 0.567
+      }
+    },
+    "pooled": {
+      "model": {
+        "games": 282,
+        "logloss": 0.6793,
+        "brier": 0.2432,
+        "logloss_3way": 1.0765,
+        "accuracy": 0.528,
+        "pred_ot_rate": 0.269,
+        "actual_ot_rate": 0.273,
+        "pred_home_win": 0.53,
+        "actual_home_win": 0.546
+      },
+      "coin flip": {
+        "games": 282,
+        "logloss": 0.6931,
+        "brier": 0.25,
+        "logloss_3way": 1.0902,
+        "accuracy": 0.454,
+        "pred_ot_rate": 0.273,
+        "actual_ot_rate": 0.273,
+        "pred_home_win": 0.5,
+        "actual_home_win": 0.546
+      },
+      "home rate (54.6%)": {
+        "games": 282,
+        "logloss": 0.6889,
+        "brier": 0.2479,
+        "logloss_3way": 1.082,
+        "accuracy": 0.546,
+        "pred_ot_rate": 0.273,
+        "actual_ot_rate": 0.273,
+        "pred_home_win": 0.546,
+        "actual_home_win": 0.546
+      },
+      "prior only": {
+        "games": 282,
+        "logloss": 0.6894,
+        "brier": 0.2481,
+        "logloss_3way": 1.0854,
+        "accuracy": 0.546,
+        "pred_ot_rate": 0.271,
+        "actual_ot_rate": 0.273,
+        "pred_home_win": 0.532,
+        "actual_home_win": 0.546
+      },
+      "Elo (as in elo_baseline.py)": {
+        "games": 282,
+        "logloss": 0.7038,
+        "brier": 0.2549,
+        "logloss_3way": 1.1076,
+        "accuracy": 0.546,
+        "pred_ot_rate": 0.273,
+        "actual_ot_rate": 0.273,
+        "pred_home_win": 0.642,
+        "actual_home_win": 0.546
+      },
+      "Elo (fair home edge, 50% carry-over)": {
+        "games": 282,
+        "logloss": 0.6838,
+        "brier": 0.2455,
+        "logloss_3way": 1.081,
+        "accuracy": 0.535,
+        "pred_ot_rate": 0.273,
+        "actual_ot_rate": 0.273,
+        "pred_home_win": 0.547,
+        "actual_home_win": 0.546
+      }
+    }
+  },
+  "calibration_pooled": [
+    {
+      "bin": "30-40%",
+      "games": 6,
+      "predicted": 0.36,
+      "actual": 0.333
+    },
+    {
+      "bin": "40-50%",
+      "games": 73,
+      "predicted": 0.468,
+      "actual": 0.548
+    },
+    {
+      "bin": "50-60%",
+      "games": 170,
+      "predicted": 0.544,
+      "actual": 0.512
+    },
+    {
+      "bin": "60-70%",
+      "games": 32,
+      "predicted": 0.626,
+      "actual": 0.75
+    },
+    {
+      "bin": "70-80%",
+      "games": 1,
+      "predicted": 0.721,
+      "actual": 1.0
+    }
+  ],
+  "model_vs_baselines_pooled": {
+    "coin flip": {
+      "mean_diff": -0.0139,
+      "p05": -0.0262,
+      "p95": -0.0011,
+      "share_of_resamples_model_better": 0.963
+    },
+    "home rate (54.6%)": {
+      "mean_diff": -0.0096,
+      "p05": -0.0214,
+      "p95": 0.0024,
+      "share_of_resamples_model_better": 0.903
+    },
+    "prior only": {
+      "mean_diff": -0.0101,
+      "p05": -0.0213,
+      "p95": 0.0017,
+      "share_of_resamples_model_better": 0.921
+    },
+    "Elo (as in elo_baseline.py)": {
+      "mean_diff": -0.0246,
+      "p05": -0.0494,
+      "p95": -0.0003,
+      "share_of_resamples_model_better": 0.951
+    },
+    "Elo (fair home edge, 50% carry-over)": {
+      "mean_diff": -0.0046,
+      "p05": -0.0142,
+      "p95": 0.005,
+      "share_of_resamples_model_better": 0.784
+    }
+  },
+  "ship_rule": {
+    "beats_each_baseline_on_pooled_logloss": {
+      "coin flip": true,
+      "home rate (54.6%)": true,
+      "prior only": true,
+      "Elo (as in elo_baseline.py)": true,
+      "Elo (fair home edge, 50% carry-over)": true
+    },
+    "calibration_bins_off_by_more_than_10_points": [
+      {
+        "bin": "60-70%",
+        "games": 32,
+        "predicted": 0.626,
+        "actual": 0.75
+      }
+    ],
+    "passed": false
+  }
+}

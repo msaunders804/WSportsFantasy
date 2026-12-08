@@ -290,3 +290,23 @@ Implements the model in the PWHLByTheNumbers plan "prediction-model-rework.md" (
 - **Ratings** follow the plan's formula (shots k = 6, shooting % k = 50, save % k = 30, this season's games only). One addition: each finishing rate gets one league-average game added before the log is taken, so a shutout does not produce log(0). League averages for the ratios come from this season's games.
 - **Model version** is `predict.MODEL_VERSION`. Bump it on any change that can alter a stored probability (code, knobs or the prior file); the job then stores fresh rows under the new version and old rows stay.
 - **Runs are stored as published.** Whether anything is shown publicly is decided by the page flag, not per run; unpublishing a run is how a bad one is withdrawn.
+
+## 2026-12-08: Backtest of the game model (v1.0.0): beats the baselines, narrowly; the ship rule as written is not met
+
+`uv run python -m undertow.predict.backtest` predicts all 282 games of seasons 1, 5 and 8 one game day at a time, each from information available before that day (ratings from earlier days, a prior and league constants from earlier seasons only). Full numbers are in `src/undertow/predict/backtest_results.json`.
+
+| Pooled, 282 games | Log loss | Brier | 3-way log loss |
+|---|---|---|---|
+| **Model** | **0.6793** | 0.2432 | 1.0765 |
+| Elo, fair home edge, 50% carry-over | 0.6838 | 0.2455 | 1.0810 |
+| Home rate (54.6%) | 0.6889 | 0.2479 | 1.0820 |
+| Prior only (never updated) | 0.6894 | 0.2481 | 1.0854 |
+| Coin flip | 0.6931 | 0.2500 | 1.0902 |
+| Elo exactly as in `elo_baseline.py` (its +100 home edge is far too big) | 0.7038 | 0.2549 | 1.1076 |
+
+- **What it means.** The model has the best pooled log loss, but the margin is small and almost all of it comes from 2025-26 (0.662 against 0.667 for the fair Elo and 0.685 for the home rate). In 2024 and 2024-25 nothing beat a coin flip by more than noise, and in 2024-25 the model (0.693) was slightly worse than the home rate (0.691) and the prior alone (0.688). A paired bootstrap says the model beats the fair Elo in about 78% of resamples and the home rate in about 90%: encouraging, not proof.
+- **Ship rule: not passed as written.** It beats every baseline on pooled log loss (pass), but one calibration bin with 20 or more games is off by more than 10 points: when the model said 60-70% (32 games, average 62.6%) the home team won 75%. That is the model being too cautious, and with 32 games the gap is within sampling noise (about plus or minus 8 points), but the rule is the rule, so the public page stays behind its flag until Megan decides. The other large bins: 40-50% predicted 46.8%, actual 54.8% (73 games); 50-60% predicted 54.4%, actual 51.2% (170 games).
+- **Overtime:** predicted 26.9% pooled, actual 27.3%.
+- **Knobs were not changed.** The small grid on seasons 1 and 5 (k for shots 3/6/12/24, shooting 25/50/100, saves 15/30/60, overtime tilt 0/0.5/1) ranged from 0.6874 to 0.7048; the plan's values (6, 50, 30, 0.5) scored 0.692 and the best cell sat on the edge of the grid (trust shooting and save percentage even less). A gap of 0.004 on 162 games is noise, so the plan's values stay. Season 8 was looked at once, with those values. The uncertainty knob sigma0 (0.10) does not affect single-game probabilities' centre, so the game backtest cannot tune it; it stays a guess until the season simulation is backtested.
+- **Baselines.** The "legacy composite" baseline lives in the other repo and is skipped. Elo is reported twice: as written in `elo_baseline.py`, and a fair version (home edge set to the league home rate, half of last season's rating carried over), which is the harder one to beat.
+- **Known soft spots in the backtest.** The priors for seasons 5 and 8 are built from the players who went on to dress that season (opening-day rosters are not stored), which helps the model and the prior-only baseline alike. Season 1 has no earlier PWHL data, so its league constants are outside round numbers (2.5 goals, 23% overtime, 54% home). The fixed 54.6% and 27.3% used by the simple baselines are pooled over all three seasons, a small peek that only makes them harder to beat. Season checkpoints for the simulation (projected-points error, playoff-odds Brier) are not built.
