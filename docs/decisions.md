@@ -382,3 +382,15 @@ Megan asked for a home page that "intuitively leads people where they want to go
 - **Signed-in members** are still sent from `/` (and `/fantasy`) to `/home`, so they do not see the hub unless they log out. Worth revisiting.
 - **Old links:** anything already shared as `undertowsports.com/?utm_...` now lands on the hub, not the form. The hub links to Fantasy in the nav and in the doors.
 - The front page is cached privately for 2 minutes, not publicly, because signed-in visitors get a redirect from the same URL.
+
+## 2026-12-08: Photos and team marks on the predictions, stats and explainer pages; wordmark is "undertow"
+
+Megan liked the new home page and asked for the logos and images to reach the subpages, and for the word "Fantasy" to come off the top-left wordmark (the site is now more than the fantasy game).
+
+- **`/predictions`:** the hero band and wave; each game card shows both team marks with the win chance as the biggest number. Finished games link to their Game in Review.
+- **`/stats`:** the hero band with four leader cards (top three skaters and the top goalie, by fantasy points, with photos); a small photo and team mark on every table row. Sorting uses `data-v`, so the images do not change the sort order.
+- **`/stats/player/{id}`:** a large photo, the team mark, and the position in words.
+- **`/how-predictions-work`:** the hero band, and the opening-weekend example drawn as a small scoreboard with the shots bar and the goalie's photo. The figure's numbers are hand-typed to match the hand-written example beside it. The page still loads with no database (the marks fall back to team codes).
+- **Marks by team code:** `logo_code` in `partials/marks.html` and `web.games.logos_by_code`, for pages whose rows carry a team code and not an id. Still one partial for all league imagery.
+- **Wordmark:** "undertow" only. Page titles that say "Undertow Fantasy" are unchanged.
+- **Not done:** Who we are, Fantasy 101 and the fantasy sign-up page keep their look.

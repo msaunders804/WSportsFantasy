@@ -86,6 +86,13 @@ def team_logos(session: Session) -> dict[int, str]:
     }
 
 
+def logos_by_code(session: Session) -> dict[str, str]:
+    """Team code to logo, for pages whose rows carry a team code and not a team id."""
+    return {
+        code: url for code, url in session.execute(select(ProTeam.code, ProTeam.logo_url)) if url
+    }
+
+
 def player_ids(review: game_review.GameReview) -> dict[str, int]:
     """Name to player id for everyone who played, so a name on the page can carry a photo."""
     ids = {g.name: g.player_id for g in review.goalies or []}

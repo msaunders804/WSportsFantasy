@@ -1,6 +1,5 @@
 /* Stats pages and the staff overview. Uses the site tokens. */
 .wrap.wide { max-width: 1180px; }
-.wrap.wide h1 { margin-top: var(--space-4); }
 .table-scroll { overflow-x: auto; margin: var(--space-3) 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
 .table-scroll[hidden] { display: none; }
 table.data { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
@@ -43,3 +42,26 @@ table.data tr.flagged td { background: color-mix(in srgb, var(--negative) 8%, va
 .wrap.wide h2 { margin-top: var(--space-5); }
 .lede { max-width: 46rem; }
 .controls .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Faces and team marks (marks and the hero band come from games.css). */
+.game-hero .wrap.wide h1 { max-width: 22ch; }
+.leaders { list-style: none; margin: var(--space-5) 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+.leaders a { display: grid; justify-items: center; gap: 4px; height: 100%; text-align: center; text-decoration: none; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-4) var(--space-3); box-shadow: var(--shadow, 0 6px 18px rgb(0 0 0 / 0.12)); transition: transform 0.15s ease; }
+.leaders a:hover { transform: translateY(-3px); }
+.leaders li:first-child .face { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
+.leader-label { margin-top: var(--space-2); font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); }
+.leader-name { font-family: var(--font-heading); font-weight: 700; line-height: 1.2; }
+.leader-team { display: inline-flex; align-items: center; color: var(--text-muted); font-size: 0.82rem; }
+.leader-pts { font-family: var(--font-heading); font-size: 1.5rem; }
+.leader-pts span { font-family: var(--font-body, inherit); font-size: 0.75rem; font-weight: 500; color: var(--text-muted); }
+table.data td.who { display: flex; align-items: center; }
+table.data .mark-sm { width: 20px; height: 20px; }
+.face-xl { width: 104px; height: 104px; font-size: 1.8rem; }
+.player-head { display: flex; align-items: center; gap: var(--space-4); margin-top: var(--space-3); }
+.player-head h1 { margin: 0; }
+.player-head .eyebrow { margin: 0 0 4px; }
+.player-team { display: flex; align-items: center; gap: var(--space-2); margin: var(--space-2) 0 0; color: var(--text-muted); font-weight: 600; }
+@media (min-width: 720px) {
+  .leaders { grid-template-columns: repeat(4, 1fr); }
+  .face-xl { width: 148px; height: 148px; }
+}
