@@ -19,6 +19,7 @@ from undertow.data.session import session_factory
 from undertow.fantasy import draft_room, lineups, matchup_jobs, rankings, season_calendar
 from undertow.ingest import jobs
 from undertow.ingest.feed import Feed, FeedError, HockeyTechFeed
+from undertow.predict import job as prediction_job
 
 log = logging.getLogger("undertow.worker")
 
@@ -118,6 +119,26 @@ def build_scheduler(feed: Feed | None = None) -> BackgroundScheduler:
         coalesce=True,
         next_run_time=datetime.now(UTC),
     )
+    if get_settings().prediction_job_enabled:
+        # Stores a prediction for each upcoming game before it starts. It reads only our own
+        # tables, so it runs even when ingestion is off; every 30 minutes and once at startup,
+        # because a game with no stored prediction is lost to the track record for good.
+        pred_sf = session_factory()
+        pred_seasons = get_settings().season_ids
+        scheduler.add_job(
+            jobs.run_job,
+            "interval",
+            minutes=30,
+            args=[
+                pred_sf,
+                "store_predictions",
+                lambda: prediction_job.store_pregame_predictions(pred_sf, pred_seasons),
+            ],
+            id="store_predictions",
+            max_instances=1,
+            coalesce=True,
+            next_run_time=datetime.now(UTC),
+        )
     if feed is not None:
         season_ids = get_settings().season_ids
         sf = session_factory()

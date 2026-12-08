@@ -40,6 +40,15 @@ class Settings(BaseSettings):
     # Comma-separated HockeyTech season IDs the worker keeps in sync (11 = 2026-27 regular season).
     ingest_season_ids: str = "11"
 
+    # The worker stores a prediction for each upcoming game (see undertow.predict.job). Turn off
+    # to stop new predictions being stored; stored ones are never removed.
+    prediction_job_enabled: bool = True
+    # Serve the public /predictions page even in prod (it is always on outside prod). Keep off in
+    # prod until the backtest has been reviewed.
+    predictions_enabled: bool = False
+    # Set by Railway on each deploy; recorded with every model run.
+    railway_git_commit_sha: str = ""
+
     @property
     def season_ids(self) -> list[int]:
         return [int(x) for x in self.ingest_season_ids.split(",") if x.strip()]
