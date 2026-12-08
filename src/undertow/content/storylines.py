@@ -38,6 +38,21 @@ TIPS = {
     "first season. Playoff and preseason games are not counted.",
     "points": "A player gets one point for a goal and one point for an assist (a pass that "
     "set up a goal).",
+    "faceoff": "A faceoff is how play restarts: the puck is dropped between two players and "
+    "each tries to win it for her team. This is the share of faceoffs each team won.",
+    "hits": "A hit is a legal body check that separates an opponent from the puck.",
+    "blocks": "A blocked shot is when a skater gets in the way of a shot before it reaches "
+    "the goalie.",
+    "stars": "The three stars are the game's standout players, picked at the arena after "
+    "the final horn.",
+    "standouts": "Our own pick of each team's top skaters, from a simple score: goals count "
+    "most, then assists, then shots on goal and blocked shots, then hits. Goalies have their "
+    "own table.",
+    "flow": "Each line climbs one step every time that team gets a shot on goal. A steep "
+    "stretch means a team was getting a lot of shots. Dots are goals.",
+    "decision": "Each game has one winning goalie and one losing goalie. A loss in overtime "
+    "or a shootout is listed separately because the team still earns a point in the "
+    "standings.",
 }
 
 
@@ -473,9 +488,7 @@ def debut_stories(facts: GameFacts, checks: Checks, config: ReviewConfig) -> lis
                 and history.skater_goals.get(s.player_id, 0) == 0
             ):
                 games = history.skater_games[s.player_id] + 1
-                sentence = (
-                    f"{s.name} scored a first PWHL regular-season goal, in game number {games}."
-                )
+                sentence = f"{s.name}'s first PWHL regular-season goal came in game number {games}."
                 out.append(
                     Storyline(
                         "first_goal",
@@ -718,6 +731,8 @@ DETECTORS: tuple[Detector, ...] = (
 
 def detect(facts: GameFacts, checks: Checks, config: ReviewConfig = CONFIG) -> list[Storyline]:
     """Every storyline that fired, best first, with at most one per player."""
+    if not checks.ok("box"):
+        return []  # the player lines disagree with the score: say nothing rather than guess
     found = [s for detector in DETECTORS for s in detector(facts, checks, config)]
     found.sort(key=lambda s: (-s.priority, s.key, s.team_id, s.sentence))
     seen: set[int] = set()

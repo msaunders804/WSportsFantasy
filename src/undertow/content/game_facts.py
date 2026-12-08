@@ -286,12 +286,12 @@ class GameFacts:
         return sum(s.shots for s in self.team_skaters(team_id))
 
     def team_shots(self, team_id: int) -> int:
-        """Shots on goal: the box score's team total when stored, else the skaters' sum. The
-        team total is sometimes one more than the skater lines add up to (20 of the 288 games
-        in 2024 to 2026), and it is the number the league's own box score shows."""
-        if self.summary is not None and team_id in self.summary.team_shots:
-            return self.summary.team_shots[team_id]
-        return self.skater_shots(team_id)
+        """Shots on goal during play: the box score's shots by period added up, else the
+        skaters' sum. The two agree except in rare games where a skater line is a shot short.
+        The box score's single team total is not used: for a shootout winner it also counts
+        the deciding shootout goal as a shot (docs/feed.md)."""
+        by_period = self.summary.shots_by_period.get(team_id) if self.summary else None
+        return sum(by_period) if by_period else self.skater_shots(team_id)
 
 
 def _name(info: dict | None) -> str:
@@ -406,7 +406,9 @@ def _regular_season_ids(session: Session) -> list[int]:
 
 def _history_complete(session: Session, game: Game, regular: list[int]) -> bool:
     """True when every regular-season game before this one is final and has its box score, so
-    "no earlier games" really means a first."""
+    "no earlier games" really means a first. Relies on the `season` table listing every season,
+    which the daily sync keeps true (it stores the feed's whole season list); an earlier
+    regular season with no games loaded makes this false."""
     if game.season_id not in regular:
         return False
     earlier = [s for s in regular if s < game.season_id]

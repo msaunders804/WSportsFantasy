@@ -11,7 +11,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
-from undertow.data.models import Game, JobRun
+from undertow.data.models import Game, JobRun, ShotEvent
 from undertow.ingest import sync
 from undertow.ingest.feed import Feed
 
@@ -25,6 +25,11 @@ LIVE_WINDOW_AFTER = timedelta(hours=5)
 # Follow-up fetches after a game first reports final: +6 h then +24 h.
 RECONCILE_DELAYS = (timedelta(hours=6), timedelta(hours=24))
 RESYNC_LOOKBACK = timedelta(days=7)
+# Play-by-play (shots and penalties) costs one request per game. It is fetched when a game
+# first goes final and again with each reconcile. The catch-up job looks this far back for
+# finals that still have none, and fetches at most this many per run.
+PBP_CATCH_UP_LOOKBACK = timedelta(days=14)
+PBP_CATCH_UP_LIMIT = 12
 
 
 def _now() -> datetime:
@@ -34,9 +39,13 @@ def _now() -> datetime:
 def _fetch_games(
     session_factory: SessionFactory, feed: Feed, game_ids: list[int], now: datetime
 ) -> int:
-    """Fetch each box score in its own transaction; stamp `final_at` the first time one is final."""
+    """Fetch each box score in its own transaction; stamp `final_at` the first time one is final.
+
+    A game seen final for the first time also gets its play-by-play, once.
+    """
     done = 0
     for game_id in game_ids:
+        newly_final = False
         try:
             with session_factory() as session:
                 if not sync.sync_game(session, feed, game_id):
@@ -44,10 +53,28 @@ def _fetch_games(
                 game = session.get(Game, game_id)
                 if game.status == "final" and game.final_at is None:
                     game.final_at = now
+                    newly_final = True
                 session.commit()
                 done += 1
         except Exception:
             log.exception("box score fetch failed for game %s", game_id)
+        if newly_final:
+            _fetch_play_by_play(session_factory, feed, [game_id])
+    return done
+
+
+def _fetch_play_by_play(session_factory: SessionFactory, feed: Feed, game_ids: list[int]) -> int:
+    """Fetch each game's shots and penalties in its own transaction. A failure is logged and
+    skipped: the box score is what scoring needs, and the catch-up job retries later."""
+    done = 0
+    for game_id in game_ids:
+        try:
+            with session_factory() as session:
+                if sync.sync_play_by_play(session, feed, game_id):
+                    done += 1
+                session.commit()
+        except Exception:
+            log.exception("play-by-play fetch failed for game %s", game_id)
     return done
 
 
@@ -118,7 +145,38 @@ def reconcile_finals(
                 session.get(Game, game_id).reconcile_count += 1
                 session.commit()
             fetched += n
+            _fetch_play_by_play(session_factory, feed, [game_id])
     return f"reconciled={fetched}/{len(due)}"
+
+
+def catch_up_play_by_play(
+    session_factory: SessionFactory, feed: Feed, season_ids: list[int], now: datetime | None = None
+) -> str:
+    """Fetch play-by-play for recent finals that have none stored (a failed fetch, or games
+    that finished before the worker fetched play-by-play at all). No requests when none are
+    missing. Bounded per run, and by the lookback, so a game the feed has no shots for is
+    retried at most once a run for two weeks."""
+    now = now or _now()
+    with session_factory() as session:
+        have = select(ShotEvent.game_id).distinct()
+        missing = list(
+            session.scalars(
+                select(Game.id)
+                .where(
+                    Game.season_id.in_(season_ids),
+                    Game.status == "final",
+                    Game.start_utc >= now - PBP_CATCH_UP_LOOKBACK,
+                    Game.start_utc <= now,
+                    Game.id.not_in(have),
+                )
+                .order_by(Game.start_utc, Game.id)
+            )
+        )
+    if not missing:
+        return "no finals missing play-by-play"
+    todo = missing[:PBP_CATCH_UP_LIMIT]
+    fetched = _fetch_play_by_play(session_factory, feed, todo)
+    return f"play_by_play={fetched}/{len(todo)} missing={len(missing)}"
 
 
 def nightly_resync(

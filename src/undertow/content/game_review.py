@@ -184,7 +184,7 @@ def team_stats(facts: GameFacts, checks: Checks) -> list[TeamStats]:
         opp_wins = sum(s.faceoff_wins for s in facts.team_skaters(facts.opponent(team.id).id))
         summary = facts.summary
         by_period = None
-        if summary is not None and checks.ok("shots", "periods"):
+        if summary is not None and checks.ok("shots"):
             by_period = summary.shots_by_period.get(team.id)
         out.append(
             TeamStats(

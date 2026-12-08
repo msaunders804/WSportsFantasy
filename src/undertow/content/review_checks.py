@@ -10,7 +10,6 @@ logged. Section keys:
   storylines that read it.
 - `goalies`: goalie lines do not add up. Hides the goalie table and goalie storylines.
 - `shots`: team shot totals disagree between sources. Hides shot numbers and shot storylines.
-- `periods`: shots by period do not add up to the total. Hides that row only.
 - `flow`: play-by-play disagrees with the box score. Hides the game-flow chart and shot map.
 - `shot_map`: shot locations look unreliable. Hides the shot map only.
 """
@@ -98,9 +97,11 @@ def check(facts: GameFacts, config: ReviewConfig = CONFIG) -> Checks:
         if abs(box - skater_shots) > config.shot_tolerance:
             fail("shots", f"{team.code} team shots {box} vs skater shots {skater_shots}")
         if facts.summary is not None:
-            by_period = facts.summary.shots_by_period.get(team.id) or []
-            if sum(by_period) != box:
-                fail("periods", f"{team.code} shots by period {sum(by_period)} vs {box}")
+            # The team total may add one for a shootout winner's deciding goal, never more.
+            total = facts.summary.team_shots.get(team.id)
+            extra = 1 if facts.result_type == "SO" and team.id == facts.winner.id else 0
+            if total is not None and not 0 <= total - box <= extra:
+                fail("shots", f"{team.code} team total {total} vs shots by period {box}")
         if facts.shots:
             on_goal = [s for s in facts.shots if s.on_goal and s.team_id == team.id]
             if abs(len(on_goal) - box) > config.shot_tolerance:

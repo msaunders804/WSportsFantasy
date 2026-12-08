@@ -25,6 +25,7 @@ def test_advisory_lock_is_exclusive():
 def test_ingestion_jobs_registered_only_when_a_feed_is_given():
     ids = {j.id for j in build_scheduler(feed=object()).get_jobs()}
     assert {"daily_sync", "nightly_resync", "poll_live", "reconcile_finals"} <= ids
+    assert "play_by_play_catch_up" in ids
     assert {j.id for j in build_scheduler().get_jobs()} == {
         "heartbeat",
         "draft_clock",
