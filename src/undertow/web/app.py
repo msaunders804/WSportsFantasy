@@ -25,6 +25,7 @@ from undertow.web import (
     games,
     matchup_live,
     methods,
+    playoffs,
     predictions,
     security,
     stats,
@@ -216,6 +217,7 @@ def create_app() -> FastAPI:
     app.include_router(methods.router)
     if predictions_on:
         app.include_router(predictions.router)
+        app.include_router(playoffs.router)
 
     if accounts_on:
         app.include_router(accounts.router)

@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% from "partials/marks.html" import logo_code %}
+{% block title %}PWHL playoff race: each team's chance of making it | Undertow Sports{% endblock %}
+{% block description %}Every PWHL team's chance of making the playoffs, updated every Monday, next to today's points and place in the standings.{% endblock %}
+{% block head_extra %}
+  <link rel="stylesheet" href="/static/games.css?v={{ v }}">
+  <link rel="stylesheet" href="/static/playoffs.css?v={{ v }}">
+{% endblock %}
+{% macro chart(rows, numbered_by, cut=None) %}
+  <ol class="race">
+    {% for r in rows %}
+    <li class="race-row conf-{{ r.conference | lower }}{% if cut and loop.index == cut %} last-in{% endif %}">
+      <span class="race-rank" aria-hidden="true">{{ loop.index }}</span>
+      {{ logo_code(r.code, logos, "md") }}
+      <div class="race-main">
+        <div class="race-top">
+          <span class="race-name">{{ r.name }}</span>
+          {% if numbered_by == "league" %}<span class="race-conf">{{ r.conference }}</span>{% endif %}
+          <span class="race-num">
+            {% if r.change_pts %}<span class="race-change {{ "up" if r.change_pts > 0 else "down" }}" title="Since last week">{{ "▲" if r.change_pts > 0 else "▼" }} {{ r.change_pts | abs }}<span class="sr-only"> points {{ "up" if r.change_pts > 0 else "down" }} since last week</span></span>{% endif %}
+            <strong class="race-pct">{{ r.pct }}%</strong>
+          </span>
+        </div>
+        <div class="race-bar" role="img" aria-label="{{ r.name }}: {{ r.pct }} percent chance of making the playoffs"><span style="width: {{ r.pct }}%"></span></div>
+        <p class="race-meta"><strong>{{ r.points }} {{ "point" if r.points == 1 else "points" }}</strong> in {{ r.games_played }} {{ "game" if r.games_played == 1 else "games" }} · {{ ordinal(r.conference_place) }} in the {{ r.conference }}{% if numbered_by == "league" %}, {{ ordinal(r.league_place) }} overall{% endif %} · heading for about {{ r.proj_points | round | int }} points (likely {{ r.proj_points_lo }} to {{ r.proj_points_hi }})</p>
+      </div>
+    </li>
+    {% if cut and loop.index == cut %}<li class="race-cut" aria-hidden="true"><span>Playoff line: the top {{ cut }} make it</span></li>{% endif %}
+    {% endfor %}
+  </ol>
+{% endmacro %}
+{% block content %}
+<section class="game-hero">
+  {% include "partials/wave.html" %}
+  <div class="wrap race-wrap">
+    <p class="eyebrow">Playoff race</p>
+    <h1>Who's on track for the playoffs?</h1>
+    <p class="lede">Each team's chance of making the playoffs, worked out by playing the rest of the season thousands of times. The top {{ spots }} teams in each conference get in.</p>
+    {% if race %}
+    <p class="race-stamp">Chances updated <strong>{{ made_day }}</strong>. New numbers every Monday.{% if race.games_now > race.snapshot_games %} {{ race.games_now - race.snapshot_games }} {{ "game has" if race.games_now - race.snapshot_games == 1 else "games have" }} been played since: points and places below are up to date, the chances catch up on Monday.{% endif %}</p>
+    {% endif %}
+  </div>
+</section>
+<section class="block after-hero">
+  <div class="wrap race-wrap">
+    {% if not race %}
+    <p class="card">We haven't saved this season's playoff chances yet. Check back soon.</p>
+    {% else %}
+    {% if race.games_now < 36 %}
+    <p class="pred-note"><strong>It's early.</strong> {{ spots * (race.conferences | length) }} of {{ race.rows | length }} teams make the playoffs, so an average team starts near {{ base_pct }}%. With only a few games played, most teams are still close to that. The numbers will spread out as the season goes on.</p>
+    {% endif %}
+
+    <h2 class="squiggle">The whole league</h2>
+    <p class="muted">All {{ race.rows | length }} teams, most likely to make the playoffs first. <span class="key"><span class="dot conf-east"></span>East <span class="dot conf-west"></span>West</span></p>
+    {{ chart(race.rows, "league") }}
+
+    {% for conference in race.conferences %}
+    <h2 class="squiggle">{{ conference }}ern Conference</h2>
+    <p class="muted">The top {{ spots }} of these {{ race.in_conference(conference) | length }} make the playoffs.</p>
+    <div class="conf-{{ conference | lower }}">{{ chart(race.in_conference(conference), "conference", spots) }}</div>
+    {% endfor %}
+
+    <h2 class="squiggle">How to read this</h2>
+    <div class="card pred-explain">
+      <ul>
+        <li><strong>A chance, not a call.</strong> A team at 75% misses the playoffs in 1 of every 4 seasons like this one. A team at 40% gets in 2 times out of 5.</li>
+        <li><strong>How we get the number.</strong> We start from the real standings, then play out every remaining game about ten thousand times using the same model as our <a href="/predictions">game predictions</a>. A team's chance is the share of those seasons where it finishes in its conference's top {{ spots }}.</li>
+        <li><strong>The order isn't the standings.</strong> Teams are listed by their chance, which looks at how they have played (mostly shots for and against) and who they still have to face, as well as points. A team can sit lower in the standings and still have a better chance.</li>
+        <li><strong>The points range</strong> is where a team finishes in 8 of every 10 of our played-out seasons. It is wide on purpose: a PWHL season is short and a lot can happen.</li>
+        <li><strong>Ties are broken the league's way:</strong> regulation wins first, then regulation and overtime wins, total wins, results against each other, and goal difference.</li>
+        <li><strong>What it can't see:</strong> injuries, trades, who is in goal tonight, travel, or a team finding its feet.</li>
+      </ul>
+      <p class="fine">Points: 3 for a win in regulation, 2 for a win in overtime or a shootout, 1 for losing in overtime or a shootout, 0 for losing in regulation.</p>
+    </div>
+
+    <h2 class="squiggle">How good is it?</h2>
+    <p>Honest answer: good at the obvious cases, and not much help early in a season. We tested it on the first {{ record.seasons }} PWHL seasons ({{ record.team_seasons }} team seasons), checking in before the first game and after a quarter, half and three quarters of the schedule.</p>
+    <div class="table-wrap">
+    <table class="race-table">
+      <thead><tr><th>We gave a team</th><th class="num">Times</th><th class="num">Our average</th><th class="num">Made the playoffs</th></tr></thead>
+      <tbody>
+        {% for b in record.bins %}<tr><td>{{ b.label }}</td><td class="num">{{ b.teams }}</td><td class="num">{{ b.predicted }}%</td><td class="num">{{ b.made }}%</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    <p>When we were confident either way, we were right about as often as we said. In the middle, where most teams sit early on, the numbers were rough. Before the halfway mark, our chances did no better than giving every team the same number. From halfway on they were clearly better than that, but about the same as just looking at the points each team already had.</p>
+    <p class="fine">Those seasons had 6 or 8 teams in one table with the top 4 getting in, not two conferences of 6, so this tests the method and not this season's format. Twenty team seasons is a small sample. <a href="/how-predictions-work">More on how the model works.</a></p>
+
+    <p class="fine">Every weekly snapshot is saved and can't be changed afterwards. This is analysis for fans, not betting advice.</p>
+    <p class="muted fine">Undertow is an independent fan project and is not affiliated with the PWHL. Numbers come from the league's public data feed and may contain small errors.</p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

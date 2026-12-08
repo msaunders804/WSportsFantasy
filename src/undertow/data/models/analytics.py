@@ -88,3 +88,30 @@ class GamePrediction(Base):
         Index("ix_game_prediction_game_id_made_at", "game_id", "made_at"),
         {"schema": SCHEMA},
     )
+
+
+class SeasonOdds(Base):
+    """One row per team per season-simulation run: playoff chance and projected points.
+    Append-only (migration 0016). The run's `created_at` is when the snapshot was taken."""
+
+    __tablename__ = "season_odds"
+    __table_args__ = (
+        Index("ix_season_odds_season_id", "season_id", "model_run_id"),
+        {"schema": SCHEMA},
+    )
+
+    model_run_id: Mapped[int] = mapped_column(
+        ForeignKey(f"{SCHEMA}.model_run.id"), primary_key=True
+    )
+    pro_team_id: Mapped[int] = mapped_column(ForeignKey("pro_team.id"), primary_key=True)
+    season_id: Mapped[int] = mapped_column(ForeignKey("season.id"))
+    conference: Mapped[str] = mapped_column(String(10))
+    playoff_pct: Mapped[float] = mapped_column(Float)  # 0..1
+    first_pct: Mapped[float] = mapped_column(Float)  # first in its conference
+    finish_pcts: Mapped[list] = mapped_column(JSONB)  # chance of each conference place
+    proj_points: Mapped[float] = mapped_column(Float)
+    proj_points_lo: Mapped[int] = mapped_column(Integer)  # 10th percentile
+    proj_points_hi: Mapped[int] = mapped_column(Integer)  # 90th percentile
+    # The standings the simulation started from.
+    points_now: Mapped[int] = mapped_column(Integer)
+    games_played: Mapped[int] = mapped_column(Integer)

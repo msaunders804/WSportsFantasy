@@ -186,6 +186,7 @@ footer p { margin-bottom: var(--space-2); }
 [data-section="games"] .nav-link[href="/games"],
 [data-section="stats"] .nav-link[href="/stats"],
 [data-section="predictions"] .nav-link[href="/predictions"],
+[data-section="playoff-race"] .nav-link[href="/playoff-race"],
 [data-section="about"] .nav-link[href="/about"],
 [data-section="fantasy-101"] .nav-link[href="/fantasy-101"] { color: var(--text); background: var(--surface); border-color: var(--border); }
 @media (min-width: 760px) {

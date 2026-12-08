@@ -1,5 +1,6 @@
 """Read stored predictions. This is the only predictions module the web app imports; it runs no
-model code and does not import the model.
+model code and does not import the model (the playoff race uses `standings`, which only adds up
+results).
 
 A prediction is returned only if it was stored before the game's start time and its run is
 published. Where a game has several (an early one and a day-of one), the latest wins.
@@ -202,3 +203,133 @@ def week_view(
         )
         (recent if started else upcoming).append(card)
     return upcoming, recent[::-1]
+
+
+# ---- playoff race ----
+
+_ODDS = text(
+    """
+    SELECT o.model_run_id, r.created_at, o.pro_team_id, o.playoff_pct, o.first_pct,
+           o.proj_points, o.proj_points_lo, o.proj_points_hi, o.points_now, o.games_played
+    FROM analytics.season_odds o
+    JOIN analytics.model_run r ON r.id = o.model_run_id
+    WHERE o.season_id = :season AND r.published
+      AND o.model_run_id IN (
+          SELECT DISTINCT o2.model_run_id
+          FROM analytics.season_odds o2
+          JOIN analytics.model_run r2 ON r2.id = o2.model_run_id
+          WHERE o2.season_id = :season AND r2.published
+          ORDER BY o2.model_run_id DESC LIMIT 2
+      )
+    ORDER BY o.model_run_id DESC
+    """
+)
+_TEAMS = text("SELECT id, code, name, nickname, conference FROM pro_team")
+_SEASON_RESULTS = text(
+    """
+    SELECT home_team_id, away_team_id, home_goals, away_goals, result_type
+    FROM game WHERE season_id = :season AND status = 'final' ORDER BY start_utc, id
+    """
+)
+
+
+@dataclass(frozen=True)
+class RaceRow:
+    team_id: int
+    code: str
+    name: str
+    conference: str
+    playoff_pct: float
+    change: float | None  # against the snapshot before, in share points; None if there is none
+    first_pct: float
+    proj_points: float
+    proj_points_lo: int
+    proj_points_hi: int
+    # Live, from results so far (may be ahead of the snapshot).
+    points: int
+    games_played: int
+    record: str  # regulation wins - overtime/shootout wins - overtime/shootout losses - losses
+    conference_place: int
+    league_place: int
+
+    @property
+    def pct(self) -> int:
+        return round(self.playoff_pct * 100)
+
+    @property
+    def change_pts(self) -> int | None:
+        return None if self.change is None else round(self.change * 100)
+
+
+@dataclass(frozen=True)
+class RaceView:
+    made_at: datetime
+    rows: tuple[RaceRow, ...]  # best playoff chance first
+    snapshot_games: int  # games the snapshot had seen
+    games_now: int
+
+    def in_conference(self, conference: str) -> tuple[RaceRow, ...]:
+        return tuple(r for r in self.rows if r.conference == conference)
+
+    @property
+    def conferences(self) -> tuple[str, ...]:
+        return tuple(sorted({r.conference for r in self.rows}))
+
+
+def playoff_race(session: Session, season_id: int) -> RaceView | None:
+    """The latest stored snapshot of playoff chances, with today's standings beside it. None if
+    no snapshot is stored. Nothing is simulated here."""
+    from undertow.predict import standings
+
+    stored = session.execute(_ODDS, {"season": season_id}).mappings().all()
+    if not stored:
+        return None
+    latest_run = stored[0]["model_run_id"]
+    latest = [r for r in stored if r["model_run_id"] == latest_run]
+    before = {r["pro_team_id"]: r["playoff_pct"] for r in stored if r["model_run_id"] != latest_run}
+    teams = {r["id"]: r for r in session.execute(_TEAMS).mappings()}
+    results = [
+        (r[0], r[1], r[2], r[3], r[4] or "REG")
+        for r in session.execute(_SEASON_RESULTS, {"season": season_id})
+    ]
+    ids = [r["pro_team_id"] for r in latest]
+    lines = standings.table(ids, results)
+    league_order = standings.rank(ids, lines, results)
+    conf_place: dict[int, int] = {}
+    for conference in {teams[t]["conference"] for t in ids}:
+        members = [t for t in ids if teams[t]["conference"] == conference]
+        for place, t in enumerate(standings.rank(members, lines, results), start=1):
+            conf_place[t] = place
+    rows = []
+    for r in latest:
+        t = r["pro_team_id"]
+        line = lines[t]
+        rows.append(
+            RaceRow(
+                team_id=t,
+                code=teams[t]["code"],
+                name=teams[t]["name"],
+                conference=teams[t]["conference"] or "",
+                playoff_pct=r["playoff_pct"],
+                change=(r["playoff_pct"] - before[t]) if t in before else None,
+                first_pct=r["first_pct"],
+                proj_points=r["proj_points"],
+                proj_points_lo=r["proj_points_lo"],
+                proj_points_hi=r["proj_points_hi"],
+                points=line.points,
+                games_played=line.gp,
+                record=(
+                    f"{line.reg_wins}-{line.ot_wins + line.so_wins}"
+                    f"-{line.ot_losses}-{line.reg_losses}"
+                ),
+                conference_place=conf_place[t],
+                league_place=league_order.index(t) + 1,
+            )
+        )
+    rows.sort(key=lambda r: (-r.playoff_pct, -r.proj_points, r.name))
+    return RaceView(
+        made_at=stored[0]["created_at"],
+        rows=tuple(rows),
+        snapshot_games=sum(r["games_played"] for r in latest) // 2,
+        games_now=len(results),
+    )

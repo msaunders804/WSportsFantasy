@@ -17,7 +17,7 @@ HOCKEY = "skater_game_stats, goalie_game_stats, game, player, pro_team, season"
 def wipe_analytics(conn):
     """Tests may clear the append-only tables; nothing else should. The table owner switches the
     guards off for the moment it takes."""
-    for table in ("game_prediction", "team_rating", "model_run"):
+    for table in ("game_prediction", "team_rating", "season_odds", "model_run"):
         conn.execute(text(f"ALTER TABLE analytics.{table} DISABLE TRIGGER USER"))
         conn.execute(text(f"DELETE FROM analytics.{table}"))
         conn.execute(text(f"ALTER TABLE analytics.{table} ENABLE TRIGGER USER"))

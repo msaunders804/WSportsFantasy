@@ -1,0 +1,91 @@
+{
+  "sim_version": "season-sim-1.0",
+  "runs": 4000,
+  "seasons": [
+    1,
+    5,
+    8
+  ],
+  "team_seasons": 20,
+  "by_checkpoint": [
+    {
+      "share": 0.0,
+      "teams": 20,
+      "brier": {
+        "model": 0.2321,
+        "points_so_far": 0.2343,
+        "equal": 0.2333
+      },
+      "points_mae": 6.48,
+      "inside_range": 0.8
+    },
+    {
+      "share": 0.25,
+      "teams": 20,
+      "brier": {
+        "model": 0.2291,
+        "points_so_far": 0.232,
+        "equal": 0.2333
+      },
+      "points_mae": 6.45,
+      "inside_range": 0.75
+    },
+    {
+      "share": 0.5,
+      "teams": 20,
+      "brier": {
+        "model": 0.153,
+        "points_so_far": 0.1527,
+        "equal": 0.2333
+      },
+      "points_mae": 4.3,
+      "inside_range": 0.8
+    },
+    {
+      "share": 0.75,
+      "teams": 20,
+      "brier": {
+        "model": 0.1418,
+        "points_so_far": 0.1297,
+        "equal": 0.2333
+      },
+      "points_mae": 2.62,
+      "inside_range": 0.9
+    }
+  ],
+  "calibration": [
+    {
+      "from": 0.0,
+      "to": 0.25,
+      "teams": 10,
+      "predicted": 0.08,
+      "made": 0.1
+    },
+    {
+      "from": 0.25,
+      "to": 0.5,
+      "teams": 16,
+      "predicted": 0.387,
+      "made": 0.562
+    },
+    {
+      "from": 0.5,
+      "to": 0.75,
+      "teams": 30,
+      "predicted": 0.63,
+      "made": 0.533
+    },
+    {
+      "from": 0.75,
+      "to": 1.0,
+      "teams": 24,
+      "predicted": 0.921,
+      "made": 0.917
+    }
+  ],
+  "brier_all": {
+    "model": 0.189,
+    "points_so_far": 0.1872,
+    "equal": 0.2333
+  }
+}
