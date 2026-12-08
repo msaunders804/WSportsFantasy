@@ -26,6 +26,10 @@ class Settings(BaseSettings):
     # Keep off in prod until the launch checklist says accounts open.
     accounts_enabled: bool = False
 
+    # Take new fantasy sign-ups. Off once the season's leagues are full: `/fantasy` then shows
+    # Fantasy 101 with a "join us next year" note, and `POST /signup` stores nothing.
+    signups_open: bool = False
+
     # Resend API key for outgoing alert emails (e.g. new signups). Empty disables sending.
     email_api_key: str = ""
     # Where signup alerts go.

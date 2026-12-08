@@ -393,3 +393,27 @@ def test_nothing_under_preview_is_served_in_production_with_accounts_off(monkeyp
 
 def test_the_practice_draft_exit_link_goes_home_for_members_in_dev_preview_mode(client):
     assert 'href="/preview/league"' in client.get("/preview/draft").text
+
+
+def test_with_sign_ups_closed_the_fantasy_page_is_the_guide(monkeypatch, fantasy_db):
+    monkeypatch.setenv("SIGNUPS_OPEN", "false")
+    get_settings.cache_clear()
+    try:
+        c = TestClient(web_app.create_app(), follow_redirects=False)
+        page = c.get("/fantasy")
+        assert page.status_code == 200
+        assert "Fantasy 101" in page.text and "Sign-ups are closed for this season" in page.text
+        assert "Join us next year" in page.text
+        assert 'action="/signup"' not in page.text and 'name="email"' not in page.text
+        assert 'href="/fantasy-101"' not in page.text  # one page, one nav link
+        old = c.get("/fantasy-101")  # links in emails already sent still work
+        assert old.status_code == 302 and old.headers["location"] == "/fantasy"
+        posted = c.post("/signup", data={"email": "late@example.com", "consent": "on"})
+        assert posted.status_code == 303 and posted.headers["location"] == "/fantasy"
+        with fantasy_db.connect() as conn:
+            assert conn.exec_driver_sql("SELECT count(*) FROM waitlist_signup").scalar_one() == 0
+        assert "join us next year" in c.get("/").text
+    finally:
+        monkeypatch.undo()
+        get_settings.cache_clear()
+        web_app.create_app()

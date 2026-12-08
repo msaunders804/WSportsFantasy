@@ -113,9 +113,15 @@
         <span class="path-d">Every player's season so far, searchable, with fantasy points alongside.</span>
       </a>
       <a class="path accent" href="/fantasy">
+        {% if signups_open %}
         <span class="path-q">Want to play along?</span>
         <strong>Fantasy</strong>
         <span class="path-d">Friendly PWHL fantasy leagues built for first-timers. No experience needed.</span>
+        {% else %}
+        <span class="path-q">How does fantasy work?</span>
+        <strong>Fantasy 101</strong>
+        <span class="path-d">Our PWHL fantasy leagues in plain English. Sign-ups are closed for this season, so join us next year.</span>
+        {% endif %}
       </a>
     </div>
   </div>

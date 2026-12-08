@@ -4,7 +4,14 @@
 {% block content %}
 <section class="block">
   <div class="wrap page">
+    {% if signups_open %}
     <a class="crumb-back" href="/fantasy">‹ Back to fantasy</a>
+    {% else %}
+    <aside class="closed-note" aria-label="Sign-ups are closed">
+      <strong>Sign-ups are closed for this season.</strong>
+      <span>This season's leagues are set and the games are under way. Join us next year: follow <a href="https://www.tiktok.com/@undertowsports">TikTok</a> or <a href="https://www.instagram.com/undertowsports">Instagram</a> and you will hear first when sign-ups reopen.</span>
+    </aside>
+    {% endif %}
     <h1>Fantasy 101</h1>
     <p class="muted">Never played fantasy sports before? This page is for you. Here's everything about how our PWHL leagues work, in plain English.</p>
 
@@ -95,7 +102,7 @@
       <li>Playoff seeding ties are broken by: record, then total points scored, then head-to-head record, then a coin flip.</li>
     </ul>
 
-    <p class="muted">Still have questions? Check the <a href="/fantasy#faq">general FAQ</a> on the fantasy page, or <a href="mailto:dev@undertowsports.com">email us</a>. We're happy to walk through anything.</p>
+    <p class="muted">Still have questions? {% if signups_open %}Check the <a href="/fantasy#faq">general FAQ</a> on the fantasy page, or <a href="mailto:dev@undertowsports.com">email us</a>.{% else %}<a href="mailto:dev@undertowsports.com">Email us</a>.{% endif %} We're happy to walk through anything.</p>
   </div>
 </section>
 {% endblock %}

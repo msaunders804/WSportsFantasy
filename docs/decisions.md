@@ -394,3 +394,11 @@ Megan liked the new home page and asked for the logos and images to reach the su
 - **Marks by team code:** `logo_code` in `partials/marks.html` and `web.games.logos_by_code`, for pages whose rows carry a team code and not an id. Still one partial for all league imagery.
 - **Wordmark:** "undertow" only. Page titles that say "Undertow Fantasy" are unchanged.
 - **Not done:** Who we are, Fantasy 101 and the fantasy sign-up page keep their look.
+
+## 2026-12-08: Sign-ups are closed; `/fantasy` is now Fantasy 101
+
+Megan: sign-ups are closed and the sign-up page is no longer needed; make the fantasy page the Fantasy 101 guide, with a note up top to join us next year.
+
+- **New setting `SIGNUPS_OPEN`, default off.** Off: `/fantasy` serves the Fantasy 101 guide (to members and visitors alike) under a "Sign-ups are closed for this season. Join us next year" note; `/fantasy-101` redirects there, so links in emails already sent still work; `POST /signup` stores nothing and redirects to `/fantasy`; the header has one "Fantasy" link; the front-page door reads "How does fantasy work?"; and the "know someone who'd love this?" share card is hidden on member pages, because its link invites people to a sign-up that is closed.
+- **On:** everything behaves as before (sign-up page at `/fantasy`, guide at `/fantasy-101`). The sign-up page and its code are kept so next season is a one-line switch, not a rebuild. Tests run with it on by default so the sign-up flow stays covered; one test covers the closed path.
+- The note points people to TikTok and Instagram to hear when sign-ups reopen. No "next year" email list is collected: the existing form creates an account for this season, which is not what a next-year list should do.

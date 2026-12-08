@@ -4,6 +4,8 @@ import pytest
 
 # Tests never reach the real feed; DB tests need DATABASE_URL pointing at a throwaway database.
 os.environ.setdefault("ENVIRONMENT", "test")
+# Most sign-up tests cover the open path; the closed path sets this to false itself.
+os.environ.setdefault("SIGNUPS_OPEN", "true")
 
 
 def pytest_collection_modifyitems(config, items):
