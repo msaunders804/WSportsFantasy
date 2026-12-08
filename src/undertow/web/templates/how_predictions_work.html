@@ -1,13 +1,22 @@
 {% extends "base.html" %}
 {% block title %}How our PWHL predictions work | Undertow Sports{% endblock %}
 {% block description %}How Undertow works out each PWHL team's chance of winning, what goes into it, what it can't see, and how well it has done on past seasons.{% endblock %}
+{% from "partials/marks.html" import logo_code, face %}
+{% block head_extra %}
+  <link rel="stylesheet" href="/static/games.css?v={{ v }}">
+{% endblock %}
 {% block content %}
-<section class="block">
+<section class="game-hero">
+  {% include "partials/wave.html" %}
   <div class="wrap page">
     <a class="crumb-back" href="{% if predictions_enabled %}/predictions{% else %}/{% endif %}">‹ Back{% if predictions_enabled %} to this week's games{% else %} home{% endif %}</a>
     <span class="eyebrow">Behind the numbers</span>
     <h1>How our predictions work</h1>
     <p class="lede">Before every PWHL game we work out each team's chance of winning. Here is how, in plain words: what goes in, what it can't see, and how well it has really done. No maths degree needed.</p>
+  </div>
+</section>
+<section class="block after-hero">
+  <div class="wrap page">
 
     <nav class="toc" aria-label="On this page">
       <a href="#short">The short version</a>
@@ -19,7 +28,7 @@
       <a href="#words">Words we use</a>
     </nav>
 
-    <h2 id="short">The short version</h2>
+    <h2 class="squiggle" id="short">The short version</h2>
     <ul>
       <li><strong>We start with the players.</strong> Before the season we rate every roster from what its players have done in the PWHL so far.</li>
       <li><strong>Then we watch the games.</strong> As the season goes on, each team's rating moves with its shots, saves and goals. Shots move it fastest, because they are the steadiest from game to game.</li>
@@ -27,7 +36,7 @@
       <li><strong>Every prediction is saved before the puck drops</strong> and can't be changed afterwards, so you can always check how we did.</li>
     </ul>
 
-    <h2 id="steps">Step by step</h2>
+    <h2 class="squiggle" id="steps">Step by step</h2>
 
     <h3>1. Start with the rosters</h3>
     <p>This season has four brand-new teams and a lot of players in new places, so last year's standings don't tell us much. Instead we rate players, using their goals, assists and shots from the last {{ m.history_seasons }} PWHL seasons (recent seasons count more), and each goalie's save record. Then we build each team's starting rating from the players on its roster today.</p>
@@ -56,12 +65,23 @@
     <h3>5. Turn it into a chance</h3>
     <p>From the two teams' ratings we work out how many goals each is likely to score, then how likely every possible score is: 2-1, 3-2, 1-0 and so on. Add up all the scores where a team wins, plus its share of the tied games, and you have its chance of winning.</p>
 
-    <h2 id="example">An example from opening weekend</h2>
+    <h2 class="squiggle" id="example">An example from opening weekend</h2>
+    <figure class="example-game">
+      <div class="eg-score">
+        <span class="eg-side">{{ logo_code("SJ", logos, "lg") }}<span>San Jose</span><strong>1</strong></span>
+        <span class="eg-side won">{{ logo_code("MIN", logos, "lg") }}<span>Minnesota</span><strong>3</strong></span>
+      </div>
+      <div class="eg-shots" role="img" aria-label="Shots on goal: San Jose 32, Minnesota 23">
+        <span class="eg-shots-label">Shots on goal</span>
+        <span class="eg-bar"><span class="away" style="width: 58%">32</span><span class="home" style="width: 42%">23</span></span>
+      </div>
+      <figcaption>{{ face(123, "Maddie Rooney", "md") }}<span><strong>Maddie Rooney</strong> stopped 31 of 32 for Minnesota.</span></figcaption>
+    </figure>
     <p>San Jose lost its first-ever game 3-1 to Minnesota. But San Jose outshot Minnesota 32-23, and Minnesota's goalie, Maddie Rooney, stopped 31 of them.</p>
     <p>A model that only looked at the result would have marked San Jose down. Ours nudged San Jose <em>up</em> a little, because creating more shots than the other team is the thing most likely to repeat. Minnesota still got full credit in the standings, and Rooney still stole the show.</p>
     <p>The other side of the same idea: when a team wins while being heavily outshot, our numbers will stay a bit cautious about it until we see more.</p>
 
-    <h2 id="how-good">How good is it?</h2>
+    <h2 class="squiggle" id="how-good">How good is it?</h2>
     <p>Honest answer: a little better than simple guesses, and not by much. That is normal for hockey. Even the best models for the men's NHL, with far more data, only do slightly better than a coin flip.</p>
     <p>To test ours, we replayed every game from the first three PWHL seasons ({{ m.games }} games). For each one, the model could only use what was known before that game, exactly as it works now. Then we scored its percentages against a few simple methods.</p>
     <table>
@@ -103,7 +123,7 @@
     <h3>Why we don't count "right" and "wrong"</h3>
     <p>If you only counted which team was favoured, always choosing the home team would have been right {{ m.home_right_pct }}% of the time, and our model {{ m.model_right_pct }}%. Neither is impressive, and that is the point: most PWHL games are too close to call. A 52% favourite losing isn't a miss. What matters is whether the percentages hold up over many games.</p>
 
-    <h2 id="blind-spots">What it can't see</h2>
+    <h2 class="squiggle" id="blind-spots">What it can't see</h2>
     <ul>
       <li><strong>Injuries and lineup changes.</strong> It doesn't know who is out tonight.</li>
       <li><strong>Tonight's goalie.</strong> It uses each team's goaltending as a whole for now. Adding the starter is next on our list.</li>
@@ -113,7 +133,7 @@
     </ul>
     <p>Early in the season the numbers are mostly our preseason view of each roster. They lean on this season more as the games add up.</p>
 
-    <h2 id="honest">How we keep it honest</h2>
+    <h2 class="squiggle" id="honest">How we keep it honest</h2>
     <ul>
       <li><strong>Saved before the game.</strong> Each prediction is stored with a timestamp before puck drop. Our database refuses to accept one for a game that has already started.</li>
       <li><strong>Never edited.</strong> Stored predictions can't be changed or deleted. If we improve the model, the new version makes new predictions and the old ones stay on the record.</li>
@@ -122,7 +142,7 @@
     </ul>
     <p>This is analysis for fans who like to understand the game. It is not betting advice.</p>
 
-    <h2 id="words">Words we use</h2>
+    <h2 class="squiggle" id="words">Words we use</h2>
     <ul>
       <li><strong>Chance of winning:</strong> out of 100 games just like this one, how many we would expect that team to win. Overtime and shootout wins are included.</li>
       <li><strong>Shot on goal:</strong> a shot that would go in if the goalie didn't stop it. Shots that miss the net don't count.</li>

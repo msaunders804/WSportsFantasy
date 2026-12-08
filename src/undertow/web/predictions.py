@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 from undertow.config import get_settings
 from undertow.data import get_session
 from undertow.predict import read
+from undertow.web.games import logos_by_code
 
 router = APIRouter()
 CACHE = "public, max-age=300"
@@ -47,9 +48,12 @@ async def predictions_page(request: Request, session: Session = Depends(get_sess
     from undertow.web.app import templates  # the app's shared Jinja environment
 
     settings = get_settings()
-    upcoming, recent = await run_in_threadpool(
-        read.week_view, session, settings.season_ids, datetime.now(UTC)
-    )
+
+    def build():
+        upcoming, recent = read.week_view(session, settings.season_ids, datetime.now(UTC))
+        return upcoming, recent, logos_by_code(session)
+
+    upcoming, recent, logos = await run_in_threadpool(build)
     shown = [c for c in upcoming if c.prediction is not None]
     response = templates.TemplateResponse(
         request,
@@ -58,6 +62,7 @@ async def predictions_page(request: Request, session: Session = Depends(get_sess
             "app_name": settings.app_name,
             "upcoming_days": by_day(upcoming),
             "recent": recent,
+            "logos": logos,
             "any_upcoming": bool(upcoming),
             "any_predictions": bool(shown),
             "early_season": any(c.early_season for c in shown),

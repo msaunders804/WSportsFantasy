@@ -257,3 +257,17 @@ h2.squiggle::after { content: ""; display: block; width: 64px; height: 9px; marg
 .game-card:hover, .feature:hover { transform: translateY(-2px); box-shadow: 0 14px 34px rgba(3, 12, 28, 0.3); }
 @media (prefers-reduced-motion: reduce) { .game-card, .feature { transition: none; } .game-card:hover, .feature:hover { transform: none; } }
 .up-team { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+
+/* Worked example on the predictions explainer. */
+.example-game { margin: var(--space-4) 0; padding: var(--space-4); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); display: grid; gap: var(--space-4); }
+.eg-score { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+.eg-side { display: grid; justify-items: center; gap: 2px; color: var(--text-muted); font-weight: 600; }
+.eg-side strong { font-family: var(--font-heading); font-size: 2.4rem; line-height: 1; }
+.eg-side.won, .eg-side.won strong { color: var(--text); }
+.eg-shots-label { display: block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin-bottom: 6px; }
+.eg-bar { display: flex; gap: 2px; border-radius: 999px; overflow: hidden; font-weight: 700; font-size: 0.85rem; color: #fff; }
+.eg-bar span { padding: 4px 12px; }
+.eg-bar .away { background: var(--accent); }
+.eg-bar .home { background: var(--primary); text-align: right; }
+.example-game figcaption { display: flex; align-items: center; gap: var(--space-3); }
+.game-hero .page { padding-bottom: 0; }

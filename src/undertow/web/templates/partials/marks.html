@@ -4,6 +4,9 @@
 {% macro logo(team, logos, size="md") -%}
 <span class="mark mark-{{ size }}">{% if logos.get(team.id) %}<img src="{{ logos[team.id] }}" alt="" loading="lazy" onerror="this.remove()">{% endif %}<span class="mark-code" aria-hidden="true">{{ team.code }}</span></span>
 {%- endmacro %}
+{% macro logo_code(code, logos, size="md") -%}
+<span class="mark mark-{{ size }}">{% if logos.get(code) %}<img src="{{ logos[code] }}" alt="" loading="lazy" onerror="this.remove()">{% endif %}<span class="mark-code" aria-hidden="true">{{ code }}</span></span>
+{%- endmacro %}
 {% macro face(player_id, name, size="md") -%}
 <span class="face face-{{ size }}" aria-hidden="true"><span class="face-initials">{{ name.split()[0][:1] }}{{ name.split()[-1][:1] }}</span>{% if player_id %}<img src="https://assets.leaguestat.com/pwhl/240x240/{{ player_id }}.jpg" alt="" loading="lazy" onerror="this.remove()">{% endif %}</span>
 {%- endmacro %}

@@ -13,6 +13,7 @@ from undertow.config import get_settings
 from undertow.data import get_session
 from undertow.fantasy import season_stats as ss
 from undertow.fantasy.scoring import ScoringConfig
+from undertow.web.games import logos_by_code
 
 router = APIRouter()
 CACHE = "public, max-age=300"
@@ -51,6 +52,15 @@ def scoring_rules(config: ScoringConfig) -> dict[str, list[tuple[str, str]]]:
     }
 
 
+def leaders(data: ss.SeasonStats) -> list[tuple[str, object]]:
+    """The faces at the top of the stats page: the top three skaters and the top goalie."""
+    labels = ("Top skater", "Second", "Third")
+    shown: list[tuple[str, object]] = list(zip(labels, data.skaters[:3], strict=False))
+    if data.goalies:
+        shown.append(("Top goalie", data.goalies[0]))
+    return shown
+
+
 def pick_season(session: Session, requested: str | None) -> tuple[int, str, list[tuple[int, str]]]:
     seasons = ss.regular_seasons_with_stats(session)
     if not seasons:
@@ -78,14 +88,20 @@ async def stats_page(
             if season in (None, ""):
                 return None  # nothing loaded yet: show the empty page, not an error
             raise
-        return ss.season_stats(session, season_id), name, seasons
+        return ss.season_stats(session, season_id), name, seasons, logos_by_code(session)
 
     built = await run_in_threadpool(build)
     if built is None:
         return render(request, "stats.html", data=None, seasons=[], rules=scoring_rules(ss.SCORING))
-    data, _name, seasons = built
+    data, _name, seasons, logos = built
     return render(
-        request, "stats.html", data=data, seasons=seasons, rules=scoring_rules(ss.SCORING)
+        request,
+        "stats.html",
+        data=data,
+        seasons=seasons,
+        rules=scoring_rules(ss.SCORING),
+        logos=logos,
+        leaders=leaders(data),
     )
 
 
@@ -103,9 +119,10 @@ async def player_page(
         if summary is None:
             raise HTTPException(status_code=404)
         overall, at_pos = ss.rank_of(data, summary)
-        return data, summary, overall, at_pos, ss.game_log(session, player_id, season_id)
+        log = ss.game_log(session, player_id, season_id)
+        return data, summary, overall, at_pos, log, logos_by_code(session)
 
-    data, summary, overall, at_pos, log = await run_in_threadpool(build)
+    data, summary, overall, at_pos, log, logos = await run_in_threadpool(build)
     goalie = summary.pos == "G"
     labels = ss.GOALIE_LABELS if goalie else ss.SKATER_LABELS
     breakdown = [
@@ -122,6 +139,7 @@ async def player_page(
         total_players=len(data.skaters) + len(data.goalies),
         breakdown=breakdown,
         log=log,
+        logos=logos,
         labels=labels,
         columns=list(log[0].stats) if log else [],
     )

@@ -254,3 +254,10 @@ def test_summary_counts(fantasy_db):
     assert totals.users == 5 and totals.users_without_password == 1
     assert totals.leagues_by_status == {"setup": 1} and totals.leagues_by_kind == {"private": 1}
     assert totals.open_seats == 0
+
+
+def test_stats_page_leads_with_faces_and_the_wordmark_is_just_undertow(client, season_data):
+    page = client.get("/stats")
+    assert 'class="leaders"' in page.text and "Top skater" in page.text
+    assert "assets.leaguestat.com/pwhl/240x240/" in page.text
+    assert "<small>Fantasy</small>" not in page.text

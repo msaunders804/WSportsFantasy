@@ -2,22 +2,38 @@
 {% block title %}This week's PWHL games: who's likely to win | Undertow Sports{% endblock %}
 {% block description %}Each PWHL team's chance of winning this week's games, in plain numbers, with an honest note on how much we don't know.{% endblock %}
 {% block head_extra %}
+  <link rel="stylesheet" href="/static/games.css?v={{ v }}">
   <link rel="stylesheet" href="/static/predictions.css?v={{ v }}">
 {% endblock %}
+{% from "partials/marks.html" import logo_code %}
 {% macro bar(card) %}
-  <div class="pred-teams">
-    <div class="pred-team"><span class="pred-name">{{ card.away_name }}</span><strong class="pred-pct">{{ card.away_pct }}%</strong></div>
-    <div class="pred-team home"><span class="pred-name">{{ card.home_name }} <span class="pred-home">home</span></span><strong class="pred-pct">{{ card.home_pct }}%</strong></div>
+  <div class="pred-match">
+    <div class="pred-side{% if card.away_pct > card.home_pct %} ahead{% endif %}">{{ logo_code(card.away_code, logos, "lg") }}<span class="pred-name">{{ card.away_name }}</span><strong class="pred-pct">{{ card.away_pct }}%</strong></div>
+    <span class="pred-at" aria-hidden="true">at</span>
+    <div class="pred-side home{% if card.home_pct > card.away_pct %} ahead{% endif %}">{{ logo_code(card.home_code, logos, "lg") }}<span class="pred-name">{{ card.home_name }} <span class="pred-home">home</span></span><strong class="pred-pct">{{ card.home_pct }}%</strong></div>
   </div>
   <div class="pred-bar" role="img" aria-label="{{ card.away_name }} {{ card.away_pct }} percent, {{ card.home_name }} {{ card.home_pct }} percent">
     <span class="away" style="width: {{ card.away_pct }}%"></span><span class="home" style="width: {{ card.home_pct }}%"></span>
   </div>
 {% endmacro %}
+{% macro plain(card) %}
+  <div class="pred-match plain">
+    <div class="pred-side">{{ logo_code(card.away_code, logos, "lg") }}<span class="pred-name">{{ card.away_name }}</span></div>
+    <span class="pred-at" aria-hidden="true">at</span>
+    <div class="pred-side home">{{ logo_code(card.home_code, logos, "lg") }}<span class="pred-name">{{ card.home_name }}</span></div>
+  </div>
+{% endmacro %}
 {% block content %}
-<section class="block">
+<section class="game-hero">
+  {% include "partials/wave.html" %}
   <div class="wrap pred-wrap">
-    <h1>This week's games</h1>
+    <p class="eyebrow">Predictions</p>
+    <h1>Who's likely to win this week?</h1>
     <p class="lede">Each team's chance of winning, worked out from the numbers before the puck drops. Hockey is one of the most unpredictable sports there is, so think of these as a weather forecast, not a promise.</p>
+  </div>
+</section>
+<section class="block after-hero">
+  <div class="wrap pred-wrap">
 
     {% if early_season %}
     <p class="pred-note"><strong>Early season:</strong> teams have only played a game or two, so right now these numbers are mostly our preseason projection (built from each roster's players). They will lean more on this season's results as the games add up.</p>
@@ -40,6 +56,7 @@
         <p class="pred-extra">Chance it goes to overtime: <strong>{{ card.overtime_pct }}%</strong></p>
         <p class="fine">Saved {{ day_of(card.prediction.made_at) }} at {{ time_of(card.prediction.made_at) }}, before the game.</p>
         {% else %}
+        {{ plain(card) }}
         <p class="muted">No prediction saved for this game yet. Check back soon.</p>
         {% endif %}
       </article>
@@ -47,7 +64,7 @@
     </div>
     {% endfor %}
 
-    <h2>How to read this</h2>
+    <h2 class="squiggle">How to read this</h2>
     <div class="card pred-explain">
       <ul>
         <li><strong>The percentages are chances, not calls.</strong> A team at 60% is expected to lose about 4 times in every 10 games like this one. When that happens, nothing went wrong: that is what 60% means.</li>
@@ -63,14 +80,14 @@
     </div>
 
     {% if recent %}
-    <h2>How recent games went</h2>
+    <h2 class="squiggle">How recent games went</h2>
     <p class="muted">What we said before the game, next to what happened. One game never proves a prediction right or wrong; it takes dozens to tell.</p>
     <div class="pred-list">
       {% for card in recent %}
       <article class="card pred-card">
         <p class="pred-when">{{ day_of(card.start_utc) }} · {{ card.away_name }} at {{ card.home_name }}</p>
         {% if card.status == "final" %}
-        <p class="pred-result">Final: {{ card.away_name }} {{ card.away_goals }}, {{ card.home_name }} {{ card.home_goals }}{% if card.result_type == "OT" %} (overtime){% elif card.result_type == "SO" %} (shootout){% endif %}</p>
+        <p class="pred-result">Final: {{ card.away_name }} {{ card.away_goals }}, {{ card.home_name }} {{ card.home_goals }}{% if card.result_type == "OT" %} (overtime){% elif card.result_type == "SO" %} (shootout){% endif %} · <a href="/games/{{ card.game_id }}">Read the Game in Review</a></p>
         {% else %}
         <p class="pred-result">Under way or just finished.</p>
         {% endif %}
@@ -78,6 +95,7 @@
         {{ bar(card) }}
         <p class="fine">Chance of overtime: {{ card.overtime_pct }}%. Saved {{ day_of(card.prediction.made_at) }} at {{ time_of(card.prediction.made_at) }}, before the game.</p>
         {% else %}
+        {{ plain(card) }}
         <p class="muted">No prediction was saved before this game started, so we are not showing one.</p>
         {% endif %}
       </article>

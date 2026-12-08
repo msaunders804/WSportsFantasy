@@ -11,13 +11,16 @@ from dataclasses import dataclass
 from functools import lru_cache
 
 from fastapi import APIRouter, Request, Response
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse
 
 from undertow.config import get_settings
+from undertow.data.session import session_factory
 from undertow.predict import MODEL_VERSION
 from undertow.predict.backtest import RESULTS_PATH
 from undertow.predict.game_model import Params
 from undertow.predict.prior import PRIOR_PATH
+from undertow.web.games import logos_by_code
 
 router = APIRouter()
 CACHE = "public, max-age=3600"
@@ -127,14 +130,24 @@ def methods_view() -> MethodsView:
     )
 
 
+def example_logos() -> dict[str, str]:
+    """Team logos for the worked example. The page must still load with no database."""
+    try:
+        with session_factory()() as session:
+            return logos_by_code(session)
+    except Exception:
+        return {}
+
+
 @router.get("/how-predictions-work", response_class=HTMLResponse)
 async def how_predictions_work(request: Request) -> Response:
     from undertow.web.app import templates  # the app's shared Jinja environment
 
+    logos = await run_in_threadpool(example_logos)
     response = templates.TemplateResponse(
         request,
         "how_predictions_work.html",
-        {"app_name": get_settings().app_name, "m": methods_view()},
+        {"app_name": get_settings().app_name, "m": methods_view(), "logos": logos},
     )
     response.headers["Cache-Control"] = CACHE
     return response
