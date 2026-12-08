@@ -1,42 +1,68 @@
-/* Playoff race page. Builds on games.css (hero band, marks, squiggle) and predictions.css ideas.
+/* Playoff race page. Builds on games.css (hero band, marks, squiggle).
+   Compact standings-style tables: one line per team, hairlines instead of boxes.
    East is the brand blue, West the coral accent, everywhere on the page. */
-.race-wrap { max-width: 820px; }
+.race-wrap { max-width: 900px; }
 .game-hero .race-wrap h1 { max-width: 16ch; }
 .race-stamp { margin-top: var(--space-3); font-size: 0.92rem; color: var(--text-muted); }
 .race-stamp strong { color: var(--text); }
 .race-wrap h2 { margin-top: var(--space-6); }
-.pred-note { background: var(--surface-2); border-left: 4px solid var(--accent); border-radius: var(--radius-sm); padding: var(--space-3) var(--space-4); margin: 0 0 var(--space-4); }
+.pred-note { border-left: 3px solid var(--accent); padding: 2px 0 2px var(--space-3); margin: 0 0 var(--space-4); font-size: 0.92rem; color: var(--text-muted); }
+.pred-note strong { color: var(--text); }
 .pred-explain ul { margin: 0; padding-left: 1.1rem; display: grid; gap: var(--space-3); }
 
 .conf-east { --conf: var(--primary); }
 .conf-west { --conf: var(--accent); }
+.race-key { margin: 0 0 var(--space-2); font-size: 0.88rem; }
 .key { white-space: nowrap; }
-.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--conf); margin: 0 4px 0 10px; }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--conf); margin: 0 4px 0 10px; }
 
-.race { list-style: none; margin: var(--space-3) 0 0; padding: 0; display: grid; gap: var(--space-2); }
-.race-row { display: grid; grid-template-columns: 1.4rem auto 1fr; align-items: center; gap: var(--space-3); padding: var(--space-3); background: var(--surface); border: 1px solid var(--border); border-left: 5px solid var(--conf); border-radius: var(--radius); }
-.race-rank { font-family: var(--font-heading); font-weight: 700; color: var(--text-muted); text-align: center; }
-.race-main { min-width: 0; }
-.race-top { display: flex; align-items: baseline; gap: var(--space-2); }
-.race-name { font-family: var(--font-heading); font-weight: 700; line-height: 1.2; }
-.race-conf { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--conf); }
-.race-num { margin-left: auto; display: inline-flex; align-items: baseline; gap: var(--space-2); white-space: nowrap; }
-.race-pct { font-family: var(--font-heading); font-size: 1.6rem; line-height: 1; font-variant-numeric: tabular-nums; }
-.race-change { font-size: 0.78rem; font-weight: 700; }
+.race { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+.race th, .race td { padding: 7px 6px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; white-space: nowrap; }
+.race thead th { padding-top: 0; font-size: 0.68rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); border-bottom-color: var(--text-muted); }
+.race tbody tr:last-child > * { border-bottom: 0; }
+.race tbody tr.last-in > * { border-bottom: 2px dashed var(--text-muted); }
+.race .num { text-align: right; font-variant-numeric: tabular-nums; }
+.c-rank { width: 1.4rem; padding-left: 0 !important; color: var(--text-muted); font-variant-numeric: tabular-nums; text-align: right !important; }
+.c-team { font-weight: 600; }
+.c-team a:not(.mark) { color: var(--text); text-decoration: none; }
+.c-team a:not(.mark):hover { text-decoration: underline; }
+.c-team .mark-sm { width: 22px; height: 22px; margin-right: 8px; }
+.name-full { display: none; }
+.race-conf { display: inline-block; margin-left: 6px; font-size: 0.62rem; font-weight: 700; color: var(--conf); border: 1px solid var(--conf); border-radius: 4px; padding: 0 4px; line-height: 1.4; vertical-align: 1px; }
+.c-chance { width: 46%; }
+.chance { display: grid; grid-template-columns: 1fr 2.6rem 1.7rem; align-items: center; gap: 6px; }
+.race-bar { display: block; height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.race-bar span { display: block; height: 100%; border-radius: 999px; background: var(--conf); }
+.race-pct { font-family: var(--font-heading); font-size: 1rem; text-align: right; font-variant-numeric: tabular-nums; }
+.race-change { font-size: 0.68rem; font-weight: 700; }
 .race-change.up { color: var(--positive); }
 .race-change.down { color: var(--negative); }
-.race-bar { height: 10px; margin: 6px 0; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
-.race-bar span { display: block; height: 100%; border-radius: 999px; background: var(--conf); }
-.race-meta { margin: 0; font-size: 0.84rem; color: var(--text-muted); line-height: 1.4; }
-.race-meta strong { color: var(--text); }
-.race-cut { display: flex; align-items: center; gap: var(--space-3); font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); }
-.race-cut::before, .race-cut::after { content: ""; flex: 1; border-top: 2px dashed var(--border); }
+.proj-range { color: var(--text-muted); font-size: 0.8em; margin-left: 2px; }
+.c-gp, .c-place, .c-proj { display: none; }
+.race-legend { margin-top: var(--space-3); }
+.race-confs { display: grid; gap: 0 var(--space-6); }
+
 .race-table { width: 100%; border-collapse: collapse; margin: var(--space-3) 0; }
 .race-table th, .race-table td { padding: 8px 10px; text-align: left; font-size: 0.92rem; border-bottom: 1px solid var(--border); }
 .race-table th { color: var(--text-muted); font-weight: 600; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; }
 .race-table .num { text-align: right; font-variant-numeric: tabular-nums; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@media (min-width: 480px) {
+  .race th.c-proj, .race td.c-proj { display: table-cell; }
+}
 @media (min-width: 720px) {
-  .race-pct { font-size: 1.9rem; }
-  .race-row { padding: var(--space-3) var(--space-4); }
+  .name-full { display: inline; }
+  .name-short { display: none; }
+  .race th.c-gp, .race td.c-gp, .race th.c-place, .race td.c-place { display: table-cell; }
+  .race th, .race td { padding: 8px 10px; }
+  .c-chance { width: 34%; }
+}
+@media (min-width: 900px) {
+  .race-confs { grid-template-columns: 1fr 1fr; }
+  /* Side by side there is less room: the conference tables drop two columns. */
+  .race-confs .race th.c-gp, .race-confs .race td.c-gp, .race-confs .race th.c-proj, .race-confs .race td.c-proj { display: none; }
+  .race-confs .name-full { display: none; }
+  .race-confs .c-chance { width: 46%; }
+  .race-confs .name-short { display: inline; }
 }

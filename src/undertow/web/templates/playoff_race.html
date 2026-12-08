@@ -7,27 +7,36 @@
   <link rel="stylesheet" href="/static/playoffs.css?v={{ v }}">
 {% endblock %}
 {% macro chart(rows, numbered_by, cut=None) %}
-  <ol class="race">
+  <table class="race{% if numbered_by == "league" %} race-league{% endif %}">
+    <thead>
+      <tr>
+        <th class="c-rank" scope="col"><span class="sr-only">Order</span></th>
+        <th scope="col">Team</th>
+        <th class="c-chance" scope="col">Playoff chance</th>
+        <th class="num" scope="col">Pts</th>
+        <th class="num c-gp" scope="col">GP</th>
+        <th class="num c-place" scope="col">Place</th>
+        <th class="num c-proj" scope="col">Heading for</th>
+      </tr>
+    </thead>
+    <tbody>
     {% for r in rows %}
-    <li class="race-row conf-{{ r.conference | lower }}{% if cut and loop.index == cut %} last-in{% endif %}">
-      <span class="race-rank" aria-hidden="true">{{ loop.index }}</span>
-      {{ logo_code(r.code, logos, "md") }}
-      <div class="race-main">
-        <div class="race-top">
-          <span class="race-name">{{ r.name }}</span>
-          {% if numbered_by == "league" %}<span class="race-conf">{{ r.conference }}</span>{% endif %}
-          <span class="race-num">
-            {% if r.change_pts %}<span class="race-change {{ "up" if r.change_pts > 0 else "down" }}" title="Since last week">{{ "▲" if r.change_pts > 0 else "▼" }} {{ r.change_pts | abs }}<span class="sr-only"> points {{ "up" if r.change_pts > 0 else "down" }} since last week</span></span>{% endif %}
-            <strong class="race-pct">{{ r.pct }}%</strong>
-          </span>
-        </div>
-        <div class="race-bar" role="img" aria-label="{{ r.name }}: {{ r.pct }} percent chance of making the playoffs"><span style="width: {{ r.pct }}%"></span></div>
-        <p class="race-meta"><strong>{{ r.points }} {{ "point" if r.points == 1 else "points" }}</strong> in {{ r.games_played }} {{ "game" if r.games_played == 1 else "games" }} · {{ ordinal(r.conference_place) }} in the {{ r.conference }}{% if numbered_by == "league" %}, {{ ordinal(r.league_place) }} overall{% endif %} · heading for about {{ r.proj_points | round | int }} points (likely {{ r.proj_points_lo }} to {{ r.proj_points_hi }})</p>
-      </div>
-    </li>
-    {% if cut and loop.index == cut %}<li class="race-cut" aria-hidden="true"><span>Playoff line: the top {{ cut }} make it</span></li>{% endif %}
+      <tr class="race-row conf-{{ r.conference | lower }}{% if cut and loop.index == cut %} last-in{% endif %}">
+        <td class="c-rank">{{ loop.index }}</td>
+        <th class="c-team" scope="row">{{ logo_code(r.code, logos, "sm") }}<a href="/teams/{{ r.code | lower }}"><span class="name-full">{{ r.name }}</span><span class="name-short">{{ r.city }}</span></a>{% if numbered_by == "league" %}<span class="race-conf" title="{{ r.conference }}ern Conference">{{ r.conference[:1] }}</span>{% endif %}</th>
+        <td class="c-chance"><div class="chance">
+          <span class="race-bar" role="img" aria-label="{{ r.pct }} percent"><span style="width: {{ r.pct }}%"></span></span>
+          <strong class="race-pct">{{ r.pct }}%</strong>
+          <span class="race-change{% if r.change_pts %} {{ "up" if r.change_pts > 0 else "down" }}{% endif %}">{% if r.change_pts %}{{ "▲" if r.change_pts > 0 else "▼" }}{{ r.change_pts | abs }}<span class="sr-only"> points {{ "up" if r.change_pts > 0 else "down" }} since last week</span>{% endif %}</span>
+        </div></td>
+        <td class="num"><strong>{{ r.points }}</strong></td>
+        <td class="num c-gp">{{ r.games_played }}</td>
+        <td class="num c-place">{{ ordinal(r.conference_place) }}{% if numbered_by == "league" %} {{ r.conference }}{% endif %}</td>
+        <td class="num c-proj">{{ r.proj_points | round | int }} <span class="proj-range">{{ r.proj_points_lo }}–{{ r.proj_points_hi }}</span></td>
+      </tr>
     {% endfor %}
-  </ol>
+    </tbody>
+  </table>
 {% endmacro %}
 {% block content %}
 <section class="game-hero">
@@ -51,14 +60,18 @@
     {% endif %}
 
     <h2 class="squiggle">The whole league</h2>
-    <p class="muted">All {{ race.rows | length }} teams, most likely to make the playoffs first. <span class="key"><span class="dot conf-east"></span>East <span class="dot conf-west"></span>West</span></p>
+    <p class="muted race-key">Most likely to make the playoffs first. <span class="key"><span class="dot conf-east"></span>East <span class="dot conf-west"></span>West</span></p>
     {{ chart(race.rows, "league") }}
 
-    {% for conference in race.conferences %}
-    <h2 class="squiggle">{{ conference }}ern Conference</h2>
-    <p class="muted">The top {{ spots }} of these {{ race.in_conference(conference) | length }} make the playoffs.</p>
-    <div class="conf-{{ conference | lower }}">{{ chart(race.in_conference(conference), "conference", spots) }}</div>
-    {% endfor %}
+    <div class="race-confs">
+      {% for conference in race.conferences %}
+      <div class="conf-{{ conference | lower }}">
+        <h2 class="squiggle">{{ conference }}ern Conference</h2>
+        {{ chart(race.in_conference(conference), "conference", spots) }}
+      </div>
+      {% endfor %}
+    </div>
+    <p class="fine race-legend">The dashed line is the playoff line: the top {{ spots }} in each conference make it. <strong>Pts</strong> and <strong>Place</strong> are today's standings; <strong>GP</strong> is games played. <strong>Heading for</strong> is the points total we expect, with the range a team lands in 8 times out of 10.</p>
 
     <h2 class="squiggle">How to read this</h2>
     <div class="card pred-explain">
