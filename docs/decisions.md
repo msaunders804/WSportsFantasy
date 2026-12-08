@@ -360,3 +360,25 @@ Run on the six opening-weekend games. Ten of twelve teams' projected season poin
 - **Always on, even while `/predictions` is behind `PREDICTIONS_ENABLED`.** Megan asked for the method to be published for anyone interested; explaining the method does not depend on showing this week's numbers. It is linked from the site footer and from `/predictions`, and its back link points home while the predictions page is off.
 - **Numbers are read, not typed.** The trust table reads `game_model.Params`, and the results tables read the committed `backtest_results.json` and `prior_2026_27.json`, so re-running the backtest or changing a setting updates the page. The prose around them (for example "no better than a coin flip in the first two seasons") is hand-written and must be re-read when the backtest changes; a test pins the key phrases.
 - **Same language rules as `/predictions`:** chances, never calls; no betting words (tested).
+
+## 2026-12-08: Design refresh of the public game pages (people, team marks, the wave)
+
+Megan's feedback on the first version of `/games`: "pretty boring ... very basic and AI generated". The pages were same-weight outlined boxes with no people, no team identity and none of the brand's signature moves. Changes, all from `docs/brand.md`:
+
+- **People first.** Player photos on storylines, the three stars, goal scorers and standouts; team logos on the scoreboard, results and upcoming games. All league marks and photos go through ONE partial (`templates/partials/marks.html`), as the brand doc requires, and each falls back to text (team code chip, player initials) if an image is missing or removed. Images are loaded from the league's public asset host, not copied.
+- **A real scoreboard.** The score is the biggest thing on the page, inside a hero band that ends in the brand wave (the same markup and motion rules as the landing page).
+- **One lead story.** The top storyline is told big with a face and its numbers; the others are quieter. Each carries a short kicker ("Goalie steal", "Comeback"); firsts, debuts, shutouts and crowds get the warm accent.
+- **Megan's voice.** A "What we learned" block with her photo shows her own one-line takes per team (`content/takes.json`, seeded from the weekly What We Learned log for the six opening-weekend games). Hand-written only, never generated; a game with no entry shows nothing.
+- **Games index.** The latest game is a feature card; upcoming games show a "Today" tag and, when a prediction was stored before the game and the predictions page is on, a win-chance bar. Nothing is computed at render time.
+- **Header.** Nav links sit on their own scrolling row on a phone instead of wrapping, and the current section is marked.
+- **Not done:** the predictions and stats pages keep their old look; share images; a face on the index feature card.
+
+## 2026-12-08: The front page is now a hub; the fantasy sign-up page moved to `/fantasy`
+
+Megan asked for a home page that "intuitively leads people where they want to go", with pictures, and that hooks into both the predictions for upcoming games and the reviews of past ones. Until now `/` was the fantasy sign-up form, written for the preseason.
+
+- **`/` (signed out):** a hero that says what Undertow is, with the next game in it (team marks, time, and the win chance if one was stored before the game and the predictions page is on); "Last time out", the latest Game in Review with its lead storyline, the player's photo and the three stars, plus the three games before it; four doors worded as the visitor's question ("What happened?" Games, "Who's likely to win?" Predictions, "Who's playing well?" Stats, "Want to play along?" Fantasy); and a short note from Megan with her photo. Data comes from `games.front_page_context`; if it cannot be read the page still renders without the game sections.
+- **`/fantasy`:** the old landing page, unchanged, including the sign-up form. `POST /signup` is unchanged. "Fantasy" is in the header nav. The share link members send to friends, the Fantasy 101 back link and its FAQ link now point at `/fantasy`.
+- **Signed-in members** are still sent from `/` (and `/fantasy`) to `/home`, so they do not see the hub unless they log out. Worth revisiting.
+- **Old links:** anything already shared as `undertowsports.com/?utm_...` now lands on the hub, not the form. The hub links to Fantasy in the nav and in the doors.
+- The front page is cached privately for 2 minutes, not publicly, because signed-in visitors get a redirect from the same URL.

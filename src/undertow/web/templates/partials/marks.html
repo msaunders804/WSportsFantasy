@@ -1,0 +1,9 @@
+{# League marks and player photos, in ONE place so they can be removed in one change if the
+   league ever asks (docs/brand.md, "League marks and trust"). Both fall back to plain text:
+   a team code chip, or a player's initials. Images come from the league's public asset host. #}
+{% macro logo(team, logos, size="md") -%}
+<span class="mark mark-{{ size }}">{% if logos.get(team.id) %}<img src="{{ logos[team.id] }}" alt="" loading="lazy" onerror="this.remove()">{% endif %}<span class="mark-code" aria-hidden="true">{{ team.code }}</span></span>
+{%- endmacro %}
+{% macro face(player_id, name, size="md") -%}
+<span class="face face-{{ size }}" aria-hidden="true"><span class="face-initials">{{ name.split()[0][:1] }}{{ name.split()[-1][:1] }}</span>{% if player_id %}<img src="https://assets.leaguestat.com/pwhl/240x240/{{ player_id }}.jpg" alt="" loading="lazy" onerror="this.remove()">{% endif %}</span>
+{%- endmacro %}

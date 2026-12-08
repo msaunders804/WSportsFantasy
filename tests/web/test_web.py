@@ -5,7 +5,7 @@ from undertow.web.app import app
 
 
 def test_landing_renders():
-    resp = TestClient(app).get("/")
+    resp = TestClient(app).get("/fantasy")
     assert resp.status_code == 200
     assert 'name="viewport"' in resp.text
     assert "Never played fantasy? Good." in resp.text
@@ -15,7 +15,7 @@ def test_landing_renders():
 
 
 def test_landing_carries_utm_into_form():
-    resp = TestClient(app).get("/?utm_source=tiktok&utm_campaign=launch")
+    resp = TestClient(app).get("/fantasy?utm_source=tiktok&utm_campaign=launch")
     assert 'name="utm_source" value="tiktok"' in resp.text
     assert 'name="utm_campaign" value="launch"' in resp.text
 
@@ -184,7 +184,7 @@ def test_landing_shows_app_screenshots_and_every_image_exists():
     import re
 
     client = TestClient(app)
-    html = client.get("/").text
+    html = client.get("/fantasy").text
     assert "A peek at the app" in html
     images = re.findall(r'src="(/static/demo/[^"]+)"', html)
     assert len(images) >= 5

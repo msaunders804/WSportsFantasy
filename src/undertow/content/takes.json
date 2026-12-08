@@ -1,0 +1,27 @@
+{
+  "_about": "Megan's own one-line takes per team per game, shown on the Game in Review page as 'What we learned'. Written by a person, never generated. A game with no entry shows no takes. Source: the weekly What We Learned log.",
+  "365": [
+    {"team": "VAN", "text": "Kristen Campbell just stole Vancouver a win."},
+    {"team": "SEA", "text": "Seattle's defense finally showed up: just 14 shots allowed."}
+  ],
+  "366": [
+    {"team": "MTL", "text": "Same Montreal: one goal is enough when Desbiens is in net."},
+    {"team": "HAM", "text": "Hamilton isn't here to be anyone's easy two points."}
+  ],
+  "367": [
+    {"team": "MIN", "text": "Sara Swiderski is Minnesota's next star."},
+    {"team": "SJ", "text": "San Jose lost the game but won the ice."}
+  ],
+  "368": [
+    {"team": "TOR", "text": "Toronto can actually score now."},
+    {"team": "OTT", "text": "Ottawa came out flying: up 2-0 in eight minutes."}
+  ],
+  "369": [
+    {"team": "NY", "text": "Callie Shanahan might be the answer in net that NY never had last year."},
+    {"team": "BOS", "text": "Megan Keller is still Boston's engine."}
+  ],
+  "370": [
+    {"team": "VGS", "text": "Vegas' rookies won the first-ever expansion showdown."},
+    {"team": "DET", "text": "Detroit's offense is already for real: four goals in game one."}
+  ]
+}

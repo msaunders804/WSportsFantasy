@@ -5,15 +5,20 @@ play-by-play the worker stores); nothing here calls the feed. Pages are cached f
 minutes, like the stats pages.
 """
 
+from datetime import UTC, datetime
+
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from undertow.config import get_settings
-from undertow.content import game_review
+from undertow.content import game_review, takes
 from undertow.content.storylines import TIPS
 from undertow.data import get_session
+from undertow.data.models import ProTeam
+from undertow.predict import read as predictions
 
 router = APIRouter()
 CACHE = "public, max-age=300"
@@ -28,6 +33,65 @@ GOAL_TAGS = {
 }
 DECISIONS = {"W": "Win", "L": "Loss", "OTL": "Overtime loss", "SOL": "Shootout loss"}
 RESULT_LABELS = {"REG": "Final", "OT": "Final in overtime", "SO": "Final in a shootout"}
+
+# A short label above each storyline, by the detector that produced it. "celebrate" ones get
+# the warm accent: firsts and debuts are the moments worth a little confetti.
+KICKERS = {
+    "franchise_first": ("Franchise first", True),
+    "first_goal": ("Franchise first", True),
+    "first_game": ("Franchise first", True),
+    "debut": ("Debut", True),
+    "goalie_debut": ("Debut", True),
+    "comeback": ("Comeback", False),
+    "built_lead": ("Fast start", False),
+    "overtime_winner": ("Overtime winner", False),
+    "shootout_win": ("Shootout", False),
+    "late_winner": ("Late winner", False),
+    "third_period_winner": ("Game-winner", False),
+    "goalie_steal": ("Goalie steal", False),
+    "goalie_night": ("In the net", False),
+    "shutout": ("Shutout", True),
+    "shot_edge": ("Shot edge", False),
+    "special_teams": ("Power play", False),
+    "perfect_kill": ("Penalty kill", False),
+    "big_crowd": ("In the building", True),
+    "team_leader": ("Led the way", False),
+}
+
+
+def story_faces(review: game_review.GameReview, ids: dict[str, int]) -> dict[str, tuple[int, str]]:
+    """Storyline sentence to the (player id, name) it is about, when it names one player first.
+
+    Uses the storyline's own subject when it has one, else the first player named in the
+    sentence. A team-wide line (a penalty kill, a crowd) has no face and shows the team mark.
+    """
+    by_id = {player_id: name for name, player_id in ids.items()}
+    out = {}
+    for story in [*review.storylines, *review.more_storylines]:
+        if story.subject in by_id:
+            out[story.sentence] = (story.subject, by_id[story.subject])
+            continue
+        named = [(story.sentence.find(name), name) for name in ids if name in story.sentence]
+        if named:
+            name = min(named)[1]
+            out[story.sentence] = (ids[name], name)
+    return out
+
+
+def team_logos(session: Session) -> dict[int, str]:
+    return {
+        team_id: url
+        for team_id, url in session.execute(select(ProTeam.id, ProTeam.logo_url))
+        if url
+    }
+
+
+def player_ids(review: game_review.GameReview) -> dict[str, int]:
+    """Name to player id for everyone who played, so a name on the page can carry a photo."""
+    ids = {g.name: g.player_id for g in review.goalies or []}
+    for _, skaters in review.box or []:
+        ids.update({s.name: s.player_id for s in skaters})
+    return ids
 
 
 def render(request: Request, template: str, status_code: int = 200, **context) -> Response:
@@ -54,16 +118,36 @@ async def games_page(
     if number < 1:
         raise HTTPException(status_code=404)
 
+    from undertow.web.app import templates
+
     def build():
         results = game_review.results(session, number)
         coming = game_review.upcoming(session) if results.page == 1 else []
-        return results, coming
+        chances = {}
+        if coming and templates.env.globals.get("predictions_enabled"):
+            # Only predictions stored before puck drop; a game without one shows no number.
+            stored = predictions.latest_pregame_predictions(
+                session, [g.game_id for group in coming for g in group.games]
+            )
+            chances = {game_id: round(p.p_home_win * 100) for game_id, p in stored.items()}
+        return results, coming, chances, team_logos(session)
 
-    results, coming = await run_in_threadpool(build)
+    results, coming, chances, logos = await run_in_threadpool(build)
     if number > results.pages:
         raise HTTPException(status_code=404)
+    featured = results.days[0].games[0] if results.page == 1 and results.days else None
     return render(
-        request, "games.html", results=results, coming=coming, result_labels=RESULT_LABELS
+        request,
+        "games.html",
+        results=results,
+        coming=coming,
+        chances=chances,
+        logos=logos,
+        featured=featured,
+        featured_ids=player_ids(featured) if featured else {},
+        today=game_review.eastern(datetime.now(UTC)).date(),
+        kickers=KICKERS,
+        result_labels=RESULT_LABELS,
     )
 
 
@@ -71,7 +155,10 @@ async def games_page(
 async def game_page(
     request: Request, game_id: int, session: Session = Depends(get_session)
 ) -> Response:
-    review = await run_in_threadpool(game_review.get_review, session, game_id)
+    def build():
+        return game_review.get_review(session, game_id), team_logos(session)
+
+    review, logos = await run_in_threadpool(build)
     if review is None:
         raise HTTPException(status_code=404)
     tags = [
@@ -81,7 +168,57 @@ async def game_page(
         request,
         "game_review.html",
         r=review,
+        logos=logos,
+        ids=player_ids(review),
+        faces=story_faces(review, player_ids(review)),
+        kickers=KICKERS,
+        takes=takes.takes_for(game_id),
         goal_tags=tags,
         decisions=DECISIONS,
         result_label=RESULT_LABELS.get(review.result_type, "Final"),
     )
+
+
+def front_page_context(session: Session, predictions_on: bool) -> dict:
+    """What the public front page shows: the next game, the latest reviews, and the faces in them.
+
+    Everything is read from stored data. A win chance appears only if one was saved before the
+    game and the predictions page is on.
+    """
+    results = game_review.results(session, 1)
+    latest = [r for group in results.days for r in group.games][:4]
+    coming = [g for group in game_review.upcoming(session) for g in group.games]
+    next_game = coming[0] if coming else None
+    chance = None
+    if next_game and predictions_on:
+        stored = predictions.latest_pregame_predictions(session, [next_game.game_id])
+        if next_game.game_id in stored:
+            chance = round(stored[next_game.game_id].p_home_win * 100)
+    faces = {}
+    for review in latest:
+        if review.top_storyline:
+            found = story_faces(review, player_ids(review)).get(review.top_storyline.sentence)
+            if found:
+                faces[review.game_id] = found
+    feature = latest[0] if latest else None
+    stars = []
+    if feature:
+        ids = player_ids(feature)
+        stars = [(ids.get(name), name) for name, _ in feature.stars]
+    today = game_review.eastern(datetime.now(UTC)).date()
+    return {
+        "feature": feature,
+        "more": latest[1:],
+        "faces": faces,
+        "stars": stars,
+        "next_game": next_game,
+        "next_day": game_review.day_text(next_game.start_utc, year=False) if next_game else "",
+        "next_is_today": bool(
+            next_game and game_review.eastern(next_game.start_utc).date() == today
+        ),
+        "coming_count": len(coming),
+        "chance": chance,
+        "logos": team_logos(session),
+        "kickers": KICKERS,
+        "result_labels": RESULT_LABELS,
+    }

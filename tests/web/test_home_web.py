@@ -77,8 +77,23 @@ def join(client, league, team="Ice Queens"):
 
 
 def test_visitors_still_see_the_signup_page(client):
-    resp = client.get("/")
+    resp = client.get("/fantasy")
     assert resp.status_code == 200 and 'name="email"' in resp.text
+
+
+def test_the_front_page_is_a_hub_that_leads_to_games_stats_and_fantasy(client):
+    resp = client.get("/")
+    assert resp.status_code == 200
+    for href in ('href="/games"', 'href="/stats"', 'href="/fantasy"', 'href="/about"'):
+        assert href in resp.text
+    assert 'name="email"' not in resp.text  # the sign-up form lives on /fantasy now
+    assert "Megan" in resp.text
+
+
+def test_signed_in_members_are_sent_home_from_the_fantasy_page(client):
+    register(client)
+    resp = client.get("/fantasy")
+    assert resp.status_code == 303 and resp.headers["location"] == "/home"
 
 
 def test_signed_in_members_are_sent_home_from_the_front_page(client):
@@ -104,7 +119,8 @@ def test_the_front_page_survives_a_failing_session_lookup(client, monkeypatch):
 
     monkeypatch.setattr(web_app.auth, "user_for_token", boom)
     client.cookies.set("ut_session", "anything")
-    resp = client.get("/")
+    assert client.get("/").status_code == 200
+    resp = client.get("/fantasy")
     assert resp.status_code == 200 and 'name="email"' in resp.text
 
 
@@ -138,7 +154,7 @@ def test_home_without_a_league_shows_progress_links_and_the_share_card(client):
         assert text in html
     assert 'href="/preview/draft"' in html and 'href="/fantasy-101"' in html
     assert "data-share" in html and "Copy link" in html
-    assert 'value="http://localhost:8000/"' in html
+    assert 'value="http://localhost:8000/fantasy"' in html
 
 
 def test_share_link_follows_base_url(fantasy_db, monkeypatch):
@@ -150,8 +166,8 @@ def test_share_link_follows_base_url(fantasy_db, monkeypatch):
             web_app.create_app(), base_url="https://example.test", follow_redirects=False
         )
         register(client)
-        assert 'value="https://example.test/"' in client.get("/home").text
-        assert 'value="https://example.test/"' in client.get("/account").text
+        assert 'value="https://example.test/fantasy"' in client.get("/home").text
+        assert 'value="https://example.test/fantasy"' in client.get("/account").text
     finally:
         monkeypatch.undo()
         get_settings.cache_clear()
