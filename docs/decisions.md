@@ -441,3 +441,16 @@ Megan asked for a "game-changer" on each predicted game: what could win it for t
 - **Wording:** "seal it", not "lock it in": "lock" is on the list of betting words the pages are tested against.
 - **Not generated, not a prediction.** The sentences do not change the percentages and are not stored with them; they are rebuilt from current season numbers on each page load, so they can change between page loads as games are played. A team with no games this season gets none. A failure building them is logged and the page still shows its percentages.
 - **Early season:** with a game or two each the numbers behind them are thin (a team "scores 1.00 a game on the power play" after one goal). The "How to read this" list says so.
+
+### Revised the same day after code review
+
+The first version could say things the numbers did not support. Changes:
+
+- **A strength is only called a strength in the top third of the league.** Before, a middling or even bottom-third measure could be worded as one ("allow only", "steady goaltending") when nothing better was left. Now a team with no top-third measure gets a neutral sentence about the opponent's biggest strength and what to do about it ("seal it if they hold down the shots"), or no sentence. A game can show one sentence, or none.
+- **A zero or a league-wide tie is not a strength** (`Measure.tied`, `Measure.empty`). Before anyone has a power-play goal every team is "first" on 0.00. This lives in `Measure.standing`, so the team pages' "What's working" list gets the same fix.
+- **An attacking strength is not the story against a top-third defence** of the same kind (no "flood the net" against the team that allows the fewest shots).
+- **Nothing until six teams have played** (`MIN_TEAMS`): league places among two or three teams mean nothing.
+- **Level chances name no leader.** The stored (unrounded) chances decide which team gets which sentence; when the page shows them as even, both say "win it" and both are tagged "Win it".
+- **Each game uses its own season's numbers and teams are matched by id**, not the first configured season and the team code (`GameCard` now carries `season_id`, `home_team_id`, `away_team_id`).
+- **A database error building them no longer breaks the page:** the failed transaction is rolled back, and logos are read first.
+- No possessive is built from a team name ("the Toronto power play", not "Toronto's").

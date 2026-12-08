@@ -119,3 +119,29 @@ def test_no_game_changers_are_shown_for_teams_that_have_not_played(client, db):
     assert page.status_code == 200 and "%" in main_text(page)
     assert 'class="changers"' not in page.text  # no box scores yet, so nothing to build them from
     assert not BETTING_WORDS.search(main_text(page))
+
+
+def test_a_database_error_in_the_game_changers_does_not_take_the_page_down(client, db, monkeypatch):
+    from undertow.web import predictions as page_module
+
+    def broken(session, cards):
+        session.execute(text("SELECT no_such_column FROM game"))  # leaves the transaction failed
+
+    monkeypatch.setattr(page_module, "changers_for", broken)
+    job.store_pregame_predictions(db, [SEASON])
+    page = client.get("/predictions")
+    assert page.status_code == 200 and "%" in main_text(page)
+    assert 'class="changers"' not in page.text
+    # The session is usable again afterwards: a second query in the same request would work.
+    monkeypatch.undo()
+    assert client.get("/predictions").status_code == 200
+
+
+def test_cards_carry_their_own_season_and_team_ids(db):
+    from undertow.data.session import session_factory
+    from undertow.predict import read
+
+    with session_factory()() as session:
+        upcoming, _ = read.week_view(session, [SEASON], datetime.now(UTC))
+    card = next(c for c in upcoming if c.game_id == FUTURE)
+    assert (card.season_id, card.home_team_id, card.away_team_id) == (SEASON, 6, 11)

@@ -62,11 +62,15 @@ class Measure:
     place: int  # 1 = best in the league for this measure
     of: int
     tip: str
+    tied: int = 1  # teams sharing this place, this one included
+    empty: bool = False  # nothing counted yet for a measure where more is better (no goals, say)
 
     @property
     def standing(self) -> str:
-        """good / middle / poor by thirds of the league."""
-        if self.place <= self.of / 3:
+        """good / middle / poor by thirds of the league. A place shared by so many teams that
+        the tie runs past the top third is not "good", and neither is a zero: before anyone has
+        a power-play goal, every team is tied for first on 0.00."""
+        if not self.empty and self.place + self.tied - 1 <= self.of / 3:
             return "good"
         return "poor" if self.place > 2 * self.of / 3 else "middle"
 
@@ -251,7 +255,13 @@ def measures_for(team_id: int, totals: dict[int, Totals]) -> tuple[Measure, ...]
     for key, label, value, higher, fmt, tip in _MEASURES:
         mine = value(played[team_id])
         better = sum(1 for v in played.values() if (value(v) > mine if higher else value(v) < mine))
-        out.append(Measure(key, label, fmt.format(mine), better + 1, len(played), tip))
+        tied = sum(1 for v in played.values() if value(v) == mine)
+        out.append(
+            Measure(
+                key, label, fmt.format(mine), better + 1, len(played), tip,
+                tied=tied, empty=higher and mine == 0,
+            )
+        )  # fmt: skip
     return tuple(out)
 
 

@@ -58,8 +58,8 @@
         {% set gc = changers[card.game_id] %}
         <div class="changers">
           <p class="changers-label">Game-changers</p>
-          <p class="changer swing"><span class="changer-tag">Swing it</span>{{ gc.swing }}</p>
-          <p class="changer seal"><span class="changer-tag">Seal it</span>{{ gc.seal }}</p>
+          {% if gc.swing %}<p class="changer swing"><span class="changer-tag">{{ "Win it" if gc.level else "Swing it" }}</span>{{ gc.swing }}</p>{% endif %}
+          {% if gc.seal %}<p class="changer seal"><span class="changer-tag">{{ "Win it" if gc.level else "Seal it" }}</span>{{ gc.seal }}</p>{% endif %}
         </div>
         {% endif %}
         <p class="fine">Saved {{ day_of(card.prediction.made_at) }} at {{ time_of(card.prediction.made_at) }}, before the game.</p>
@@ -79,7 +79,7 @@
         <li><strong>Most games are close to a toss-up.</strong> PWHL teams are evenly matched, so you will mostly see numbers between 40% and 60%. We would rather be honest than bold.</li>
         <li><strong>Home ice helps a little.</strong> Home teams have won about 55% of PWHL games so far, so the home team starts with a small head start.</li>
         <li><strong>Overtime.</strong> If the score is tied after three periods, the game goes to overtime and then, if needed, a shootout. About 1 in 4 PWHL games get there. Each team's win chance already includes winning that way.</li>
-        <li><strong>Game-changers</strong> are the one thing most likely to swing the game for the team with the lower chance, and the one thing that would seal it for the other. They come from each team's season numbers so far (shots, finishing, goaltending, power play, penalties), set against what the opponent gives up. Early in the season those numbers come from very few games.</li>
+        <li><strong>Game-changers</strong> are the one thing most likely to swing the game for the team with the lower chance, and the one thing that would seal it for the other. They come from each team's season numbers so far (shots, finishing, goaltending, power play, penalties), set against what the opponent gives up. We only call something a strength when a team is in the top third of the league for it, so some games get one sentence, or none. Early in the season those numbers come from very few games.</li>
         <li><strong>What goes into it:</strong> a preseason projection of each roster, then this season's shots, goals and saves. Shots count the most early on, because they are steadier from game to game than goals. Wins and losses are not used directly.</li>
         <li><strong>What it can't see:</strong> injuries, lineup changes, travel, or how a team is feeling. The starting goalie is not yet part of the maths either.</li>
         <li><strong>We don't edit history.</strong> Every prediction is saved before its game starts and can't be changed afterwards. If none was saved in time, we show none.</li>
