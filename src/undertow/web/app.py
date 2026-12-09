@@ -29,6 +29,7 @@ from undertow.web import (
     predictions,
     records,
     security,
+    share,
     stats,
     team_live,
     teams,
@@ -98,6 +99,7 @@ def create_app() -> FastAPI:
     templates.env.globals["accounts_enabled"] = accounts_on
     signups_open = settings.signups_open
     templates.env.globals["signups_open"] = signups_open
+    templates.env.globals["base_url"] = settings.base_url.rstrip("/")
     app = FastAPI(title=settings.app_name, docs_url=None if settings.is_prod else "/docs")
     app.mount("/static", StaticFiles(directory=WEB_DIR / "static"), name="static")
     signup_limiter = RateLimiter(max_events=5, window_seconds=600)
@@ -216,6 +218,7 @@ def create_app() -> FastAPI:
     app.include_router(games.router)
     app.include_router(teams.router)
     app.include_router(records.router)
+    app.include_router(share.router)
 
     predictions_on = settings.predictions_enabled or not settings.is_prod
     templates.env.globals["predictions_enabled"] = predictions_on

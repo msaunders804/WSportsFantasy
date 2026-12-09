@@ -3,6 +3,7 @@
 {% from "partials/marks.html" import logo, face %}
 {% block title %}{{ r.headline }}: Game in Review | Undertow Sports{% endblock %}
 {% block description %}{{ r.headline }} on {{ r.day }}.{% if r.top_storyline %} {{ r.top_storyline.sentence }}{% endif %}{% endblock %}
+{% block og_image %}/share/og/game/{{ r.game_id }}.png{% endblock %}
 {% block head_extra %}
   <link rel="stylesheet" href="/static/stats.css?v={{ v }}">
   <link rel="stylesheet" href="/static/games.css?v={{ v }}">

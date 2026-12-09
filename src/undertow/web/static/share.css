@@ -1,0 +1,12 @@
+/* The post queue: a picture and its caption, side by side on a wide screen. */
+.share-wrap { max-width: 900px; }
+.share-post { display: grid; gap: var(--space-4); padding: var(--space-5) 0; border-top: 1px solid var(--border); }
+.share-post:first-of-type { margin-top: var(--space-5); }
+.share-img img { display: block; width: 100%; max-width: 320px; height: auto; border-radius: var(--radius-sm); border: 1px solid var(--border); }
+.share-body h2 { margin: 4px 0 var(--space-3); font-size: 1.2rem; }
+.share-body textarea { width: 100%; font: inherit; font-size: 0.92rem; line-height: 1.45; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: var(--space-3); resize: vertical; }
+.share-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin: var(--space-3) 0 0; }
+@media (min-width: 720px) {
+  .share-post { grid-template-columns: 320px 1fr; align-items: start; }
+}
+.share-save { display: inline-flex; align-items: center; text-decoration: none; }
