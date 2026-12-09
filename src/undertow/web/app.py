@@ -27,6 +27,7 @@ from undertow.web import (
     methods,
     playoffs,
     predictions,
+    records,
     security,
     stats,
     team_live,
@@ -71,6 +72,7 @@ def static_version() -> str:
 
 templates.env.globals["v"] = static_version()
 templates.env.globals["dates"] = key_dates.DATES
+templates.env.globals["record_banner"] = records.banner
 templates.env.globals["key_dates"] = key_dates.KEY_DATES
 templates.env.filters["pts"] = season_stats.show
 templates.env.filters["pts_plain"] = season_stats.plain
@@ -213,6 +215,7 @@ def create_app() -> FastAPI:
     app.include_router(stats.router)
     app.include_router(games.router)
     app.include_router(teams.router)
+    app.include_router(records.router)
 
     predictions_on = settings.predictions_enabled or not settings.is_prod
     templates.env.globals["predictions_enabled"] = predictions_on

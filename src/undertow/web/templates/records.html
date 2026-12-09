@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% from "partials/marks.html" import logo_code, face %}
+{% from "partials/help.html" import help %}
+{% block title %}PWHL record book: single-game records and who holds them | Undertow Sports{% endblock %}
+{% block description %}Every PWHL single-game regular-season record, who holds it, and the game it was set in. Updated after every game.{% endblock %}
+{% block head_extra %}
+  <link rel="stylesheet" href="/static/games.css?v={{ v }}">
+  <link rel="stylesheet" href="/static/records.css?v={{ v }}">
+  <script src="/static/help.js?v={{ v }}" defer></script>
+{% endblock %}
+{% macro who(m) %}
+<a class="rec-holder" href="/games/{{ m.game_id }}">{% if m.player_id %}{{ face(m.player_id, m.holder, "sm") }}{% else %}{{ logo_code(m.team_code, logos, "sm", link=False) }}{% endif %}<span><strong>{{ m.holder }}</strong>{% if m.player_id %} <span class="rec-team">{{ m.team_code }}</span>{% endif %}<span class="rec-when">vs {{ m.opponent }}, {{ m.day_text }}</span></span></a>
+{% endmacro %}
+{% block content %}
+<section class="game-hero">
+  {% include "partials/wave.html" %}
+  <div class="wrap rec-wrap">
+    <p class="eyebrow">Record book</p>
+    <h1>Has that ever happened before?</h1>
+    <p class="lede">The PWHL's single-game records, who holds them, and the night each one was set. We check every game against the book as soon as it ends.{{ help(tip) }}</p>
+    {% if book.games %}<p class="rec-stamp">{{ book.games }} regular-season games, from {{ book.first_day.strftime("%B %Y") }} to {{ book.last_day.strftime("%B") }} {{ book.last_day.day }}, {{ book.last_day.year }}.</p>{% endif %}
+  </div>
+</section>
+<section class="block after-hero">
+  <div class="wrap rec-wrap">
+    {% if not book.lines or not book.complete %}
+    <p class="card">We're still loading the league's past games, so the record book isn't ready yet. Check back soon.</p>
+    {% else %}
+    {% if recent %}
+    <h2 class="squiggle">Just broken</h2>
+    <ul class="rec-news">
+      {% for e in recent %}
+      <li>
+        <p class="kicker celebrate">New record · {{ e.mark.day_text }}</p>
+        <p class="rec-news-text"><a href="/games/{{ e.mark.game_id }}">{{ sentence(e) }}</a></p>
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+
+    <h2 class="squiggle">The book</h2>
+    <p class="muted">Regular-season games only. Tap a name to open the game.</p>
+    <table class="rec-table">
+      <thead><tr><th scope="col">Record</th><th class="num" scope="col">Mark</th><th scope="col">Held by</th></tr></thead>
+      <tbody>
+      {% for line in book.lines %}
+        <tr>
+          <th scope="row">{{ line.definition.title }}{% if line.old_value is not none %}<span class="rec-old">Before that: {{ line.old_value }}</span>{% endif %}</th>
+          <td class="num"><strong>{{ line.value }}</strong><span class="rec-unit">{{ line.definition.unit }}</span></td>
+          <td>
+            {{ who(line.holders[0]) }}
+            {% if line.holders | length > 1 %}
+            <details class="rec-shared">
+              <summary>Shared with {{ line.holders | length - 1 }} more</summary>
+              {% for m in line.holders[1:] %}{{ who(m) }}{% endfor %}
+            </details>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+
+    <h2 class="squiggle">How this works</h2>
+    <div class="card rec-explain">
+      <ul>
+        <li><strong>Worked out, not typed in.</strong> We go through every regular-season box score from the league's first game to the latest one and keep the best mark for each record. It is our own count, not the league's official record book.</li>
+        <li><strong>Regular season only.</strong> Playoff and preseason games are not counted.</li>
+        <li><strong>Shootouts.</strong> The extra goal a team is given for winning a shootout does not count toward goal records.</li>
+        <li><strong>When one falls,</strong> the game's review leads with it and a notice shows at the top of the site for a few days.</li>
+      </ul>
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

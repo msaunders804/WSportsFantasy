@@ -1,0 +1,30 @@
+/* Record book page. Builds on games.css (hero band, marks, kicker, squiggle). */
+.rec-wrap { max-width: 820px; }
+.rec-stamp { margin-top: var(--space-3); font-size: 0.92rem; color: var(--text-muted); }
+.rec-wrap h2 { margin-top: var(--space-6); }
+
+.rec-news { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+.rec-news li { border-left: 3px solid var(--accent); padding: 2px 0 2px var(--space-3); }
+.rec-news-text { margin: 4px 0 0; font-size: 1.02rem; text-wrap: pretty; }
+.rec-news-text a { color: var(--text); text-decoration: none; }
+.rec-news-text a:hover { text-decoration: underline; }
+
+.rec-table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+.rec-table th, .rec-table td { padding: 10px 6px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+.rec-table thead th { padding-top: 0; font-size: 0.68rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); border-bottom-color: var(--text-muted); }
+.rec-table tbody tr:last-child > * { border-bottom: 0; }
+.rec-table tbody th { font-weight: 600; }
+.rec-table .num { text-align: right; white-space: nowrap; }
+.rec-table td.num strong { font-family: var(--font-heading); font-size: 1.5rem; line-height: 1.1; color: var(--accent); }
+.rec-unit, .rec-old, .rec-when { display: block; font-size: 0.78rem; font-weight: 400; color: var(--text-muted); }
+.rec-holder { display: flex; align-items: center; gap: 8px; color: var(--text); text-decoration: none; padding: 2px 0; }
+.rec-holder:hover strong { text-decoration: underline; }
+.rec-holder .mark-sm, .rec-holder .face-sm { flex: none; }
+.rec-team { font-size: 0.74rem; color: var(--text-muted); font-weight: 600; }
+.rec-shared summary { cursor: pointer; font-size: 0.82rem; color: var(--primary); padding: 4px 0; }
+.rec-shared[open] summary { margin-bottom: 4px; }
+.rec-explain ul { margin: 0; padding-left: 1.1rem; display: grid; gap: var(--space-3); }
+@media (max-width: 520px) {
+  .rec-table { font-size: 0.88rem; }
+  .rec-when { font-size: 0.74rem; }
+}

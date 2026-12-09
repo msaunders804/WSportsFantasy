@@ -37,6 +37,8 @@ RESULT_LABELS = {"REG": "Final", "OT": "Final in overtime", "SO": "Final in a sh
 # A short label above each storyline, by the detector that produced it. "celebrate" ones get
 # the warm accent: firsts and debuts are the moments worth a little confetti.
 KICKERS = {
+    "league_record": ("PWHL record", True),
+    "league_record_tied": ("Ties a PWHL record", True),
     "franchise_first": ("Franchise first", True),
     "first_goal": ("Franchise first", True),
     "first_game": ("Franchise first", True),

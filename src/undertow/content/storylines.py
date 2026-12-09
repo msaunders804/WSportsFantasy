@@ -14,6 +14,7 @@ games were played, so there is nothing honest to compare the result with.
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from undertow.content import records
 from undertow.content.game_facts import GameFacts, Goal, Goalie, Skater, clock
 from undertow.content.review_checks import Checks
 from undertow.content.review_config import CONFIG, ReviewConfig
@@ -372,6 +373,41 @@ def winner_stories(facts: GameFacts, checks: Checks, config: ReviewConfig) -> li
     return []
 
 
+def record_stories(facts: GameFacts, checks: Checks, config: ReviewConfig) -> list[Storyline]:
+    """League records broken or tied in this game (`content/records.py`). One storyline per
+    player, and one per team that carries every team record from the night, so a rout that
+    breaks three records at once still reads as one story."""
+    out: list[Storyline] = []
+    prio = config.priorities
+
+    def story(event: records.RecordEvent, extra: str = "") -> Storyline:
+        m = event.mark
+        key = "league_record" if event.broke else "league_record_tied"
+        numbers = [("New record" if event.broke else "Record", str(m.value))]
+        if event.broke and event.old_value is not None:
+            numbers.append(("Old record", str(event.old_value)))
+        sentence = " ".join(x for x in (records.sentence(event), extra) if x)
+        return Storyline(
+            key, m.team_id, prio[key], sentence, tuple(numbers), records.TIP, m.player_id
+        )
+
+    by_player: dict[int, list[records.RecordEvent]] = {}
+    by_team: dict[int, list[records.RecordEvent]] = {}
+    for event in facts.records:
+        if event.mark.player_id is not None:
+            by_player.setdefault(event.mark.player_id, []).append(event)
+        else:
+            by_team.setdefault(event.mark.team_id, []).append(event)
+    for events in by_player.values():
+        # A player's best claim: a broken record before a tied one, then the book's own order.
+        out.append(story(min(events, key=lambda e: (not e.broke, records.ORDER[e.mark.key]))))
+    for events in by_team.values():
+        events.sort(key=lambda e: (not e.broke, records.ORDER[e.mark.key]))
+        lead, rest = events[0], [e for e in events[1:] if e.broke]
+        out.append(story(lead, records.also(rest) if lead.broke else ""))
+    return out
+
+
 def franchise_stories(facts: GameFacts, checks: Checks, config: ReviewConfig) -> list[Storyline]:
     """A team's first regular-season game, goal and win. Only with the full history loaded."""
     history = facts.history
@@ -716,6 +752,7 @@ def leader_stories(facts: GameFacts, checks: Checks, config: ReviewConfig) -> li
 
 Detector = Callable[[GameFacts, Checks, ReviewConfig], list[Storyline]]
 DETECTORS: tuple[Detector, ...] = (
+    record_stories,
     franchise_stories,
     goalie_stories,
     lead_stories,
