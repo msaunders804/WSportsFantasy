@@ -163,3 +163,58 @@ def test_the_page_and_the_banner(loaded):
     for path in ("/records", "/about", "/games"):
         text_ = client.get(path).text
         assert 'id="record-strip"' in text_ and 'href="/games/227"' in text_
+
+
+def test_a_tie_counts_every_earlier_time_even_by_the_same_team():
+    book = book_of(
+        [
+            mark("team_goals", 8, 1, "Minnesota"),
+            mark("team_goals", 8, 2, "Minnesota"),
+            mark("team_goals", 8, 3),
+        ]
+    )
+    (tied,) = book.for_game(3)
+    assert records.sentence(tied).endswith("It has now been done 3 times.")
+    both = book_of(
+        [
+            mark("points", 4, 1, "Hilary Knight", 10),
+            mark("points", 4, 2, "Hannah Miller", 11),
+            mark("points", 4, 2, "Jenn Gardiner", 12),
+        ]
+    )
+    assert all(records.sentence(e).endswith("done 3 times.") for e in both.for_game(2))
+
+
+def test_a_stale_book_still_feeds_the_banner_and_load_reads_once(monkeypatch):
+    from undertow.web import records as web_records
+
+    start = datetime.now(UTC) - timedelta(days=1)
+    long_ago = start - timedelta(days=300)
+    old = Mark("team_goals", 8, 1, long_ago, "Minnesota", 2, "MIN", "Boston", "BOS")
+    new = Mark("team_goals", 10, 2, start, "Toronto", 6, "TOR", "Hamilton", "HAM")
+    book = build([old, new], [1, 2])
+    records._cached = (time.monotonic() - 1, book)  # just gone stale
+    assert records.peek() == (book, False) and records.cached() is None
+    assert web_records.banner()["href"] == "/games/2"  # no database, no wait
+
+    reads = []
+    monkeypatch.setattr(records, "read", lambda session: reads.append(1) or book)
+    assert records.load(None) is book and records.load(None) is book
+    assert reads == [1]
+
+
+@pytest.mark.db
+def test_a_review_is_not_kept_long_while_the_record_book_is_not_ready(loaded, monkeypatch):
+    from undertow.content import game_facts, game_review
+
+    facts = game_facts.load_facts(loaded, 210)
+    assert facts.records == () and not facts.records_settled  # most of the history is missing
+    game_review.get_review(loaded, 210)
+    assert game_review._cache[210][0] - time.monotonic() <= game_review.UNSETTLED_TTL_SECONDS
+
+    def broken(session):
+        raise KeyError(123)
+
+    game_review.clear_cache()
+    monkeypatch.setattr(records, "read", broken)
+    assert game_facts.load_facts(loaded, 210) is not None  # the review survives a bad book

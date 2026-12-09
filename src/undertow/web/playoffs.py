@@ -16,7 +16,6 @@ from undertow.config import get_settings
 from undertow.data import get_session
 from undertow.predict import read
 from undertow.predict.season_backtest import RESULTS_PATH
-from undertow.predict.season_sim import PLAYOFF_SPOTS
 from undertow.web.games import logos_by_code
 from undertow.web.predictions import eastern_day
 
@@ -69,8 +68,10 @@ async def playoff_race_page(request: Request, session: Session = Depends(get_ses
             "app_name": settings.app_name,
             "race": race,
             "logos": logos,
-            "spots": PLAYOFF_SPOTS,
-            "base_pct": round(100 * PLAYOFF_SPOTS * len(race.conferences) / teams) if teams else 0,
+            "spots": read.PLAYOFF_SPOTS,
+            "base_pct": round(100 * read.PLAYOFF_SPOTS * len(race.conferences) / teams)
+            if teams
+            else 0,
             "made_day": eastern_day(race.made_at) if race else "",
             "ordinal": ordinal,
             "record": track_record(),

@@ -481,3 +481,15 @@ Megan wants Facebook to be the most automated channel: static images and stats, 
 - **Team logos in pictures** follow the existing decision to use league marks (docs/brand.md). They are fetched from the league's asset host on first use and kept in memory; a logo that cannot be fetched is drawn as the team code. `web/share.load_logos` is the one place to switch them off. Tests never fetch.
 - **`/share` is public, unlinked and noindex**, not behind a login: it holds nothing that is not already on the site, and it has to be easy to open on a phone. It keeps no record of what has been posted; that state will live with the stage 2 posting job.
 - **No player photos in pictures yet.** Reposting league photos to Facebook is a bigger step than showing them on the site; ask Megan first.
+
+### Record book and share images: revised the same day after code review
+
+- **The record book can no longer take a page down.** Stat rows for a game that went final between the two reads are skipped until the next read, and a failure reading the book leaves a review without record storylines instead of failing it (`load_facts`).
+- **A review built while the book was not ready is cached for one minute**, not up to an hour (`GameFacts.records_settled`), so a record storyline cannot disappear from an old game for long.
+- **The banner never reads the database on a page render.** It uses the book in memory, even a few minutes stale, and asks for a fresh one on a background thread. After a cold start the first page view has no banner; the next one does. Only one rebuild of the book runs at a time.
+- **"It has now been done N times" counts performances**, not distinct names, so the same team doing it twice counts twice.
+- **A game night is offered only when it is over:** every regular-season game that Eastern day is final with its box score. A game still unfinished 12 hours after its start is treated as a stale schedule row (the feed has no "postponed" status) and no longer holds the night back. Nights are read by date (`game_review.nights`), not from the first page of the games index, so a busy week cannot drop part of a night.
+- **A night's picture address carries its game ids** (`?g=368-369-370`), and the picture cache is keyed the same way, so a changed night is never served an old picture by our cache or a browser's.
+- **The picture cache does not remember misses**, keys on the parsed date, and drops its oldest entry when full instead of everything.
+- **Logos are fetched together under one four-second deadline** per picture, off the request thread; whatever has not arrived is drawn as the team code this time and is in memory for the next picture.
+- **`web` takes `PLAYOFF_SPOTS` from `predict.read`**, keeping the rule that `read.py` is the only part of `predict` that `web` imports (this also fixes the same slip in `web/playoffs.py`).

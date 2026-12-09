@@ -6,6 +6,7 @@ assists, attendance, the three stars, power plays, shots by period). `parse_summ
 dataclasses are pure. Anything missing stays `None` so the page can leave that section out.
 """
 
+import logging
 from dataclasses import dataclass, field
 from datetime import datetime
 
@@ -27,6 +28,7 @@ from undertow.data.models import (
 from undertow.ingest import store
 from undertow.ingest.feed import game_summary_urls
 
+log = logging.getLogger(__name__)
 PERIOD_SECONDS = 20 * 60
 
 
@@ -255,6 +257,9 @@ class GameFacts:
     # League records broken or tied in this game (`content/records.py`); empty unless the
     # record book's history is complete.
     records: tuple[RecordEvent, ...] = ()
+    # False while the record book cannot vouch for its history (or could not be read): this
+    # game's record storylines may be missing, so the review must not be cached for long.
+    records_settled: bool = True
 
     def team(self, team_id: int) -> Team:
         return self.home if team_id == self.home.id else self.away
@@ -641,7 +646,17 @@ def load_facts(session: Session, game_id: int) -> GameFacts | None:
             summary = None  # an unexpected shape: the page simply leaves those sections out
 
     series, next_meeting = _series(session, game, teams)
-    player_ids = [s.player_id for s in skaters] + [g.player_id for g in goalies]
+    history = _history(
+        session, game, [s.player_id for s in skaters] + [g.player_id for g in goalies]
+    )
+    try:
+        book = records.load(session)
+        record_events, records_settled = book.for_game(game.id), book.complete
+    except Exception:
+        # The record book is an extra: a problem reading it must not take the review down.
+        log.exception("game facts: could not load the record book for game %s", game.id)
+        session.rollback()
+        record_events, records_settled = (), False
     return GameFacts(
         game_id=game.id,
         season_id=game.season_id,
@@ -660,6 +675,7 @@ def load_facts(session: Session, game_id: int) -> GameFacts | None:
         shots=shots,
         series=series,
         next_meeting=next_meeting,
-        history=_history(session, game, player_ids),
-        records=records.load(session).for_game(game.id),
+        history=history,
+        records=record_events,
+        records_settled=records_settled,
     )
