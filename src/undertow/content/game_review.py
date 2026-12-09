@@ -18,7 +18,7 @@ from datetime import UTC, date, datetime, timedelta
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from undertow.content import review_charts, storylines
+from undertow.content import records, review_charts, storylines
 from undertow.content.game_facts import (
     GameFacts,
     Goal,
@@ -332,6 +332,7 @@ _cache: dict[int, tuple[float, GameReview]] = {}
 def clear_cache() -> None:
     with _lock:
         _cache.clear()
+    records.clear_cache()
 
 
 def get_review(session: Session, game_id: int, now: datetime | None = None) -> GameReview | None:

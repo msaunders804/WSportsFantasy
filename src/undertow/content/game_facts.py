@@ -12,6 +12,8 @@ from datetime import datetime
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from undertow.content import records
+from undertow.content.records import RecordEvent
 from undertow.data.models import (
     Game,
     GoalieGameStats,
@@ -250,6 +252,9 @@ class GameFacts:
     series: list[SeriesGame]
     next_meeting: NextMeeting | None
     history: History
+    # League records broken or tied in this game (`content/records.py`); empty unless the
+    # record book's history is complete.
+    records: tuple[RecordEvent, ...] = ()
 
     def team(self, team_id: int) -> Team:
         return self.home if team_id == self.home.id else self.away
@@ -394,14 +399,7 @@ def _team(row: ProTeam) -> Team:
 
 
 def _regular_season_ids(session: Session) -> list[int]:
-    """Regular seasons, recognised by the feed's name as on the stats pages."""
-    return list(
-        session.scalars(
-            select(Season.id).where(
-                Season.is_playoff.is_(False), Season.name.ilike("%regular season%")
-            )
-        )
-    )
+    return records.regular_season_ids(session)
 
 
 def _history_complete(session: Session, game: Game, regular: list[int]) -> bool:
@@ -663,4 +661,5 @@ def load_facts(session: Session, game_id: int) -> GameFacts | None:
         series=series,
         next_meeting=next_meeting,
         history=_history(session, game, player_ids),
+        records=records.load(session).for_game(game.id),
     )

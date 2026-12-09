@@ -60,6 +60,7 @@ class ReviewConfig:
 
     priorities: dict[str, int] = field(
         default_factory=lambda: {
+            "league_record": 96,
             "franchise_first": 92,
             "goalie_steal": 90,
             "comeback": 88,
@@ -70,6 +71,7 @@ class ReviewConfig:
             "shootout_win": 80,
             "third_period_winner": 63,
             "debut": 50,  # plus the debut bonuses below
+            "league_record_tied": 72,
             "big_night": 70,
             "shot_edge_in_loss": 66,
             "special_teams": 64,

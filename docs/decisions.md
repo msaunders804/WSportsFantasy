@@ -454,3 +454,17 @@ The first version could say things the numbers did not support. Changes:
 - **Each game uses its own season's numbers and teams are matched by id**, not the first configured season and the team code (`GameCard` now carries `season_id`, `home_team_id`, `away_team_id`).
 - **A database error building them no longer breaks the page:** the failed transaction is rolled back, and logos are read first.
 - No possessive is built from a team name ("the Toronto power play", not "Toronto's").
+
+## 2026-12-09: Record book, and a notice when a record falls
+
+Megan asked for a PWHL record tracker after Toronto beat Hamilton 10-2 on December 8, with a notice on the site and on the game's page when a record is broken.
+
+- **Worked out from our own box scores, never typed in** (`content/records.py`). Every finished regular-season game is walked oldest first and the best mark kept for each record, so each record carries its history: who set it, who tied it, what it replaced. Nine single-game records to start: goals by a team, biggest win, goals by both teams, shots by a team, and points, goals, assists and shots by a player, saves by a goalie.
+- **"In our records", not the league's official book.** The page and the "?" tip say so. Regular season only: playoff and preseason games are not loaded everywhere, and mixing them would make the claim unclear. The goal a team is awarded for winning a shootout does not count toward goal records.
+- **Nothing is claimed on a partial history.** `RecordBook.complete` needs every regular season on file to have games and every finished game to have both box scores; otherwise the page says the book is not ready and no storyline or banner appears. For a few minutes after a game ends and before its box score is stored, the book is therefore hidden rather than wrong.
+- **Not news in the league's first weeks.** A record "broken" before 60 regular-season games had been played is only the first time something happened (`MIN_EARLIER_GAMES`).
+- **Three places a broken record shows:** the Game in Review leads with it (storyline `league_record`, priority 96, above a franchise first; a tie is `league_record_tied`, 72); a strip at the top of every page for 5 days, which a reader can dismiss (remembered in the browser, per record); and `/records`, with a "Just broken" list for 21 days.
+- **One story per night per team.** A rout breaks several team records at once (10 goals, an 8-goal win, 12 combined). The team gets one storyline that leads with the first record in the book's order and folds the rest into "It was also…". A player gets her own.
+- **Computed on request and cached for 5 minutes**, not stored: about 290 games and 12,000 player lines, under a second. No table, no migration, no worker job. If social posts later need "has this been posted", that state belongs with the posting job, not here.
+- **The banner is a template global** (`web/records.banner`) so every page gets it without each route passing it. It reads the cached book and only opens a database session when the cache has run out; on failure it returns nothing and waits a minute.
+- **Not done yet:** season and career records (most goals in a season, all-time leaders), attendance records, playoff records.

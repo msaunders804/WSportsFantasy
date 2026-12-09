@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toronto 10, Hamilton 2 video notes</title>
+<meta name="claude:search" content="Talking points for a short video about Toronto's 10-2 win over Hamilton on December 8, 2026. It has a shot map of Toronto's shots and goals by side of the net, tables comparing that night with league norms, and a shot-by-shot outline of what to show on screen. A notes page with one chart and a few small tables.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Sora:wght@500;700&display=swap">
+<style>
+/* Undertow brand tokens. Layout: one reading column, the map and the verdict up top, evidence tables below. */
+:root {
+  --bg: #f5f9fd; --surface: #ffffff; --border: #c9d6e6; --text: #0a1628; --muted: #4a6078;
+  --primary: #1769d1; --accent: #c54d30;
+  --display: "Sora", system-ui, sans-serif; --body: "Inter", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { color-scheme: dark; --bg: #0a1628; --surface: #132540; --border: #25405f; --text: #eaf3fc; --muted: #9db4cc; --primary: #2f9bff; --accent: #ff7a59; }
+}
+:root[data-theme="dark"] { color-scheme: dark; --bg: #0a1628; --surface: #132540; --border: #25405f; --text: #eaf3fc; --muted: #9db4cc; --primary: #2f9bff; --accent: #ff7a59; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 var(--body); }
+main { max-width: 720px; margin: 0 auto; padding: 32px 18px 64px; display: grid; gap: 28px; }
+h1, h2 { font-family: var(--display); text-wrap: balance; margin: 0; line-height: 1.2; }
+h1 { font-size: clamp(1.7rem, 6vw, 2.3rem); }
+h2 { font-size: 1.25rem; }
+p { margin: 0; }
+section { display: grid; gap: 12px; }
+.eyebrow { font-size: 0.74rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--primary); }
+.lede { font-size: 1.1rem; }
+.verdict { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 10px; padding: 16px 18px; display: grid; gap: 8px; }
+.verdict strong { color: var(--accent); }
+figure { margin: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+svg { display: block; width: 100%; max-width: 460px; margin: 0 auto; height: auto; }
+.rink { fill: none; stroke: var(--muted); stroke-width: 1.5; }
+.blue { stroke: var(--primary); stroke-width: 3; opacity: 0.5; }
+.mid { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 5 5; }
+.net { fill: none; stroke: var(--text); stroke-width: 1.5; }
+.lane { fill: var(--accent); opacity: 0.08; }
+.s { fill: none; stroke: var(--primary); stroke-width: 1.6; }
+.g { fill: var(--accent); stroke: var(--surface); stroke-width: 1.5; }
+.lbl { fill: var(--muted); font: 600 11px var(--body); }
+figcaption { margin-top: 10px; font-size: 0.88rem; color: var(--muted); }
+.key { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin: 0 4px 0 10px; vertical-align: baseline; }
+.key.goal { background: var(--accent); } .key.shot { border: 2px solid var(--primary); }
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.92rem; font-variant-numeric: tabular-nums; }
+th, td { padding: 7px 8px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; white-space: normal; }
+thead th { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+tr.hi td { font-weight: 700; }
+ul, ol { margin: 0; padding-left: 1.2rem; display: grid; gap: 8px; }
+.say { color: var(--muted); font-size: 0.9rem; }
+.note { font-size: 0.88rem; color: var(--muted); }
+a { color: var(--primary); }
+</style>
+</head>
+<body>
+<main>
+<header style="display:grid;gap:10px">
+  <p class="eyebrow">Video notes · Toronto 10, Hamilton 2 · December 8, 2026</p>
+  <h1>Is Toronto that good, or is Hamilton that bad?</h1>
+  <p class="lede">Neither, mostly. Toronto played well enough to score about four. The other six came from a night where almost everything went in.</p>
+</header>
+
+<div class="verdict">
+  <p><strong>The short answer.</strong> Toronto's 44 shots were worth about 3.6 goals at normal PWHL scoring rates. They scored 10. That gap of more than six goals is the biggest in our records, across 578 team performances.</p>
+  <p><strong>The left side.</strong> Six of the ten goals came from the shooter's left, seven if you count the Spooner goal that was less than two feet from the middle. But Toronto took more shots from the right. Five of those six goals were two players: Kirsten Simms (3) and Kali Flanagan (2).</p>
+  <p><strong>So it's a Simms story,</strong> not a Toronto system or a Hamilton hole. Neither team's history shows a lean to that side.</p>
+</div>
+
+<section>
+  <h2>Where Toronto's shots came from</h2>
+  <figure>
+    <svg viewBox="-4 -4 308 304" role="img" aria-label="Toronto's 44 shots on goal against Hamilton, drawn on the attacking half of the rink. Six of the ten goals came from the lower half, the shooter's left.">
+  <rect class="lane" x="0" y="148" width="300" height="148"/>
+  <path class="rink" d="M300,0 H60 Q0,0 0,60 V236 Q0,296 60,296 H300"/>
+  <line class="rink" x1="33" y1="6" x2="33" y2="290"/>
+  <line class="blue" x1="225" y1="0" x2="225" y2="296"/>
+  <path class="rink" d="M33,134 Q52,148 33,162"/>
+  <rect class="net" x="25" y="139" width="8" height="18"/>
+  <line class="mid" x1="33" y1="148" x2="300" y2="148"/>
+  <text class="lbl" x="292" y="20" text-anchor="end">Shooter's right</text>
+  <text class="lbl" x="292" y="286" text-anchor="end">Shooter's left</text>
+  <text class="lbl" x="229" y="158" transform="rotate(-90 229 158)" text-anchor="middle"></text>
+  <circle class="s" cx="72" cy="128" r="4.5"><title>Spooner, saved</title></circle><circle class="s" cx="82" cy="128" r="4.5"><title>Dalton, saved</title></circle><circle class="s" cx="48" cy="181" r="4.5"><title>Van Wieren, saved</title></circle><circle class="s" cx="290" cy="10" r="4.5"><title>Van Wieren, saved</title></circle><circle class="s" cx="138" cy="171" r="4.5"><title>Woods, saved</title></circle><circle class="s" cx="121" cy="164" r="4.5"><title>Löwenhielm, saved</title></circle><circle class="s" cx="196" cy="162" r="4.5"><title>Löwenhielm, saved</title></circle><circle class="s" cx="70" cy="130" r="4.5"><title>Löwenhielm, saved</title></circle><circle class="s" cx="120" cy="112" r="4.5"><title>Baskin, saved</title></circle><circle class="s" cx="189" cy="41" r="4.5"><title>Kondas, saved</title></circle><circle class="s" cx="63" cy="155" r="4.5"><title>Spooner, saved</title></circle><circle class="s" cx="70" cy="161" r="4.5"><title>Spooner, saved</title></circle><circle class="s" cx="157" cy="68" r="4.5"><title>Rattray, saved</title></circle><circle class="s" cx="116" cy="102" r="4.5"><title>Simms, saved</title></circle><circle class="s" cx="98" cy="152" r="4.5"><title>Rattray, saved</title></circle><circle class="s" cx="180" cy="93" r="4.5"><title>Rattray, saved</title></circle><circle class="s" cx="76" cy="213" r="4.5"><title>Simms, saved</title></circle><circle class="s" cx="58" cy="124" r="4.5"><title>Rattray, saved</title></circle><circle class="s" cx="52" cy="171" r="4.5"><title>Simms, saved</title></circle><circle class="s" cx="153" cy="105" r="4.5"><title>Simms, saved</title></circle><circle class="s" cx="270" cy="25" r="4.5"><title>Nelson, saved</title></circle><circle class="s" cx="157" cy="135" r="4.5"><title>Shelton, saved</title></circle><circle class="s" cx="68" cy="79" r="4.5"><title>Spooner, saved</title></circle><circle class="s" cx="42" cy="180" r="4.5"><title>Spooner, saved</title></circle><circle class="s" cx="204" cy="27" r="4.5"><title>Kondas, saved</title></circle><circle class="s" cx="188" cy="69" r="4.5"><title>Shelton, saved</title></circle><circle class="s" cx="164" cy="226" r="4.5"><title>Disher, saved</title></circle><circle class="s" cx="86" cy="129" r="4.5"><title>Van Wieren, saved</title></circle><circle class="s" cx="51" cy="41" r="4.5"><title>Rattray, saved</title></circle><circle class="s" cx="105" cy="230" r="4.5"><title>Rattray, saved</title></circle><circle class="s" cx="209" cy="28" r="4.5"><title>Kondas, saved</title></circle><circle class="s" cx="66" cy="185" r="4.5"><title>Spooner, saved</title></circle><circle class="s" cx="186" cy="107" r="4.5"><title>Spooner, saved</title></circle><circle class="s" cx="93" cy="161" r="4.5"><title>Nelson, saved</title></circle><circle class="g" cx="100" cy="210" r="6.5"><title>Simms, goal</title></circle><circle class="g" cx="143" cy="57" r="6.5"><title>Nelson, goal</title></circle><circle class="g" cx="93" cy="192" r="6.5"><title>Flanagan, goal</title></circle><circle class="g" cx="87" cy="142" r="6.5"><title>Spooner, goal</title></circle><circle class="g" cx="109" cy="171" r="6.5"><title>Simms, goal</title></circle><circle class="g" cx="51" cy="177" r="6.5"><title>Simms, goal</title></circle><circle class="g" cx="74" cy="111" r="6.5"><title>Nelson, goal</title></circle><circle class="g" cx="52" cy="135" r="6.5"><title>Zanon, goal</title></circle><circle class="g" cx="129" cy="206" r="6.5"><title>Spooner, goal</title></circle><circle class="g" cx="132" cy="243" r="6.5"><title>Flanagan, goal</title></circle>
+</svg>
+    <figcaption><span class="key goal" style="margin-left:0"></span>Goal <span class="key shot"></span>Saved. Toronto attacking the net on the left, the same way the shot map on the game page draws it. The shaded half is the shooter's left.</figcaption>
+  </figure>
+  <div class="scroll"><table>
+    <thead><tr><th>Toronto that night</th><th>Shots</th><th>Goals</th><th>Went in</th></tr></thead>
+    <tbody>
+      <tr class="hi"><td>Shooter's left</td><td>20</td><td>6</td><td>30%</td></tr>
+      <tr><td>Shooter's right</td><td>24</td><td>4</td><td>17%</td></tr>
+      <tr><td>League normal, either side</td><td></td><td></td><td>8%</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">Both sides were far above normal. The left was just hotter. With ten goals, a 6 to 4 split happens by chance more than a third of the time, and 7 to 3 about one time in six.</p>
+</section>
+
+<section>
+  <h2>Is it a Toronto strength?</h2>
+  <p>Not on the evidence so far.</p>
+  <div class="scroll"><table>
+    <thead><tr><th></th><th>Shots from left</th><th>Goals from left</th></tr></thead>
+    <tbody>
+      <tr><td>Toronto, all of last season</td><td>47%</td><td>18 of 45</td></tr>
+      <tr><td>Toronto, first game this season</td><td>58%</td><td>1 of 3</td></tr>
+      <tr class="hi"><td>Toronto vs Hamilton</td><td>45%</td><td>6 of 10</td></tr>
+    </tbody>
+  </table></div>
+  <ul>
+    <li><strong>Kirsten Simms</strong> scored all three of hers from the left, between 7 and 18 feet off the middle. She is in her first PWHL games, so there is no history to say whether that is her spot. This is the thing to watch.</li>
+    <li><strong>Kali Flanagan</strong> scored twice from the left. Before this game she had taken 71% of her PWHL shots from the right and had never scored from the left (0 of 6 goals). That is the opposite of a habit.</li>
+    <li><strong>Natalie Spooner</strong> scores from the middle: 22 of her 25 earlier goals in our shot data came from the central lane.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Is it a Hamilton weakness?</h2>
+  <p>Not one we can see yet. Hamilton has played three games ever.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Goalie</th><th>Before this game</th><th>This game</th></tr></thead>
+    <tbody>
+      <tr><td>Kayle Osborne</td><td>9.2% of left-side shots went in, 8.9% from the right (970 shots)</td><td>4 goals on 10 from the left, 2 on 14 from the right</td></tr>
+      <tr><td>Emma-Sofie Nordström</td><td>No PWHL shots faced</td><td>2 and 2</td></tr>
+    </tbody>
+  </table></div>
+  <ul>
+    <li>Osborne has no weak side over her career. Two days earlier she stopped 27 of 28 against Montréal in a 1-0 loss.</li>
+    <li>Montréal took 71% of its shots against Hamilton from the left in that game and scored once. So opponents have found that side, but it has not been a leak.</li>
+    <li>Hamilton's own attack was fine: 26 shots worth about 1.7 goals, and they scored 2.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>What Toronto did earn</h2>
+  <div class="scroll"><table>
+    <thead><tr><th></th><th>Toronto vs Hamilton</th><th>Typical team, typical night</th></tr></thead>
+    <tbody>
+      <tr><td>Shots on goal</td><td>44</td><td>about 28</td></tr>
+      <tr><td>Shots from within 20 feet</td><td>16</td><td>9</td></tr>
+      <tr><td>Goals those shots are usually worth</td><td>3.6</td><td>2.2</td></tr>
+      <tr class="hi"><td>Goals scored</td><td>10</td><td></td></tr>
+    </tbody>
+  </table></div>
+  <p>Toronto's chances were among the best 3% of any team's night in our records (14th of 578). That part is real and repeatable. Scoring on 23% of shots is not: the league rate is 8%.</p>
+</section>
+
+<section>
+  <h2>Talk track, with what to show</h2>
+  <ol>
+    <li><strong>The record.</strong> <span class="say">Show the game page: the "PWHL record" stories and the record book.</span> Ten goals, an eight-goal win, twelve combined, and Simms's five points are all new records.</li>
+    <li><strong>The question.</strong> Is Toronto that good, or is Hamilton that bad?</li>
+    <li><strong>Game flow.</strong> <span class="say">Show the game flow chart.</span> Toronto's line climbs faster all night: 44 shots to 26. They outshot Hamilton in every period.</li>
+    <li><strong>The shot map.</strong> <span class="say">Show the shot map, then this page's version.</span> Count the filled dots below the net. Six of ten, and three of them are Simms.</li>
+    <li><strong>The twist.</strong> Toronto actually shot more from the other side. And Hamilton's goalie has no weak side: she stopped 27 of 28 two nights before.</li>
+    <li><strong>The verdict.</strong> Toronto earned about four goals. The rest was a hot night. Expect Toronto to stay good and Hamilton to look much better than 10-2.</li>
+    <li><strong>The hook.</strong> <span class="say">Show the predictions page.</span> They meet again in Hamilton on December 26. Watch where Simms shoots from.</li>
+  </ol>
+</section>
+
+<section>
+  <h2>Before you say it on camera</h2>
+  <ul class="note">
+    <li>"Left" here means the shooter's left as our shot map draws it (the lower half when a team attacks the left end). I can't confirm from the data alone that this matches left and right in the real building, so say "this side of the net" while pointing at the map.</li>
+    <li>Shot locations are entered by hand at the arena and can be a few feet off.</li>
+    <li>"Usually worth" uses distance from the net only, from every regular-season shot in our records. It ignores screens, rebounds and passes across the ice.</li>
+    <li>The team "typical night" for shots is rounded from league totals; the other numbers are exact counts from the shot data.</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>
