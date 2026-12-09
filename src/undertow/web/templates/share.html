@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Posts to share | Undertow Sports{% endblock %}
+{% block description %}Ready-made posts from the latest games, records and the playoff race.{% endblock %}
+{% block head_extra %}
+  <meta name="robots" content="noindex">
+  <link rel="stylesheet" href="/static/games.css?v={{ v }}">
+  <link rel="stylesheet" href="/static/share.css?v={{ v }}">
+{% endblock %}
+{% block alert %}{% endblock %}
+{% block content %}
+<section class="block">
+  <div class="wrap share-wrap">
+    <p class="eyebrow">For posting</p>
+    <h1>Posts ready to share</h1>
+    <p class="lede">Each one is a picture and a caption built from what the site already shows. Save the picture, copy the caption, post.</p>
+    {% if not posts %}
+    <p class="card">Nothing new to post right now. Check back after the next game.</p>
+    {% endif %}
+    {% for p in posts %}
+    <article class="share-post" id="{{ p.key }}">
+      <a class="share-img" href="{{ p.image }}" target="_blank" rel="noopener"><img src="{{ p.image }}" alt="Picture for: {{ p.title }}" loading="lazy" width="1080" height="1350"></a>
+      <div class="share-body">
+        <p class="kicker{% if p.kind == "record" %} celebrate{% endif %}">{{ {"night": "Game night", "race": "Playoff race", "record": "Record"}[p.kind] }}</p>
+        <h2>{{ p.title }}</h2>
+        <label class="sr-only" for="caption-{{ p.key }}">Caption</label>
+        <textarea id="caption-{{ p.key }}" readonly rows="{{ [p.caption.count("\n") + 2, 16] | min }}">{{ p.caption }}</textarea>
+        <p class="share-actions">
+          <button class="btn-copy" type="button" data-copy="caption-{{ p.key }}">Copy caption</button>
+          <a class="btn-copy share-save" href="{{ p.image }}" download="{{ p.key }}.png">Save picture</a>
+        </p>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+<script>
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest && e.target.closest("[data-copy]");
+    if (!btn) return;
+    var box = document.getElementById(btn.getAttribute("data-copy"));
+    function done() { btn.textContent = "Copied"; setTimeout(function () { btn.textContent = "Copy caption"; }, 1600); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(box.value).then(done, function () { box.select(); });
+    } else { box.select(); document.execCommand("copy"); done(); }
+  });
+</script>
+{% endblock %}

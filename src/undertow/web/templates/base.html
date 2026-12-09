@@ -6,9 +6,15 @@
   <title>{% block title %}Undertow Fantasy | PWHL fantasy leagues{% endblock %}</title>
   <meta name="description" content="{% block description %}Friendly PWHL fantasy leagues for 2026-27, built for people new to fantasy and new to women's hockey.{% endblock %}">
   <meta name="theme-color" content="#0a1628">
-  <meta property="og:title" content="Undertow Fantasy">
-  <meta property="og:description" content="Friendly PWHL fantasy leagues for the 2026-27 season. New to fantasy? You're who we built this for.">
+  <meta property="og:site_name" content="Undertow Sports">
+  <meta property="og:title" content="{{ self.title() | trim }}">
+  <meta property="og:description" content="{{ self.description() | trim }}">
   <meta property="og:type" content="website">
+  {# The picture a shared link shows (`web/share.py`). Pages with their own override the block. #}
+  <meta property="og:image" content="{{ base_url }}{% block og_image %}/share/og/site.png{% endblock %}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <script>
     try {
       var t = localStorage.getItem("theme");
