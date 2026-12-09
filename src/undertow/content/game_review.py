@@ -38,12 +38,14 @@ from undertow.fantasy.season_calendar import EASTERN
 
 log = logging.getLogger(__name__)
 
+UNSETTLED_TTL_SECONDS = 60  # the record book was not ready: look again soon
 RECENT_TTL_SECONDS = 300  # a game from the last few days can still be corrected
 SETTLED_TTL_SECONDS = 3600
 RECENT_DAYS = 3
 CACHE_MAX_GAMES = 600
 RESULTS_PER_PAGE = 12
 UPCOMING_DAYS = 7
+STALE_HOURS = 12  # an unfinished game older than this no longer holds its night back
 
 RESULT_WORDS = {"OT": "in overtime", "SO": "in a shootout"}
 RESULT_TAGS = {"OT": "OT", "SO": "SO"}
@@ -350,6 +352,8 @@ def get_review(session: Session, game_id: int, now: datetime | None = None) -> G
     now = now or datetime.now(UTC)
     recent = now - facts.start_utc <= timedelta(days=RECENT_DAYS)
     ttl = RECENT_TTL_SECONDS if recent else SETTLED_TTL_SECONDS
+    if not facts.records_settled:
+        ttl = UNSETTLED_TTL_SECONDS
     with _lock:
         if len(_cache) >= CACHE_MAX_GAMES:
             _cache.pop(min(_cache, key=lambda k: _cache[k][0]))
@@ -457,3 +461,50 @@ def results(session: Session, page: int = 1, per_page: int = RESULTS_PER_PAGE) -
     )
     reviews = [r for r in (get_review(session, game_id) for game_id in ids) if r is not None]
     return ResultsPage(_group(reviews, year=True), page, pages)
+
+
+@dataclass(frozen=True)
+class Night:
+    """One Eastern day of regular-season games. `finished` is true once every game that day
+    has ended and has its box score, so the night can be reported as a whole."""
+
+    day: date
+    games: list[GameReview]  # the finished ones, earliest first
+    finished: bool
+
+
+def nights(session: Session, since: date, now: datetime | None = None) -> list[Night]:
+    """Game nights from `since` (an Eastern date) on, newest first.
+
+    A game that has not ended keeps its night unfinished, unless it should have ended long ago
+    (`STALE_HOURS`): the feed has no "postponed" status, so a postponed game can sit on its old
+    date as "scheduled" until the schedule is corrected, and must not hold a night back for ever.
+    """
+    now = now or datetime.now(UTC)
+    regular = select(Season.id).where(
+        Season.is_playoff.is_(False), Season.name.ilike("%regular season%")
+    )
+    start = datetime.combine(since, datetime.min.time(), tzinfo=EASTERN)
+    rows = session.execute(
+        select(Game.id, Game.start_utc, Game.status)
+        .where(Game.season_id.in_(regular), Game.start_utc >= start, Game.start_utc <= now)
+        .order_by(Game.start_utc, Game.id)
+    ).all()
+    boxed = set(
+        session.scalars(
+            select(SkaterGameStats.game_id)
+            .distinct()
+            .where(SkaterGameStats.game_id.in_([r.id for r in rows]))
+        )
+    )
+    by_day: dict[date, Night] = {}
+    for game_id, start_utc, status in rows:
+        day = eastern(start_utc).date()
+        night = by_day.setdefault(day, Night(day, [], True))
+        ended = status == "final" and game_id in boxed
+        review = get_review(session, game_id, now) if ended else None
+        if review is not None:
+            night.games.append(review)
+        elif now - start_utc < timedelta(hours=STALE_HOURS):
+            by_day[day] = Night(day, night.games, False)
+    return sorted((n for n in by_day.values() if n.games), key=lambda n: n.day, reverse=True)

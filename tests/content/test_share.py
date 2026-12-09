@@ -84,7 +84,9 @@ def test_a_game_night_post_says_what_the_games_page_says(loaded):
     assert nights and all(games for _, games in nights)
     day, games = nights[0]
     post = share.night_post(day, games, BASE)
-    assert post.key == f"night-{day.isoformat()}" and post.image.endswith(f"{day.isoformat()}.png")
+    assert post.key == f"night-{day.isoformat()}"
+    ids = "-".join(str(r.game_id) for r in games)
+    assert post.image == f"/share/night/{day.isoformat()}.png?g={ids}"
     for r in games:
         assert r.winner.short in post.caption
         if r.top_storyline:
@@ -113,3 +115,37 @@ def test_the_queue_page_and_the_pictures(loaded):
         'property="og:title" content="' in game
         and "Undertow Fantasy" not in game.split("</head>")[0]
     )
+
+
+@pytest.mark.db
+def test_a_night_is_held_back_until_its_last_game_has_ended(loaded):
+    from sqlalchemy import text
+
+    day = datetime(2025, 12, 17, tzinfo=UTC).date()
+    now = datetime(2025, 12, 18, 4, tzinfo=UTC)  # late on the 17th, Eastern
+    # The fixture marks the whole season final without box scores: keep only the two real games
+    # and one more, which is still being played that evening.
+    other = loaded.execute(text("SELECT min(id) FROM game WHERE id NOT IN (210, 227)")).scalar()
+    loaded.execute(text("DELETE FROM game WHERE id NOT IN (210, 227, :o)"), {"o": other})
+    loaded.execute(
+        text("UPDATE game SET status = 'live', start_utc = :t WHERE id = :o"),
+        {"t": now - timedelta(hours=2), "o": other},
+    )
+    loaded.flush()
+    assert day not in dict(share.nights(loaded, now))
+    # The next afternoon it is still "live": a stale row, not a game. The night goes out.
+    assert day in dict(share.nights(loaded, now + timedelta(hours=14)))
+
+
+def test_a_missing_picture_is_not_remembered_and_a_full_cache_drops_only_the_oldest(monkeypatch):
+    from undertow.web import share as web_share
+
+    web_share.clear_cache()
+    monkeypatch.setattr(web_share, "IMAGE_CACHE_MAX", 3)
+    assert web_share._cached("missing", lambda: None) is None
+    assert "missing" not in web_share._images
+    for name in ("a", "b", "c", "d"):
+        web_share._cached(name, lambda name=name: name.encode())
+    assert set(web_share._images) == {"b", "c", "d"}
+    assert web_share._cached("b", lambda: b"redrawn") == b"b"  # still cached
+    web_share.clear_cache()

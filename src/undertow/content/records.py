@@ -148,6 +148,7 @@ class RecordEvent:
     old_value: int | None  # None: the first time it was ever set
     old_holders: tuple[Mark, ...]  # who held it going into the game
     earlier_games: int  # regular-season games played before this one
+    same_game: int = 1  # performances that reached the mark in this game (two players can)
 
     @property
     def definition(self) -> RecordDef:
@@ -224,7 +225,7 @@ def build(marks: list[Mark], game_order: list[int], complete: bool = True) -> Re
             before = tuple(holders)
             broke = best is None or top > best
             for m in tops:
-                events.append(RecordEvent(m, broke, best, before, position[game_id]))
+                events.append(RecordEvent(m, broke, best, before, position[game_id], len(tops)))
             if broke:
                 old_value, old_holders = best, before
                 best, holders = top, list(tops)
@@ -285,8 +286,9 @@ def sentence(event: RecordEvent) -> str:
     if event.broke:
         most = d.most.format(scope=SCOPE)
         return " ".join(x for x in (f"{what(event)}, {most}.", old_record(event)) if x)
-    others = len({m.holder for m in event.old_holders})
-    shared = f" It has now been done {_count(others + 1, 'times')}." if others else ""
+    # Every earlier performance counts, including the same team or player doing it twice.
+    done = len(event.old_holders) + event.same_game
+    shared = f" It has now been done {done} times." if event.old_holders else ""
     return f"{what(event)}, tying the {SCOPE} record.{shared}"
 
 
@@ -405,18 +407,24 @@ def read(session: Session) -> RecordBook:
         for team_id in (g.home_team_id, g.away_team_id):
             add("team_shots", team_shots.get((g.id, team_id), 0), g, team_id)
     for s in skaters:
-        g = game_of[s.game_id]
+        # The stat rows are read after the games: a game that went final in between is not in
+        # `game_of` yet. Leave it for the next read.
+        g = game_of.get(s.game_id)
+        if g is None:
+            continue
         detail = f"{_count(s.goals, 'goals')}, {_count(s.assists, 'assists')}"
         add("points", s.goals + s.assists, g, s.team_id, s.name.strip(), s.player_id, detail)
         add("goals", s.goals, g, s.team_id, s.name.strip(), s.player_id)
         add("assists", s.assists, g, s.team_id, s.name.strip(), s.player_id)
         add("shots", s.shots, g, s.team_id, s.name.strip(), s.player_id)
     for s in goalies:
-        add("saves", s.saves, game_of[s.game_id], s.team_id, s.name.strip(), s.player_id)
+        if s.game_id in game_of:
+            add("saves", s.saves, game_of[s.game_id], s.team_id, s.name.strip(), s.player_id)
     return build(marks, [g.id for g in finals], complete)
 
 
 _lock = threading.Lock()
+_read_lock = threading.Lock()  # one rebuild at a time; the others wait and use its result
 _cached: tuple[float, RecordBook] | None = None
 
 
@@ -426,21 +434,35 @@ def clear_cache() -> None:
         _cached = None
 
 
+def peek() -> tuple[RecordBook | None, bool]:
+    """(the book in memory, whether it is still fresh), without touching the database. A stale
+    book is still returned: a few minutes old is better than nothing while a new one is read."""
+    with _lock:
+        if _cached is None:
+            return None, False
+        return _cached[1], time.monotonic() <= _cached[0]
+
+
 def cached() -> RecordBook | None:
     """The record book if a fresh copy is in memory, without touching the database."""
-    with _lock:
-        if _cached is not None and time.monotonic() <= _cached[0]:
-            return _cached[1]
-    return None
+    book, fresh = peek()
+    return book if fresh else None
 
 
-def load(session: Session) -> RecordBook:
-    """The record book, cached for a few minutes."""
+def refresh(session: Session) -> RecordBook:
+    """Read the book again and put it in the cache."""
     global _cached
-    with _lock:
-        if _cached is not None and time.monotonic() <= _cached[0]:
-            return _cached[1]
     book = read(session)
     with _lock:
         _cached = (time.monotonic() + CACHE_SECONDS, book)
     return book
+
+
+def load(session: Session) -> RecordBook:
+    """The record book, cached for a few minutes. Callers that arrive while it is being
+    rebuilt wait for that one rebuild and do not start their own."""
+    book = cached()
+    if book is not None:
+        return book
+    with _read_lock:
+        return cached() or refresh(session)

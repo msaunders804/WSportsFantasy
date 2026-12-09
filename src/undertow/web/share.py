@@ -12,6 +12,7 @@ import io
 import logging
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor, wait
 from datetime import UTC, date, datetime
 
 import httpx
@@ -25,7 +26,6 @@ from undertow.config import get_settings
 from undertow.content import game_review, records, share, share_image
 from undertow.data import get_session
 from undertow.predict import read
-from undertow.predict.season_sim import PLAYOFF_SPOTS
 from undertow.web.games import logos_by_code
 
 router = APIRouter()
@@ -33,11 +33,15 @@ log = logging.getLogger(__name__)
 IMAGE_CACHE = "public, max-age=600"
 IMAGE_SECONDS = 600
 LOGO_RETRY_SECONDS = 600
-LOGO_TIMEOUT = 4.0
+LOGO_TIMEOUT = 4.0  # one logo
+LOGO_DEADLINE = 4.0  # all the logos one picture is waiting for
+IMAGE_CACHE_MAX = 200
 
 _lock = threading.Lock()
 _logos: dict[str, tuple[float, Image.Image | None]] = {}  # url -> (retry after, image)
+_fetching: set[str] = set()
 _images: dict[str, tuple[float, bytes]] = {}
+_fetchers = ThreadPoolExecutor(max_workers=8, thread_name_prefix="share-logo")
 
 
 def clear_cache() -> None:
@@ -46,11 +50,7 @@ def clear_cache() -> None:
         _images.clear()
 
 
-def _fetch_logo(url: str) -> Image.Image | None:
-    with _lock:
-        hit = _logos.get(url)
-        if hit is not None and (hit[1] is not None or time.monotonic() < hit[0]):
-            return hit[1]
+def _fetch_logo(url: str) -> None:
     image = None
     try:
         got = httpx.get(url, timeout=LOGO_TIMEOUT, follow_redirects=True)
@@ -60,26 +60,50 @@ def _fetch_logo(url: str) -> Image.Image | None:
         log.warning("share: could not load logo %s", url)
     with _lock:
         _logos[url] = (time.monotonic() + LOGO_RETRY_SECONDS, image)
-    return image
+        _fetching.discard(url)
 
 
 def load_logos(session: Session, codes: set[str]) -> share_image.Logos:
+    """The logos already in memory, after giving the missing ones a few seconds to arrive.
+
+    Missing logos are fetched together, off the request, and the request waits for them under
+    one deadline (`LOGO_DEADLINE`) however many there are. Whatever has not arrived by then is
+    drawn as the team code this time and is there for the next picture.
+    """
     if get_settings().environment == "test":
         return {}  # no live network in tests: every mark is drawn as its code
-    urls = logos_by_code(session)
-    return {code: _fetch_logo(urls[code]) for code in codes if code in urls}
+    urls = {code: url for code, url in logos_by_code(session).items() if code in codes}
+    started = []
+    with _lock:
+        for url in set(urls.values()):
+            hit = _logos.get(url)
+            if hit is not None and (hit[1] is not None or time.monotonic() < hit[0]):
+                continue  # have it, or it failed recently
+            if url not in _fetching:
+                _fetching.add(url)
+                started.append(_fetchers.submit(_fetch_logo, url))
+        waiting = bool(started) or any(url in _fetching for url in urls.values())
+    if started:
+        wait(started, timeout=LOGO_DEADLINE)
+    elif waiting:
+        time.sleep(min(LOGO_DEADLINE, 0.5))  # another request is already fetching them
+    with _lock:
+        return {code: _logos.get(url, (0.0, None))[1] for code, url in urls.items()}
 
 
-def _cached(key: str, draw) -> bytes:
-    """`draw()` at most once every few minutes per picture."""
+def _cached(key: str, draw) -> bytes | None:
+    """`draw()` at most once every few minutes per picture. A picture that does not exist is
+    never remembered, and when the cache is full only the oldest entry goes."""
     with _lock:
         hit = _images.get(key)
         if hit is not None and time.monotonic() <= hit[0]:
             return hit[1]
     data = draw()
+    if data is None:
+        return None
     with _lock:
-        if len(_images) > 200:
-            _images.clear()
+        while len(_images) >= IMAGE_CACHE_MAX:
+            _images.pop(min(_images, key=lambda k: _images[k][0]))
         _images[key] = (time.monotonic() + IMAGE_SECONDS, data)
     return data
 
@@ -109,15 +133,19 @@ async def night_png(day: str, session: Session = Depends(get_session)) -> Respon
         raise HTTPException(status_code=404) from exc
 
     def build() -> bytes | None:
-        for night, games in share.nights(session, datetime.now(UTC)):
-            if night == wanted:
-                lines = [share.game_line(r) for r in games]
-                codes = {c for g in lines for c in (g.away_code, g.home_code)}
-                label = f"{night:%A, %B} {night.day}"
-                return share_image.night_image(label, lines, load_logos(session, codes))
-        return None
+        games = dict(share.nights(session, datetime.now(UTC))).get(wanted)
+        if not games:
+            return None
+        lines = [share.game_line(r) for r in games]
+        codes = {c for g in lines for c in (g.away_code, g.home_code)}
+        label = f"{wanted:%A, %B} {wanted.day}"
+        # Keyed by the parsed day and the games in it: a night that gains a game is redrawn.
+        key = f"night-{wanted.isoformat()}-{'-'.join(str(r.game_id) for r in games)}"
+        return _cached(
+            key, lambda: share_image.night_image(label, lines, load_logos(session, codes))
+        )
 
-    return _png(await run_in_threadpool(lambda: _cached(f"night-{day}", build)))
+    return _png(await run_in_threadpool(build))
 
 
 @router.get("/share/playoff-race.png")
@@ -133,7 +161,7 @@ async def race_png(session: Session = Depends(get_session)) -> Response:
         made = game_review.eastern(race.made_at).date()
         stamp = f"Chances updated {made:%A, %B} {made.day}"
         logos = load_logos(session, {r.code for r in race.rows})
-        return share_image.race_image(stamp, share.race_lines(race), PLAYOFF_SPOTS, logos)
+        return share_image.race_image(stamp, share.race_lines(race), read.PLAYOFF_SPOTS, logos)
 
     return _png(await run_in_threadpool(lambda: _cached("race", build)))
 

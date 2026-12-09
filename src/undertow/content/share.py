@@ -16,7 +16,6 @@ from undertow.content import game_review, records
 from undertow.content.game_review import GameReview
 from undertow.content.share_image import GameLine, RaceLine
 from undertow.predict import read
-from undertow.predict.season_sim import PLAYOFF_SPOTS
 
 NIGHT_DAYS = 7  # how far back the queue offers game nights
 TAGS = "#PWHL #WomensHockey"
@@ -80,18 +79,20 @@ def night_post(day: date, games: list[GameReview], base: str) -> Post:
         when=max(r.start_utc for r in games),
         caption=caption,
         link=link,
-        image=f"/share/night/{day.isoformat()}.png",
+        # The games are in the address, so a changed night is a new picture to every cache.
+        image=f"/share/night/{day.isoformat()}.png?g={'-'.join(str(r.game_id) for r in games)}",
     )
 
 
 def nights(session: Session, now: datetime) -> list[tuple[date, list[GameReview]]]:
-    """Recent game nights, newest first; within a night, the earliest game first."""
+    """Recent game nights that are over, newest first; within a night, the earliest game first.
+
+    A night is only offered once every game that day has ended and has its box score, so a
+    post never goes out with the late game missing. Read by date, not from the games index,
+    so a busy week cannot push part of a night out of view.
+    """
     since = game_review.eastern(now).date() - timedelta(days=NIGHT_DAYS)
-    out = []
-    for group in game_review.results(session, 1).days:
-        if group.day >= since:
-            out.append((group.day, sorted(group.games, key=lambda r: (r.start_utc, r.game_id))))
-    return out
+    return [(n.day, n.games) for n in game_review.nights(session, since, now) if n.finished]
 
 
 def race_lines(race: read.RaceView) -> list[tuple[str, list[RaceLine]]]:
@@ -109,7 +110,7 @@ def race_post(race: read.RaceView, base: str) -> Post:
     parts = [f"PWHL playoff race, updated {_day(made)}."]
     tops = []
     for conference in race.conferences:
-        teams = race.in_conference(conference)[:PLAYOFF_SPOTS]
+        teams = race.in_conference(conference)[: read.PLAYOFF_SPOTS]
         tops.append(f"{conference}: " + ", ".join(f"{t.city} {t.pct}%" for t in teams))
     parts.append("Most likely to make it:\n" + "\n".join(tops))
     moved = [r for r in race.rows if r.change_pts]

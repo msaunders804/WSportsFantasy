@@ -12,6 +12,8 @@ from datetime import datetime, timedelta
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from undertow.predict import season_sim
+
 
 @dataclass(frozen=True)
 class PregamePrediction:
@@ -213,6 +215,9 @@ def week_view(
 
 
 # ---- playoff race ----
+
+# Re-exported so `web` needs nothing from `predict` but this module.
+PLAYOFF_SPOTS = season_sim.PLAYOFF_SPOTS
 
 _ODDS = text(
     """
