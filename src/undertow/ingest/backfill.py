@@ -22,6 +22,7 @@ from sqlalchemy import func, select
 
 from undertow.config import get_settings
 from undertow.data.models import Game, Season, ShotEvent, SkaterGameStats
+from undertow.data.models.competition import PWHL_ID
 from undertow.data.session import session_factory as default_session_factory
 from undertow.ingest import store, sync
 from undertow.ingest.feed import Feed
@@ -78,7 +79,11 @@ def _guard_seasons(session_factory, season_ids: list[int]) -> None:
             f"refusing seasons the worker syncs: {sorted(protected & set(season_ids))}"
         )
     with session_factory() as session:
-        current = set(session.scalars(select(Season.id).where(Season.is_current)))
+        current = set(
+            session.scalars(
+                select(Season.id).where(Season.is_current, Season.competition_id == PWHL_ID)
+            )
+        )
     if current & set(season_ids):
         raise SystemExit(f"refusing the current season: {sorted(current & set(season_ids))}")
 

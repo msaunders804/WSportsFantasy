@@ -12,6 +12,7 @@ from datetime import datetime, timedelta
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from undertow.data.models.competition import PWHL_ID
 from undertow.predict import season_sim
 
 
@@ -236,7 +237,9 @@ _ODDS = text(
     ORDER BY o.model_run_id DESC
     """
 )
-_TEAMS = text("SELECT id, code, name, city, conference FROM pro_team")
+_TEAMS = text(
+    f"SELECT id, code, name, city, conference FROM pro_team WHERE competition_id = {PWHL_ID}"
+)
 _SEASON_RESULTS = text(
     """
     SELECT home_team_id, away_team_id, home_goals, away_goals, result_type

@@ -80,6 +80,7 @@ def upsert_seasons(
     for s in seasons:
         stmt = insert(Season).values(
             id=s.id,
+            source_id=str(s.id),
             name=s.name,
             start_date=s.start,
             end_date=s.end,
@@ -102,6 +103,7 @@ def upsert_teams(session: Session, teams: list[TeamDTO]) -> None:
     for t in teams:
         stmt = insert(ProTeam).values(
             id=t.id,
+            source_id=str(t.id),
             name=t.name,
             code=t.code,
             city=t.city,
@@ -128,6 +130,7 @@ def ensure_teams(session: Session, teams: list[TeamDTO]) -> None:
             insert(ProTeam)
             .values(
                 id=t.id,
+                source_id=str(t.id),
                 name=t.name,
                 code=t.code,
                 city=t.city,
@@ -142,6 +145,7 @@ def ensure_teams(session: Session, teams: list[TeamDTO]) -> None:
 def _player_values(p: PlayerDTO) -> dict:
     return {
         "id": p.id,
+        "source_id": str(p.id),
         "person_id": p.person_id,
         "first_name": p.first_name,
         "last_name": p.last_name,
@@ -187,6 +191,7 @@ def upsert_games(session: Session, games: list[GameDTO]) -> None:
     for g in games:
         values = {
             "id": g.id,
+            "source_id": str(g.id),
             "season_id": g.season_id,
             "home_team_id": g.home_team_id,
             "away_team_id": g.away_team_id,

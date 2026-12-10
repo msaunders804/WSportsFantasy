@@ -36,6 +36,7 @@ from undertow.content.review_checks import Checks, check
 from undertow.content.review_config import CONFIG, ReviewConfig
 from undertow.content.storylines import Storyline
 from undertow.data.models import Game, ProTeam, Season, SkaterGameStats
+from undertow.data.models.competition import PWHL_ID
 from undertow.fantasy.season_calendar import EASTERN
 
 log = logging.getLogger(__name__)
@@ -453,7 +454,7 @@ class ResultsPage:
 def _teams(session: Session) -> dict[int, Team]:
     return {
         t.id: Team(id=t.id, code=t.code, name=t.name, city=t.city)
-        for t in session.scalars(select(ProTeam))
+        for t in session.scalars(select(ProTeam).where(ProTeam.competition_id == PWHL_ID))
     }
 
 
@@ -477,6 +478,7 @@ def upcoming(
     rows = session.scalars(
         select(Game)
         .where(
+            Game.competition_id == PWHL_ID,
             Game.status != "final",
             Game.start_utc >= now - timedelta(hours=5),
             Game.start_utc <= now + timedelta(days=days + 1),
@@ -505,7 +507,9 @@ def upcoming(
 def results(session: Session, page: int = 1, per_page: int = RESULTS_PER_PAGE) -> ResultsPage:
     """Finished regular-season games that have a box score, newest first, a page at a time."""
     regular = select(Season.id).where(
-        Season.is_playoff.is_(False), Season.name.ilike("%regular season%")
+        Season.competition_id == PWHL_ID,
+        Season.is_playoff.is_(False),
+        Season.name.ilike("%regular season%"),
     )
     has_box = select(SkaterGameStats.game_id).distinct()
     where = (Game.status == "final", Game.season_id.in_(regular), Game.id.in_(has_box))
@@ -542,7 +546,9 @@ def nights(session: Session, since: date, now: datetime | None = None) -> list[N
     """
     now = now or datetime.now(UTC)
     regular = select(Season.id).where(
-        Season.is_playoff.is_(False), Season.name.ilike("%regular season%")
+        Season.competition_id == PWHL_ID,
+        Season.is_playoff.is_(False),
+        Season.name.ilike("%regular season%"),
     )
     start = datetime.combine(since, datetime.min.time(), tzinfo=EASTERN)
     rows = session.execute(

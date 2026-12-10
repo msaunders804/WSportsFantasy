@@ -23,6 +23,8 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from undertow.data.models.competition import PWHL_ID
+
 EASTERN = ZoneInfo("America/New_York")
 CACHE_SECONDS = 300
 # A record "broken" in the league's first weeks is just the first time something happened. An
@@ -309,7 +311,8 @@ def headline(event: RecordEvent) -> str:
 # ---- loading ----
 
 _SEASONS = text(
-    "SELECT id FROM season WHERE NOT is_playoff AND name ILIKE '%regular season%' ORDER BY id"
+    f"SELECT id FROM season WHERE competition_id = {PWHL_ID} AND NOT is_playoff "
+    "AND name ILIKE '%regular season%' ORDER BY id"
 )
 _GAMES = text(
     """
@@ -318,7 +321,7 @@ _GAMES = text(
     FROM game g WHERE g.season_id = ANY(:seasons) ORDER BY g.start_utc, g.id
     """
 )
-_TEAMS = text("SELECT id, code, name, city FROM pro_team")
+_TEAMS = text(f"SELECT id, code, name, city FROM pro_team WHERE competition_id = {PWHL_ID}")
 _SKATERS = text(
     """
     SELECT s.game_id, s.player_id, s.team_id, s.goals, s.assists, s.shots,

@@ -1,4 +1,11 @@
 from undertow.data.models.analytics import GamePrediction, ModelRun, SeasonOdds, TeamRating
+from undertow.data.models.competition import (
+    Competition,
+    GameSegment,
+    PlayerGameLine,
+    TeamGameLine,
+)
+from undertow.data.models.core import JobRun, RawSnapshot, SocialPost
 from undertow.data.models.draft import Draft, DraftQueueEntry, DraftSelection, RosterEntry
 from undertow.data.models.fantasy import (
     AuditLog,
@@ -15,15 +22,12 @@ from undertow.data.models.hockey import (
     Game,
     GoalieGameStats,
     IceEvent,
-    JobRun,
     PenaltyEvent,
     Player,
     ProTeam,
-    RawSnapshot,
     Season,
     ShotEvent,
     SkaterGameStats,
-    SocialPost,
 )
 from undertow.data.models.lineup import FantasyWeek, LineupLock, LineupSlot, Matchup
 from undertow.data.models.research import (
@@ -35,6 +39,10 @@ from undertow.data.models.research import (
 from undertow.data.models.waitlist import WaitlistSignup
 
 __all__ = [
+    "Competition",
+    "GameSegment",
+    "PlayerGameLine",
+    "TeamGameLine",
     "GamePrediction",
     "ModelRun",
     "SeasonOdds",

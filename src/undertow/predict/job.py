@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session
 
 from undertow.config import get_settings
 from undertow.data.models import Game, GamePrediction, ModelRun, ProTeam, TeamRating
+from undertow.data.models.competition import PWHL_ID
 from undertow.predict import MODEL_NAME, MODEL_VERSION, inputs
 from undertow.predict.game_model import (
     League,
@@ -153,7 +154,7 @@ def store_for_season(
     )
     session.add(run)
     session.flush()
-    known_teams = set(session.scalars(select(ProTeam.id)))
+    known_teams = set(session.scalars(select(ProTeam.id).where(ProTeam.competition_id == PWHL_ID)))
     for team_id, r in sorted(ratings.items()):
         # Only teams that are both in the preseason file and in our team table.
         if str(team_id) not in prior["teams"] or team_id not in known_teams:

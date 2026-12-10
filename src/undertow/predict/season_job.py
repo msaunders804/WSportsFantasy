@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 
 from undertow.config import get_settings
 from undertow.data.models import Game, ModelRun, ProTeam, SeasonOdds
+from undertow.data.models.competition import PWHL_ID
 from undertow.predict import MODEL_VERSION, inputs
 from undertow.predict.game_model import team_ratings
 from undertow.predict.job import (
@@ -80,7 +81,9 @@ def store_for_season(
     ratings = team_ratings(priors, stats, PARAMS)
     conference = {
         team_id: conf
-        for team_id, conf in session.execute(select(ProTeam.id, ProTeam.conference))
+        for team_id, conf in session.execute(
+            select(ProTeam.id, ProTeam.conference).where(ProTeam.competition_id == PWHL_ID)
+        )
         if conf and str(team_id) in prior["teams"]
     }
     in_schedule = {t for g in games for t in (g.home_team_id, g.away_team_id)}

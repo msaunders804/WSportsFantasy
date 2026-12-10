@@ -13,6 +13,7 @@ from undertow import notify
 from undertow.config import get_settings
 from undertow.data import get_session
 from undertow.data.models import FantasyTeam, League, LeagueMember, LeagueSettings, Season, User
+from undertow.data.models.competition import PWHL_ID
 from undertow.data.session import session_factory
 from undertow.fantasy import auth, draft_time, home, league_rules, leagues, onboarding
 from undertow.fantasy.league_rules import INT_LIMITS
@@ -316,7 +317,11 @@ def my_leagues(
 
 
 def current_season_id(session: Session) -> int | None:
-    return session.scalar(select(Season.id).where(Season.is_current).order_by(Season.id.desc()))
+    return session.scalar(
+        select(Season.id)
+        .where(Season.is_current, Season.competition_id == PWHL_ID)
+        .order_by(Season.id.desc())
+    )
 
 
 @router.get("/leagues/new", response_class=HTMLResponse)
