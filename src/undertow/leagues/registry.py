@@ -7,12 +7,12 @@ Two settings:
   alone there and leave it out of the main worker's list.
 """
 
-from undertow.leagues import pwhl
+from undertow.leagues import lovb, pwhl
 from undertow.leagues.spec import LeagueSpec
 
 CORE = "core"
 
-_KNOWN: dict[str, LeagueSpec] = {spec.slug: spec for spec in (pwhl.SPEC,)}
+_KNOWN: dict[str, LeagueSpec] = {spec.slug: spec for spec in (pwhl.SPEC, lovb.SPEC)}
 
 
 def known() -> list[LeagueSpec]:

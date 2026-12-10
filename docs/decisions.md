@@ -583,3 +583,20 @@ The check that the plan required before any LOVB code (docs/feed_lovb.md). The d
 - **Worker job groups.** `core` is the site-wide and fantasy jobs; each league is a group of its own (`leagues/pwhl.py` holds the hockey jobs, ids and schedules unchanged). `WORKER_LEAGUES` picks the groups a worker runs; empty means all. Each group has its own Postgres advisory lock and a worker takes all of its groups' locks or none, so a group cannot run twice however services are divided. `core` keeps the original lock number, so an old and a new worker cannot both run during a deploy.
 - **Left for later:** the hockey modules stay where they are (`content/`, `predict/`, `ingest/`), reached through the PWHL spec. Moving them into a hockey package would touch most tests for no gain today.
 
+## 2026-12-10: LOVB basics, read from lovb.com at Megan's decision
+
+The data check (above) found that LOVB's terms forbid automated reading without permission. Megan emailed LOVB asking for it on Dec 10 and decided to read in the meantime, accepting that LOVB may ask us to stop. So the reader is built to be easy to defend and easy to switch off.
+
+- **Off until switched on.** `LEAGUES` defaults to `pwhl`. LOVB pages and jobs exist only when `LEAGUES` includes `lovb` (web and worker). Removing it again turns both off; the stored rows stay.
+- **One page, read rarely** (`ingest/lovb.py`, the only LOVB access). The season's schedule page carries every match with its set scores. It is read once each morning (05:40 Eastern) and at worker start, and otherwise only while a result is awaited: every 20 minutes from 90 minutes after a match starts until its result is in, for at most four hours. Never faster than one request in five seconds. No live scoring.
+- **Says who it is.** The User-Agent names Undertow and its address (`LOVB_USER_AGENT`).
+- **No LOVB marks.** Teams are shown as a code chip and their name in text. The codes (ATX, SLC...) are ours; the league publishes none. Logos wait for written permission.
+- **Final means a result.** The site leaves `game_status` at "scheduled" after a match, so a match is final when one side has three sets. A match part-way through is "live" with no score shown.
+- **Placeholder ids.** The opening match is listed as `first-serve` before it gets a number. A match not found by id is matched on season, teams and start time, and takes the real id when it appears, so it is never stored twice.
+- **Postseason** matches go in a season of their own (`is_playoff`), so standings count the regular season only. A playoff "golden set" is counted in sets won, as the league counts it, but not shown as a set yet.
+- **Standings** (`content/league_standings.py`, pure) follow LOVB's stated rule: share of matches won; teams level are split by matches among them, then sets and points in those, then sets and points over the season. A team's record counts every match; the ranking is within its conference.
+- **Basic pages for any league** (`web/league_pages.py`, `templates/league/`, `content/league_view.py`): matches, one match set by set, standings, teams, one team. Built from the league's spec; nothing in them is LOVB-specific. The home page lists other leagues under "Also on Undertow".
+- **Generic store** (`ingest/league_store.py`): rows found by `(competition_id, source_id)`, ids from the shared sequence. The `lovb` competition row is created on first sync, not by a migration.
+- **Tests** build a small page in LOVB's shape in code (`tests/leagues/lovb_fixture.py`); LOVB's own pages are not committed.
+- **Not built:** box scores (the match page), past seasons, records, predictions, social posts.
+

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "league/_parts.html" import chip, fine_print %}
+{% block title %}{{ L.name }} standings | Undertow Sports{% endblock %}
+{% block description %}The {{ L.name }} standings in plain words: matches won and lost, and how ties are settled.{% endblock %}
+{% block head_extra %}
+  <link rel="stylesheet" href="/static/stats.css?v={{ v }}">
+  <link rel="stylesheet" href="/static/games.css?v={{ v }}">
+{% endblock %}
+{% block content %}
+<section class="game-hero">
+  {% include "partials/wave.html" %}
+  <div class="wrap games">
+    <p class="eyebrow">{{ L.name }}{% if data %} · {{ data.season_name }}{% endif %}</p>
+    <h1>Standings</h1>
+    <p class="lede">Teams are ranked by the share of their matches they have won.</p>
+  </div>
+</section>
+<section class="block after-hero">
+  <div class="wrap games">
+    {% if not tables %}<p class="card">The {{ L.name }} standings are not loaded yet. Check back soon.</p>{% endif %}
+    {% for conference, rows in tables.items() %}
+    <h2 class="squiggle">{{ conference }}{% if conference in ("East", "West") %}ern Conference{% endif %}</h2>
+    <div class="table-scroll">
+      <table class="data">
+        <thead><tr><th scope="col" class="num">#</th><th scope="col">Team</th><th scope="col" class="num">Won</th><th scope="col" class="num">Lost</th><th scope="col" class="num">Win %</th><th scope="col" class="num">{{ L.segment_label }}s</th><th scope="col" class="num wide-only">Points</th></tr></thead>
+        <tbody>
+          {% for r in rows %}
+          <tr>
+            <td class="num">{% if r.row.played %}{{ r.row.rank }}{% else %}–{% endif %}</td>
+            <th scope="row">{{ chip(L, r.team) }}<a href="{{ L.url('teams/' ~ r.team.slug) }}">{{ r.team.short }}</a></th>
+            <td class="num strong">{{ r.row.wins }}</td>
+            <td class="num">{{ r.row.losses }}</td>
+            <td class="num">{% if r.row.played %}{{ "%.0f" | format(r.row.win_pct * 100) }}%{% else %}–{% endif %}</td>
+            <td class="num">{{ r.row.sets_won }}-{{ r.row.sets_lost }}</td>
+            <td class="num wide-only">{{ r.row.points_won }}-{{ r.row.points_lost }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endfor %}
+    {% if tables %}
+    <p class="muted fine"><strong>{{ L.segment_label }}s</strong> are won-lost over the season, as are points on a wider screen. Teams level on win % are separated by their matches against each other, then by sets and points in those matches, then by sets and points over the season.</p>
+    {% endif %}
+    {{ fine_print(L) }}
+  </div>
+</section>
+{% endblock %}

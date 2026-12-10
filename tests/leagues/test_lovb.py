@@ -1,0 +1,265 @@
+"""LOVB: reading the schedule page, storing it, standings, pages, and how often we ask."""
+
+from datetime import UTC, datetime, timedelta
+
+import pytest
+from fastapi.testclient import TestClient
+from lovb_fixture import ATL, ATX, HOU, LA, MAD, NEB, item, opening_week, page
+from sqlalchemy import text
+from sqlalchemy.orm import Session, sessionmaker
+
+from undertow.content import league_standings, league_view
+from undertow.data import get_engine
+from undertow.data.scope import competition_id
+from undertow.ingest import lovb as site
+from undertow.leagues import lovb
+from undertow.web import app as web_app
+
+BEFORE = datetime(2026, 12, 10, 12, tzinfo=UTC)
+FIVE = [(22, 25), (25, 20), (22, 25), (25, 22), (15, 9)]
+SWEEP = [(25, 20), (26, 24), (25, 19)]
+
+
+# ---- reading the page (pure) ----
+
+
+def test_a_schedule_page_gives_every_real_match_and_skips_the_all_star_one():
+    matches = site.parse_schedule(page(opening_week()), BEFORE)
+    assert [m.source_id for m in matches] == ["first-serve", "161", "162", "170"]
+    first = matches[0]
+    assert (first.home_slug, first.away_slug) == (ATX[1], NEB[1])
+    assert first.start_utc == datetime(2026, 12, 17, 1, tzinfo=UTC)
+    assert (first.status, first.sets, first.label) == ("scheduled", (), "LOVB First Serve")
+    assert (first.venue, first.city) == ("Berry Center", "Houston, TX")
+    assert first.id_is_stable is False and matches[1].id_is_stable is True
+    assert matches[1].venue == ""  # the site wrote "$undefined" for this venue
+
+
+def test_a_result_makes_a_match_final_even_though_the_site_still_says_scheduled():
+    html = page(opening_week(first_id="157", first_sets=FIVE, second_sets=SWEEP))
+    first, second, third, _ = site.parse_schedule(html, datetime(2026, 12, 19, 2, tzinfo=UTC))
+    assert (first.status, first.home_sets, first.away_sets) == ("final", 3, 2)
+    assert first.sets == tuple(FIVE)
+    assert (second.status, second.home_sets, second.away_sets, len(second.sets)) == (
+        "final", 3, 0, 3,
+    )  # fmt: skip
+    assert third.status == "live"  # started two hours ago, no result yet
+
+
+def test_a_match_part_way_through_is_not_given_a_score():
+    two_sets = item("161", HOU, LA, "2026-12-19T01:00:00.000Z", [(25, 20), (20, 25)])
+    (match,) = site.parse_schedule(page([two_sets]), datetime(2026, 12, 19, 2, tzinfo=UTC))
+    assert (match.status, match.home_sets, match.away_sets, match.sets) == ("live", 0, 0, ())
+
+
+def test_playoff_matches_are_marked_and_a_changed_page_fails_loudly():
+    playoff = item("68", HOU, ATX, "2027-04-20T00:00:00.000Z", SWEEP, tag="LOVB Playoffs")
+    (match,) = site.parse_schedule(page([playoff]), BEFORE)
+    assert match.postseason is True
+    with pytest.raises(site.LovbError):
+        site.parse_schedule("<html><body>redesigned</body></html>", BEFORE)
+    with pytest.raises(site.LovbError):
+        site.parse_schedule(page([]).replace("games", "fixtures"), BEFORE)
+
+
+# ---- standings (pure) ----
+
+
+def result(home, away, sets):
+    return league_standings.Result(
+        home, away, sum(h > a for h, a in sets), sum(a > h for h, a in sets), tuple(sets)
+    )
+
+
+def test_standings_rank_by_share_of_matches_won_and_list_teams_yet_to_play():
+    rows = league_standings.standings(
+        [1, 2, 3, 4], [result(1, 2, SWEEP), result(1, 3, FIVE), result(2, 3, SWEEP)]
+    )
+    assert [(r.team_id, r.wins, r.losses, r.rank) for r in rows] == [
+        (1, 2, 0, 1), (2, 1, 1, 2), (3, 0, 2, 3), (4, 0, 0, 4),
+    ]  # fmt: skip
+    assert (rows[0].sets_won, rows[0].sets_lost) == (6, 2)
+    assert (rows[0].points_won, rows[0].points_lost) == (76 + 109, 63 + 101)
+
+
+def test_teams_level_on_wins_are_split_by_the_match_between_them():
+    # 1 and 2 both finish 1-1; 2 beat 1, so 2 is ahead even though 1 has the better set count.
+    rows = league_standings.standings(
+        [1, 2, 3], [result(2, 1, FIVE), result(1, 3, SWEEP), result(3, 2, SWEEP)]
+    )
+    assert [r.win_pct for r in rows] == [0.5, 0.5, 0.5]
+    games = [result(2, 1, FIVE), result(1, 3, SWEEP), result(4, 2, SWEEP), result(4, 3, SWEEP)]
+    two_way = league_standings.standings([1, 2, 3, 4], games)
+    assert [r.team_id for r in two_way] == [4, 2, 1, 3]
+
+
+# ---- storing and the pages ----
+
+
+@pytest.fixture
+def db():
+    engine = get_engine()
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "TRUNCATE shot_event, penalty_event, skater_game_stats, goalie_game_stats, game, "
+                "player, pro_team, season, raw_snapshot, job_run RESTART IDENTITY CASCADE"
+            )
+        )
+    yield engine
+    with engine.begin() as conn:
+        conn.execute(text("TRUNCATE game, player, pro_team, season, raw_snapshot CASCADE"))
+        conn.execute(text("DELETE FROM competition WHERE slug = 'lovb'"))
+
+
+class FakeSite:
+    def __init__(self, html):
+        self.html, self.calls = html, 0
+
+    def schedule_page(self, season):
+        self.calls += 1
+        return self.html
+
+
+def counts(engine) -> tuple:
+    with engine.connect() as conn:
+        comp = conn.execute(text("SELECT id FROM competition WHERE slug = 'lovb'")).scalar()
+        return tuple(
+            conn.execute(
+                text(f"SELECT count(*) FROM {table} WHERE competition_id = :c"), {"c": comp}
+            ).scalar()
+            for table in ("season", "pro_team", "game")
+        )
+
+
+@pytest.mark.db
+def test_storing_twice_changes_nothing_and_a_placeholder_id_becomes_the_real_one(db):
+    sf = sessionmaker(db)
+    source = FakeSite(page(opening_week()))
+    assert lovb.sync(sf, source, 2027, BEFORE) == "matches=4 final=0 teams=6"
+    assert counts(db) == (1, 6, 4)
+    lovb.sync(sf, source, 2027, BEFORE)
+    assert counts(db) == (1, 6, 4)
+
+    # Opening night: the first match now has its real id and a result.
+    source.html = page(opening_week(first_id="157", first_sets=FIVE))
+    after = datetime(2026, 12, 17, 4, tzinfo=UTC)
+    assert lovb.sync(sf, source, 2027, after) == "matches=4 final=1 teams=6"
+    assert counts(db) == (1, 6, 4)  # the same four matches, not five
+    with Session(db) as s:
+        row = s.execute(
+            text(
+                "SELECT g.id, g.source_id, g.status, g.home_goals, g.away_goals, g.final_at, "
+                "h.code AS home, a.code AS away, g.competition_id "
+                "FROM game g JOIN pro_team h ON h.id = g.home_team_id "
+                "JOIN pro_team a ON a.id = g.away_team_id WHERE g.source_id = '157'"
+            )
+        ).one()
+        assert (row.status, row.home_goals, row.away_goals) == ("final", 3, 2)
+        assert (row.home, row.away, row.final_at) == ("ATX", "NEB", after)
+        assert row.id >= 10_000_000 and row.competition_id == competition_id(s, "lovb")
+        sets = s.execute(
+            text(
+                "SELECT home_points, away_points FROM game_segment "
+                "WHERE game_id = :g ORDER BY number"
+            ),
+            {"g": row.id},
+        ).all()
+        assert [tuple(r) for r in sets] == FIVE
+        assert (
+            s.execute(text("SELECT count(*) FROM raw_snapshot WHERE source = 'lovb'")).scalar() == 2
+        )
+        assert s.execute(text("SELECT count(*) FROM game WHERE competition_id = 1")).scalar() == 0
+
+
+@pytest.mark.db
+def test_results_are_asked_for_only_while_one_is_awaited(db):
+    sf = sessionmaker(db)
+    source = FakeSite(page(opening_week()))
+    lovb.sync(sf, source, 2027, BEFORE)
+    start = datetime(2026, 12, 17, 1, tzinfo=UTC)  # the first match
+    source.calls = 0
+    for when, asked in (
+        (start - timedelta(hours=3), False),  # not started
+        (start + timedelta(minutes=60), False),  # still being played
+        (start + timedelta(minutes=95), True),  # could be over
+        (start + timedelta(hours=5), True),
+        (start + timedelta(hours=6), False),  # we stop asking; the morning read catches it
+    ):
+        before = source.calls
+        lovb.check_results(sf, source, 2027, when)
+        assert (source.calls > before) is asked, when
+
+    # Once the result is in, nothing more is asked that night.
+    source.html = page(opening_week(first_id="157", first_sets=FIVE))
+    lovb.check_results(sf, source, 2027, start + timedelta(hours=2))
+    calls = source.calls
+    assert lovb.check_results(sf, source, 2027, start + timedelta(hours=3)) == "nothing due"
+    assert source.calls == calls
+
+
+@pytest.mark.db
+def test_the_league_pages_show_matches_standings_and_teams(db, monkeypatch):
+    sf = sessionmaker(db)
+    html = page(opening_week(first_id="157", first_sets=FIVE, second_sets=SWEEP))
+    lovb.sync(sf, FakeSite(html), 2027, datetime(2026, 12, 20, tzinfo=UTC))
+
+    with Session(db) as s:
+        data = league_view.load(s, competition_id(s, "lovb"), "America/New_York")
+    assert data.season_name == "2026-27" and len(data.matches) == 4
+    first = data.match(next(m.id for m in data.matches if m.home.code == "ATX"))
+    assert first.headline == "Austin beat Nebraska 3-2"
+    assert (str(first.day), first.time) == ("2026-12-16", "8:00 PM ET")  # an Eastern evening
+    west = data.standings()["West"]
+    assert [(r.team.code, r.row.wins, r.row.losses) for r in west] == [
+        ("HOU", 1, 0), ("ATX", 1, 0), ("LA", 0, 1),
+    ]  # fmt: skip
+
+    monkeypatch.setenv("LEAGUES", "pwhl,lovb")
+    from undertow.config import get_settings
+
+    get_settings.cache_clear()
+    try:
+        client = TestClient(web_app.create_app(), follow_redirects=False)
+        assert client.get("/lovb").headers["location"] == "/lovb/games"
+        games = client.get("/lovb/games")
+        assert games.status_code == 200 and "Austin beat Nebraska 3-2" in games.text
+        assert "(22-25, 25-20, 22-25, 25-22, 15-9)" in games.text
+        assert 'class="league-bar"' in games.text and "New PWHL record" not in games.text
+        assert (
+            '<a class="nav-link is-current" href="/lovb/games" aria-current="page">' in games.text
+        )
+        assert "the PWHL, LOVB or any of their teams" not in games.text
+        assert "sponsored by PWHL or LOVB, or any of their teams" in games.text
+        match = client.get(f"/lovb/games/{first.id}")
+        assert match.status_code == 200 and "Set by set" in match.text
+        assert "best of five sets" in match.text
+        standings = client.get("/lovb/standings")
+        assert standings.status_code == 200 and "Western Conference" in standings.text
+        assert client.get("/lovb/teams").status_code == 200
+        team = client.get("/lovb/teams/atx")
+        assert team.status_code == 200 and "1 win and 0 losses" in team.text
+        assert "<img" not in match.text.split("<main")[1].split("</main>")[0]  # no league marks
+        assert client.get("/lovb/teams/zzz").status_code == 404
+        assert client.get("/lovb/games/1").status_code == 404
+        home = client.get("/")
+        assert (
+            "Also on Undertow" in home.text and "Latest: Houston beat Los Angeles 3-0." in home.text
+        )
+        # Hockey is untouched by a second league being on.
+        assert client.get("/pwhl/games").status_code == 200
+    finally:
+        monkeypatch.delenv("LEAGUES")
+        get_settings.cache_clear()
+        web_app.create_app()
+
+
+def test_the_job_schedule_is_light():
+    from undertow.worker.main import build_scheduler
+
+    jobs = {j.id: j for j in build_scheduler(groups=["lovb"]).get_jobs()}
+    assert set(jobs) == {"lovb_schedule", "lovb_results"}
+    assert jobs["lovb_results"].trigger.interval == timedelta(minutes=20)
+    assert lovb.team_in("new-team", "Tulsa").code == "TUL"
+    assert lovb.season_name(2027) == "2026-27"
+    assert {ATL[1], MAD[1], LA[1]} <= set(lovb.TEAMS)

@@ -91,6 +91,25 @@
 </section>
 {% endif %}
 
+{% if more_leagues %}
+<section class="block">
+  <div class="wrap games">
+    <h2 class="squiggle">Also on Undertow</h2>
+    <div class="cards">
+      {% for card in more_leagues %}
+      {% set L = card.league %}
+      <a class="game-card" href="{{ L.url('games') }}">
+        <span class="gc-score"><span class="gc-row won"><span class="gc-team">{{ L.name }}</span></span></span>
+        <span class="gc-meta"><span class="tag">{{ L.sport | capitalize }}</span></span>
+        {% if card.last %}<span class="gc-story">Latest: {{ card.last.headline }}.</span>{% endif %}
+        {% if card.next %}<span class="gc-story">{% if card.next.live %}Under way now{% else %}Next{% endif %}: {{ card.next.away.short }} at {{ card.next.home.short }}{% if not card.next.live %}, {{ card.next.day.strftime("%A, %B") }} {{ card.next.day.day }} at {{ card.next.time }}{% endif %}.</span>{% endif %}
+        <span class="gc-link">{{ L.name }} matches and standings ›</span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
 <section class="block">
   <div class="wrap front">
     <h2 class="squiggle">Where to next?</h2>

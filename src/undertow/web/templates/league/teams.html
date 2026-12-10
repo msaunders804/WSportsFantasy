@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "league/_parts.html" import chip, fine_print %}
+{% block title %}{{ L.name }} teams | Undertow Sports{% endblock %}
+{% block description %}Every {{ L.name }} team: its record, its results and what is next.{% endblock %}
+{% block head_extra %}
+  <link rel="stylesheet" href="/static/games.css?v={{ v }}">
+  <link rel="stylesheet" href="/static/teams.css?v={{ v }}">
+{% endblock %}
+{% block content %}
+<section class="game-hero">
+  {% include "partials/wave.html" %}
+  <div class="wrap team-wrap">
+    <p class="eyebrow">{{ L.name }} · Teams</p>
+    <h1>Pick a team</h1>
+    <p class="lede">Each team's record, results and next matches.</p>
+  </div>
+</section>
+<section class="block after-hero">
+  <div class="wrap team-wrap">
+    {% if not tables %}<p class="card">Teams are not loaded yet. Check back soon.</p>{% endif %}
+    {% for conference, rows in tables.items() %}
+    <h2 class="squiggle">{{ conference }}{% if conference in ("East", "West") %}ern Conference{% endif %}</h2>
+    <div class="team-grid">
+      {% for r in rows | sort(attribute="team.short") %}
+      <a class="team-tile" href="{{ L.url('teams/' ~ r.team.slug) }}">
+        {{ chip(L, r.team, "xl", link=False) }}
+        <strong>{{ r.team.name }}</strong>
+        <span class="muted">{{ r.row.wins }}-{{ r.row.losses }}</span>
+      </a>
+      {% endfor %}
+    </div>
+    {% endfor %}
+    {{ fine_print(L) }}
+  </div>
+</section>
+{% endblock %}

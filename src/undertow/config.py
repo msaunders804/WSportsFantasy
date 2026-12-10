@@ -48,6 +48,11 @@ class Settings(BaseSettings):
     hockeytech_client_code: str = "pwhl"
     hockeytech_user_agent: str = "UndertowSports/0.1 (contact: set HOCKEYTECH_USER_AGENT)"
 
+    # How Undertow names itself when it reads lovb.com (undertow.ingest.lovb).
+    lovb_user_agent: str = "UndertowSports/0.1 (+https://undertowsports.com; fan site)"
+    # The LOVB season to keep in step, by the year it ends in (2027 = the 2026-27 season).
+    lovb_season: int = 2027
+
     # Comma-separated HockeyTech season IDs the worker keeps in sync (11 = 2026-27 regular season).
     ingest_season_ids: str = "11"
 

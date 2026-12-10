@@ -23,6 +23,7 @@ from undertow.web import (
     draft_live,
     draft_preview,
     games,
+    league_pages,
     matchup_live,
     methods,
     playoffs,
@@ -111,6 +112,7 @@ templates.env.globals["record_banner"] = records.banner
 templates.env.globals["key_dates"] = key_dates.KEY_DATES
 templates.env.filters["pts"] = season_stats.show
 templates.env.filters["pts_plain"] = season_stats.plain
+templates.env.filters["ordinal"] = playoffs.ordinal
 
 logger = logging.getLogger(__name__)
 MAX_FORM_BYTES = 8192
@@ -179,6 +181,11 @@ def create_app() -> FastAPI:
             # The front page must never be down because game data could not be read.
             logger.exception("front page: could not load games")
             context = {"feature": None, "more": [], "next_game": None, "stars": [], "logos": {}}
+        try:
+            context["more_leagues"] = await run_in_threadpool(league_pages.front_cards, session)
+        except Exception:
+            logger.exception("front page: could not load the other leagues")
+            context["more_leagues"] = []
         response = templates.TemplateResponse(
             request, "home.html", {"app_name": settings.app_name, **context}
         )
@@ -265,6 +272,18 @@ def create_app() -> FastAPI:
         if request.url.query:
             target += f"?{request.url.query}"
         return RedirectResponse(target, status_code=308)
+
+    # Every other league the site shows gets the basic pages, built from its spec.
+    for spec in leagues.enabled(settings):
+        if spec.slug == pwhl.slug:
+            continue
+        app.include_router(league_pages.build_router(spec), prefix=spec.url())
+        app.add_api_route(
+            spec.url(),
+            lambda spec=spec: RedirectResponse(spec.url("games"), status_code=302),
+            methods=["GET"],
+            include_in_schema=False,
+        )
 
     for old in OLD_SECTIONS:
         app.add_api_route(f"/{old}", old_address, methods=["GET"], include_in_schema=False)
