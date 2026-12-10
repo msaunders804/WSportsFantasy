@@ -10,7 +10,7 @@
   <script src="/static/help.js?v={{ v }}" defer></script>
 {% endblock %}
 {% macro who(m) %}
-<a class="rec-holder" href="/games/{{ m.game_id }}">{% if m.player_id %}{{ face(m.player_id, m.holder, "sm") }}{% else %}{{ logo_code(m.team_code, logos, "sm", link=False) }}{% endif %}<span><strong>{{ m.holder }}</strong>{% if m.player_id %} <span class="rec-team">{{ m.team_code }}</span>{% endif %}<span class="rec-when">vs {{ m.opponent }}, {{ m.day_text }}</span></span></a>
+<a class="rec-holder" href="/pwhl/games/{{ m.game_id }}">{% if m.player_id %}{{ face(m.player_id, m.holder, "sm") }}{% else %}{{ logo_code(m.team_code, logos, "sm", link=False) }}{% endif %}<span><strong>{{ m.holder }}</strong>{% if m.player_id %} <span class="rec-team">{{ m.team_code }}</span>{% endif %}<span class="rec-when">vs {{ m.opponent }}, {{ m.day_text }}</span></span></a>
 {% endmacro %}
 {% block content %}
 <section class="game-hero">
@@ -33,7 +33,7 @@
       {% for e in recent %}
       <li>
         <p class="kicker celebrate">New record · {{ e.mark.day_text }}</p>
-        <p class="rec-news-text"><a href="/games/{{ e.mark.game_id }}">{{ sentence(e) }}</a></p>
+        <p class="rec-news-text"><a href="/pwhl/games/{{ e.mark.game_id }}">{{ sentence(e) }}</a></p>
       </li>
       {% endfor %}
     </ul>

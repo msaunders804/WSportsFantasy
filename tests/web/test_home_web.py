@@ -84,7 +84,7 @@ def test_visitors_still_see_the_signup_page(client):
 def test_the_front_page_is_a_hub_that_leads_to_games_stats_and_fantasy(client):
     resp = client.get("/")
     assert resp.status_code == 200
-    for href in ('href="/games"', 'href="/stats"', 'href="/fantasy"', 'href="/about"'):
+    for href in ('href="/pwhl/games"', 'href="/pwhl/stats"', 'href="/fantasy"', 'href="/about"'):
         assert href in resp.text
     assert 'name="email"' not in resp.text  # the sign-up form lives on /fantasy now
     assert "Megan" in resp.text

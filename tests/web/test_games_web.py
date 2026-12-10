@@ -56,11 +56,14 @@ def client():
 
 
 def test_games_index_is_public_and_lists_results_with_their_top_storyline(client):
-    page = client.get("/games")  # no login
+    page = client.get("/pwhl/games")  # no login
     assert page.status_code == 200
     assert "public, max-age=300" in page.headers["cache-control"]
-    assert '<a class="nav-link" href="/games">Games</a>' in page.text
-    assert 'href="/games/210"' in page.text and 'href="/games/227"' in page.text
+    assert (
+        '<a class="nav-link is-current" href="/pwhl/games" aria-current="page">Games</a>'
+        in page.text
+    )
+    assert 'href="/pwhl/games/210"' in page.text and 'href="/pwhl/games/227"' in page.text
     assert "Montréal won in a shootout after the teams finished overtime tied 1-1." in page.text
     assert "Final in a shootout" in page.text
     assert "not affiliated with the PWHL" in page.text
@@ -74,14 +77,14 @@ def test_games_index_lists_the_coming_week_in_eastern_time(client):
         game = s.scalar(select(Game).where(Game.id == 300))
         game.status = "scheduled"
         s.commit()
-    page = client.get("/games")
+    page = client.get("/pwhl/games")
     # Scheduled games in the past are not "coming up": the fixture season is over.
     assert "Coming up this week" not in page.text
-    assert client.get("/games/300").status_code == 404  # not final: no review yet
+    assert client.get("/pwhl/games/300").status_code == 404  # not final: no review yet
 
 
 def test_game_review_page_shows_every_section_for_a_game_with_play_by_play(client):
-    page = client.get("/games/210")
+    page = client.get("/pwhl/games/210")
     assert page.status_code == 200
     assert "public, max-age=300" in page.headers["cache-control"]
     body = page.text
@@ -103,7 +106,7 @@ def test_game_review_page_shows_every_section_for_a_game_with_play_by_play(clien
 
 
 def test_game_review_page_without_play_by_play_leaves_the_charts_out(client):
-    body = client.get("/games/227").text
+    body = client.get("/pwhl/games/227").text
     assert "Montréal beat Toronto 2-1 in a shootout" in body
     assert "Game flow" not in body and "Shot map" not in body
     assert "Shootout" in body and "Marie-Philip Poulin scored the deciding goal." in body
@@ -117,7 +120,7 @@ def test_a_game_whose_numbers_disagree_shows_the_score_and_hides_the_rest(client
         ).first()
         row.goals += 1  # the player lines now add up to more than the final score
         s.commit()
-    body = client.get("/games/210").text
+    body = client.get("/pwhl/games/210").text
     assert "Toronto beat Minnesota 2-1" in body
     assert "still double-checking" in body
     for heading in ("What stood out", "Scoring</h2>", "Skater standouts", "Box score"):
@@ -125,20 +128,20 @@ def test_a_game_whose_numbers_disagree_shows_the_score_and_hides_the_rest(client
 
 
 def test_unknown_game_bad_page_and_bad_id_are_not_found(client):
-    assert client.get("/games/999999").status_code == 404
-    assert client.get("/games?page=99").status_code == 404
-    assert client.get("/games?page=x").status_code == 404
-    assert client.get("/games/abc").status_code == 422
+    assert client.get("/pwhl/games/999999").status_code == 404
+    assert client.get("/pwhl/games?page=99").status_code == 404
+    assert client.get("/pwhl/games?page=x").status_code == 404
+    assert client.get("/pwhl/games/abc").status_code == 422
 
 
 def test_stats_page_words_past_and_current_seasons_differently(client):
-    page = client.get("/stats")
+    page = client.get("/pwhl/stats")
     assert "would have scored in fantasy in the 2025-26 Regular Season" in page.text
     assert "Final totals. Last game: April 25, 2026." in page.text
     with get_engine().begin() as conn:
         conn.execute(text("UPDATE season SET is_current = true WHERE id = 8"))
     season_stats.clear_cache()
-    page = client.get("/stats")
+    page = client.get("/pwhl/stats")
     assert "is scoring in fantasy this season so far" in page.text
     assert "Updated through the games of April 25, 2026." in page.text
     assert "last season" not in page.text
@@ -152,7 +155,7 @@ def test_takes_are_shown_only_for_games_that_have_them():
 
 
 def test_game_page_has_player_photos_with_a_text_fallback_and_no_takes_block(client):
-    body = client.get("/games/210").text
+    body = client.get("/pwhl/games/210").text
     assert "assets.leaguestat.com/pwhl/240x240/" in body  # photos, from the one marks partial
     assert 'class="face-initials"' in body  # initials show if a photo is missing
     assert "What we learned" not in body  # no hand-written take for this game
@@ -160,6 +163,6 @@ def test_game_page_has_player_photos_with_a_text_fallback_and_no_takes_block(cli
 
 def test_front_page_shows_the_latest_review_with_a_photo_and_links_to_it(client):
     body = client.get("/").text
-    assert "Last time out" in body and 'href="/games/' in body
+    assert "Last time out" in body and 'href="/pwhl/games/' in body
     assert "assets.leaguestat.com/pwhl/" in body  # team marks or a player photo
     assert "Where to next?" in body

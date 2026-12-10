@@ -6,7 +6,7 @@
    link=False: the mark then carries data-team and a small script in base.html sends a click on
    it to the team page, because a link cannot sit inside another link. #}
 {% macro _mark(code, src, size, link) -%}
-{% if link %}<a class="mark mark-{{ size }}" href="/teams/{{ code | lower }}" aria-label="{{ code }} team page">{% else %}<span class="mark mark-{{ size }}" data-team="/teams/{{ code | lower }}">{% endif %}{% if src %}<img src="{{ src }}" alt="" loading="lazy" onerror="this.remove()">{% endif %}<span class="mark-code" aria-hidden="true">{{ code }}</span>{% if link %}</a>{% else %}</span>{% endif %}
+{% if link %}<a class="mark mark-{{ size }}" href="/pwhl/teams/{{ code | lower }}" aria-label="{{ code }} team page">{% else %}<span class="mark mark-{{ size }}" data-team="/pwhl/teams/{{ code | lower }}">{% endif %}{% if src %}<img src="{{ src }}" alt="" loading="lazy" onerror="this.remove()">{% endif %}<span class="mark-code" aria-hidden="true">{{ code }}</span>{% if link %}</a>{% else %}</span>{% endif %}
 {%- endmacro %}
 {% macro logo(team, logos, size="md", link=True) -%}
 {{ _mark(team.code, logos.get(team.id), size, link) }}

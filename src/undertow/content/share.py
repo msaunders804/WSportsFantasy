@@ -65,11 +65,11 @@ def night_post(day: date, games: list[GameReview], base: str) -> Post:
         parts.append(f"{_score(r)}{story}")
     if len(games) == 1:
         opener = f"PWHL final, {_day(day)}:"
-        link = f"{base}/games/{games[0].game_id}"
+        link = f"{base}/pwhl/games/{games[0].game_id}"
         closer = f"The full game in review: {link}"
     else:
         opener = f"PWHL scores, {_day(day)}:"
-        link = f"{base}/games"
+        link = f"{base}/pwhl/games"
         closer = f"Every game in review: {link}"
     caption = "\n\n".join([opener, *parts, closer, TAGS])
     return Post(
@@ -124,7 +124,7 @@ def race_post(race: read.RaceView, base: str) -> Post:
             lines.append(f"Biggest drop: {down.city}, down {-down.change_pts} to {down.pct}%.")
         if lines:
             parts.append("\n".join(lines))
-    link = f"{base}/playoff-race"
+    link = f"{base}/pwhl/playoff-race"
     parts.append(f"Every team's chance, and how we work it out: {link}")
     parts.append(TAGS)
     return Post(
@@ -162,11 +162,11 @@ def record_groups(book: records.RecordBook, now: datetime) -> list[list[records.
 
 def record_post(group: list[records.RecordEvent], base: str) -> Post:
     lead, rest = group[0], group[1:]
-    link = f"{base}/games/{lead.mark.game_id}"
+    link = f"{base}/pwhl/games/{lead.mark.game_id}"
     parts = ["New PWHL record.", records.sentence(lead)]
     if rest:
         parts.append("Also that night:\n" + "\n".join(f"• {also_line(e)}" for e in rest))
-    parts.append(f"The game in review: {link}\nThe record book: {base}/records")
+    parts.append(f"The game in review: {link}\nThe record book: {base}/pwhl/records")
     parts.append(TAGS)
     return Post(
         kind="record",

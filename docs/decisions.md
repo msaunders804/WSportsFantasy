@@ -573,3 +573,13 @@ Undertow is to cover more leagues than the PWHL (next: LOVB volleyball, Unrivale
 
 The check that the plan required before any LOVB code (docs/feed_lovb.md). The data is well structured, but LOVB's terms forbid automated collection and use of their marks without written permission. So: no LOVB results reader is built. Open to Megan: ask LOVB for permission; show the schedule from LOVB's own calendar feed; enter results by hand.
 
+## 2026-12-10: League registry, league addresses and worker job groups
+
+- **Registry** (`undertow/leagues/`). One `LeagueSpec` per league: slug, name, sport, timezone, hashtags, the header sections it has, and a function that registers its worker jobs. `LEAGUES` lists what the site shows; a name the code does not know is ignored, so a typo cannot take the site down.
+- **Addresses.** The PWHL's pages are at `/pwhl/games`, `/pwhl/teams`, `/pwhl/stats`, `/pwhl/records`, `/pwhl/predictions`, `/pwhl/playoff-race`. Every old address (`/games/371`, `/teams/tor`, with any query) answers with a permanent redirect (308), because they are in Facebook captions, emails and bookmarks. `/share/...` pictures, accounts, fantasy and email-linked pages did not move.
+- **Captions** now carry the `/pwhl/...` form. `social_post` keys for the PWHL are unchanged, so nothing is posted twice.
+- **Header.** Its section links come from the league's spec. A row of leagues above it appears only when the site shows more than one. Pages that belong to no league (home, accounts, fantasy) show the first league's sections.
+- **Template names.** The header's values are `site_league`, `site_leagues`, `site_section`: a context processor's values replace a page's own, and fantasy pages already have a `league`.
+- **Worker job groups.** `core` is the site-wide and fantasy jobs; each league is a group of its own (`leagues/pwhl.py` holds the hockey jobs, ids and schedules unchanged). `WORKER_LEAGUES` picks the groups a worker runs; empty means all. Each group has its own Postgres advisory lock and a worker takes all of its groups' locks or none, so a group cannot run twice however services are divided. `core` keeps the original lock number, so an old and a new worker cannot both run during a deploy.
+- **Left for later:** the hockey modules stay where they are (`content/`, `predict/`, `ingest/`), reached through the PWHL spec. Moving them into a hockey package would touch most tests for no gain today.
+

@@ -19,14 +19,14 @@
       <h1>The numbers and the stories behind every game.</h1>
       <p class="lede">What happened last night, who stood out, and who is likely to win next. Whether this is your first season or your third, you belong here.</p>
       <p class="front-cta">
-        <a class="btn" href="/games">See the latest games</a>
-        {% if predictions_enabled %}<a class="btn ghost" href="/predictions">Who wins next?</a>{% endif %}
+        <a class="btn" href="/pwhl/games">See the latest games</a>
+        {% if predictions_enabled %}<a class="btn ghost" href="/pwhl/predictions">Who wins next?</a>{% endif %}
       </p>
     </div>
 
     {% if next_game %}
     {% set g = next_game %}
-    <a class="next-up" href="{% if predictions_enabled %}/predictions{% else %}/games#coming-up{% endif %}" aria-label="Next game: {{ g.away.short }} at {{ g.home.short }}, {{ next_day }} at {{ g.time }}">
+    <a class="next-up" href="{% if predictions_enabled %}/pwhl/predictions{% else %}/pwhl/games#coming-up{% endif %}" aria-label="Next game: {{ g.away.short }} at {{ g.home.short }}, {{ next_day }} at {{ g.time }}">
       <span class="feature-label">{% if g.live %}<span class="tag live">Under way</span>{% elif next_is_today %}<span class="tag tonight">Today</span>{% else %}Next up{% endif %} {{ next_day }} · {{ g.time }}</span>
       <span class="next-teams">
         <span class="next-team">{{ logo(g.away, logos, "xl", link=False) }}<strong>{{ g.away.short }}</strong>{% if chance is not none %}<span class="next-pct">{{ 100 - chance }}%</span>{% endif %}</span>
@@ -48,7 +48,7 @@
   <div class="wrap front">
     <h2 class="squiggle">Last time out</h2>
     {% set f = feature %}
-    <a class="feature front-feature" href="/games/{{ f.game_id }}" aria-label="{{ f.headline }}. Open the Game in Review.">
+    <a class="feature front-feature" href="/pwhl/games/{{ f.game_id }}" aria-label="{{ f.headline }}. Open the Game in Review.">
       <span class="feature-label">Game in Review · {{ f.day }}</span>
       <span class="feature-score">
         <span class="fs-side{% if f.winner.id == f.away.id %} won{% endif %}">{{ logo(f.away, logos, "lg", link=False) }}<span class="fs-name">{{ f.away.short }}</span><span class="fs-goals">{{ f.away_goals }}</span></span>
@@ -73,7 +73,7 @@
     {% if more %}
     <div class="cards front-more">
       {% for r in more %}
-      <a class="game-card" href="/games/{{ r.game_id }}" aria-label="{{ r.headline }}. Open the Game in Review.">
+      <a class="game-card" href="/pwhl/games/{{ r.game_id }}" aria-label="{{ r.headline }}. Open the Game in Review.">
         <span class="gc-score">
           <span class="gc-row{% if r.winner.id == r.away.id %} won{% endif %}">{{ logo(r.away, logos, "sm", link=False) }}<span class="gc-team">{{ r.away.short }}</span><span class="gc-goals">{{ r.away_goals }}</span></span>
           <span class="gc-row{% if r.winner.id == r.home.id %} won{% endif %}">{{ logo(r.home, logos, "sm", link=False) }}<span class="gc-team">{{ r.home.short }}</span><span class="gc-goals">{{ r.home_goals }}</span></span>
@@ -86,7 +86,7 @@
       {% endfor %}
     </div>
     {% endif %}
-    <p class="front-all"><a href="/games">All games and results ›</a></p>
+    <p class="front-all"><a href="/pwhl/games">All games and results ›</a></p>
   </div>
 </section>
 {% endif %}
@@ -95,34 +95,34 @@
   <div class="wrap front">
     <h2 class="squiggle">Where to next?</h2>
     <div class="paths">
-      <a class="path" href="/games">
+      <a class="path" href="/pwhl/games">
         <span class="path-q">What happened?</span>
         <strong>Games</strong>
         <span class="path-d">Every final, with what went right for each team and the moments that decided it.</span>
       </a>
       {% if predictions_enabled %}
-      <a class="path" href="/predictions">
+      <a class="path" href="/pwhl/predictions">
         <span class="path-q">Who's likely to win?</span>
         <strong>Predictions</strong>
         <span class="path-d">Each team's chance for every game this week, saved before the puck drops.</span>
       </a>
-      <a class="path" href="/playoff-race">
+      <a class="path" href="/pwhl/playoff-race">
         <span class="path-q">Who's making the playoffs?</span>
         <strong>Playoff race</strong>
         <span class="path-d">Every team's chance of getting in, updated each Monday, next to today's standings.</span>
       </a>
       {% endif %}
-      <a class="path" href="/teams">
+      <a class="path" href="/pwhl/teams">
         <span class="path-q">How's my team doing?</span>
         <strong>Teams</strong>
         <span class="path-d">Each team's season in plain words: who is scoring and what they need to work on.</span>
       </a>
-      <a class="path" href="/stats">
+      <a class="path" href="/pwhl/stats">
         <span class="path-q">Who's playing well?</span>
         <strong>Stats</strong>
         <span class="path-d">Every player's season so far, searchable, with fantasy points alongside.</span>
       </a>
-      <a class="path" href="/records">
+      <a class="path" href="/pwhl/records">
         <span class="path-q">Has that ever happened before?</span>
         <strong>Record book</strong>
         <span class="path-d">The PWHL's single-game records, and the nights they were broken.</span>

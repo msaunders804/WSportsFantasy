@@ -37,6 +37,13 @@ class Settings(BaseSettings):
     # Must be on a domain verified with the email provider (Resend).
     email_from: str = "Undertow Fantasy <notifications@undertowsports.com>"
 
+    # The leagues the site shows, in header order (see undertow.leagues.registry).
+    leagues: str = "pwhl"
+    # The job groups this worker runs: "core" (site-wide and fantasy jobs) and league names.
+    # Empty means core plus every league in LEAGUES. Set it only to split a league's jobs into
+    # a worker service of its own.
+    worker_leagues: str = ""
+
     hockeytech_key: str = ""
     hockeytech_client_code: str = "pwhl"
     hockeytech_user_agent: str = "UndertowSports/0.1 (contact: set HOCKEYTECH_USER_AGENT)"

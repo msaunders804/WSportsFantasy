@@ -122,12 +122,12 @@ def test_the_race_view_joins_the_snapshot_to_todays_standings(league):
 
 def test_the_page_shows_the_charts_and_the_change_since_last_week(league):
     client = TestClient(web_app.create_app(), follow_redirects=False)
-    empty = client.get("/playoff-race")
+    empty = client.get("/pwhl/playoff-race")
     assert empty.status_code == 200 and "haven't saved" in empty.text
 
     store(league)
     store(league, now=datetime.now(UTC) + timedelta(days=8))
-    page = client.get("/playoff-race")  # no login
+    page = client.get("/pwhl/playoff-race")  # no login
     assert page.status_code == 200
     assert "public, max-age=300" in page.headers["cache-control"]
     body = page.text[page.text.index("<main") : page.text.index("</main>")]
@@ -136,22 +136,22 @@ def test_the_page_shows_the_charts_and_the_change_since_last_week(league):
     assert "Eastern Conference" in text_ and "Western Conference" in text_
     assert body.count("last-in") == 2 and "the top 4 in each conference make it" in text_
     assert body.count('class="race-row') == 24  # twelve overall, six in each conference
-    assert "1st East" in text_ and 'href="/teams/tor"' in body
+    assert "1st East" in text_ and 'href="/pwhl/teams/tor"' in body
     assert "It's early" in text_ and "near 67%" in text_
     assert "since last week" in text_  # two snapshots with few runs always differ somewhere
     assert not BETTING_WORDS.search(text_), BETTING_WORDS.search(text_)
-    assert 'href="/playoff-race"' in client.get("/").text
+    assert 'href="/pwhl/playoff-race"' in client.get("/").text
 
 
 def test_team_pages_show_the_season_and_every_logo_leads_to_one(league):
     store(league)
     client = TestClient(web_app.create_app(), follow_redirects=False)
-    index = client.get("/teams")  # no login
+    index = client.get("/pwhl/teams")  # no login
     assert index.status_code == 200
     assert index.text.count('class="team-tile"') == 12
-    assert "Eastern Conference" in index.text and 'href="/teams/tor"' in index.text
+    assert "Eastern Conference" in index.text and 'href="/pwhl/teams/tor"' in index.text
 
-    page = client.get("/teams/tor")
+    page = client.get("/pwhl/teams/tor")
     assert page.status_code == 200
     body = page.text[page.text.index("<main") : page.text.index("</main>")]
     text_ = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", body))
@@ -160,12 +160,12 @@ def test_team_pages_show_the_season_and_every_logo_leads_to_one(league):
         "Winning" in text_ and "1 win and 0 losses (3 points from 1 game), 1st in the East" in text_
     )
     assert "It's only 1 game" in text_
-    assert "chance to make the playoffs" in text_ and 'href="/playoff-race"' in body
+    assert "chance to make the playoffs" in text_ and 'href="/pwhl/playoff-race"' in body
     assert "Won 3-1" in text_ and "Game in Review" in text_ and "Coming up" in text_
     assert not BETTING_WORDS.search(text_), BETTING_WORDS.search(text_)
 
-    assert client.get("/teams/TOR").headers["location"] == "/teams/tor"
-    assert client.get("/teams/nope").status_code == 404
+    assert client.get("/pwhl/teams/TOR").headers["location"] == "/pwhl/teams/tor"
+    assert client.get("/pwhl/teams/nope").status_code == 404
     # A logo on another page is a link to its team; inside a card it carries the address.
-    assert 'href="/teams/tor"' in client.get("/playoff-race").text
-    assert 'href="/teams"' in client.get("/").text
+    assert 'href="/pwhl/teams/tor"' in client.get("/pwhl/playoff-race").text
+    assert 'href="/pwhl/teams"' in client.get("/").text

@@ -174,7 +174,7 @@ def test_a_member_sees_their_lineup_with_the_week_and_move_buttons(world):
     assert page.status_code == 200 and page.headers["cache-control"] == "no-store"
     assert "Team 0" in page.text and "Week 2" in page.text and "points this week" in page.text
     assert page.text.count("js-move") >= 3 and "Managed by User0" in page.text
-    assert 'aria-current="page"' in page.text and "/stats/player/" in page.text
+    assert 'aria-current="page"' in page.text and "/pwhl/stats/player/" in page.text
     assert "Sample data for design preview" not in page.text  # real page, not the mock
 
 

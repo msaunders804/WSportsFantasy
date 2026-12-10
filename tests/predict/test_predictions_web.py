@@ -29,7 +29,7 @@ def main_text(page) -> str:
 
 
 def test_with_nothing_stored_the_page_says_so_plainly(client):
-    page = client.get("/predictions")  # no login
+    page = client.get("/pwhl/predictions")  # no login
     assert page.status_code == 200
     text_ = main_text(page)
     assert "don't have any predictions saved" in text_
@@ -41,7 +41,7 @@ def test_with_nothing_stored_the_page_says_so_plainly(client):
 
 def test_stored_predictions_are_shown_as_percentages_that_add_to_100(client, db):
     job.store_pregame_predictions(db, [SEASON])
-    text_ = main_text(client.get("/predictions"))
+    text_ = main_text(client.get("/pwhl/predictions"))
     upcoming = text_.split("How to read this")[0]
     pcts = [int(p) for p in re.findall(r"(\d+)%", upcoming)]
     assert len(pcts) == 3  # away, home, overtime
@@ -54,7 +54,7 @@ def test_stored_predictions_are_shown_as_percentages_that_add_to_100(client, db)
 
 def test_the_page_uses_no_betting_language(client, db):
     job.store_pregame_predictions(db, [SEASON])
-    text_ = main_text(client.get("/predictions")).replace("not betting advice", "")
+    text_ = main_text(client.get("/pwhl/predictions")).replace("not betting advice", "")
     assert BETTING_WORDS.search(text_) is None
 
 
@@ -69,7 +69,7 @@ def test_a_finished_game_shows_what_was_said_before_it(client, db):
             ),
             {"g": FUTURE},
         )
-    recent = main_text(client.get("/predictions")).split("How recent games went")[1]
+    recent = main_text(client.get("/pwhl/predictions")).split("How recent games went")[1]
     assert "Final: HAM 2, TOR 3 (overtime)" in recent
     # Still a pregame prediction (stored days before the scheduled start), so it is shown.
     assert re.search(r"\d+%", recent)
@@ -83,7 +83,7 @@ def test_a_prediction_stored_after_the_start_is_never_shown(client, db):
             text("UPDATE game SET start_utc = :t WHERE id = :g"),
             {"t": datetime.now(UTC) - timedelta(hours=2), "g": FUTURE},
         )
-    text_ = main_text(client.get("/predictions"))
+    text_ = main_text(client.get("/pwhl/predictions"))
     assert not re.search(r"\d+%", text_.split("How recent games went")[1])
 
 
@@ -91,7 +91,7 @@ def test_no_games_in_the_next_week(client, db):
     with get_engine().begin() as conn:
         conn.execute(text("TRUNCATE game CASCADE"))
         add_game(conn, FUTURE, datetime.now(UTC) + timedelta(days=30))
-    assert "no games on the schedule in the next week" in main_text(client.get("/predictions"))
+    assert "no games on the schedule in the next week" in main_text(client.get("/pwhl/predictions"))
 
 
 def test_the_page_is_off_in_production_until_enabled(monkeypatch, db):
@@ -100,13 +100,13 @@ def test_the_page_is_off_in_production_until_enabled(monkeypatch, db):
     get_settings.cache_clear()
     try:
         off = TestClient(web_app.create_app())
-        assert off.get("/predictions").status_code == 404
-        assert "/predictions" not in off.get("/").text
+        assert off.get("/pwhl/predictions").status_code == 404
+        assert "/pwhl/predictions" not in off.get("/").text
         monkeypatch.setenv("PREDICTIONS_ENABLED", "true")
         get_settings.cache_clear()
         on = TestClient(web_app.create_app())
-        assert on.get("/predictions").status_code == 200
-        assert 'href="/predictions"' in on.get("/").text
+        assert on.get("/pwhl/predictions").status_code == 200
+        assert 'href="/pwhl/predictions"' in on.get("/").text
     finally:
         monkeypatch.undo()
         get_settings.cache_clear()
@@ -115,7 +115,7 @@ def test_the_page_is_off_in_production_until_enabled(monkeypatch, db):
 
 def test_no_game_changers_are_shown_for_teams_that_have_not_played(client, db):
     job.store_pregame_predictions(db, [SEASON])
-    page = client.get("/predictions")
+    page = client.get("/pwhl/predictions")
     assert page.status_code == 200 and "%" in main_text(page)
     assert 'class="changers"' not in page.text  # no box scores yet, so nothing to build them from
     assert not BETTING_WORDS.search(main_text(page))
@@ -129,12 +129,12 @@ def test_a_database_error_in_the_game_changers_does_not_take_the_page_down(clien
 
     monkeypatch.setattr(page_module, "changers_for", broken)
     job.store_pregame_predictions(db, [SEASON])
-    page = client.get("/predictions")
+    page = client.get("/pwhl/predictions")
     assert page.status_code == 200 and "%" in main_text(page)
     assert 'class="changers"' not in page.text
     # The session is usable again afterwards: a second query in the same request would work.
     monkeypatch.undo()
-    assert client.get("/predictions").status_code == 200
+    assert client.get("/pwhl/predictions").status_code == 200
 
 
 def test_cards_carry_their_own_season_and_team_ids(db):

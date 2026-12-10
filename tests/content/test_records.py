@@ -147,7 +147,7 @@ def test_the_page_and_the_banner(loaded):
     from undertow.web import app as web_app
 
     client = TestClient(web_app.create_app())
-    page = client.get("/records")
+    page = client.get("/pwhl/records")
     assert page.status_code == 200 and "isn't ready yet" in page.text
     assert 'id="record-strip"' not in page.text
 
@@ -157,12 +157,12 @@ def test_the_page_and_the_banner(loaded):
     )
     new = Mark("team_goals", 10, 227, start, "Toronto", 6, "TOR", "Hamilton", "HAM")
     records._cached = (time.monotonic() + 60, build([old, new], [210, 227]))
-    page = client.get("/records")
+    page = client.get("/pwhl/records")
     assert "Just broken" in page.text and "Before that: 8" in page.text
     assert "Toronto scored 10 goals against Hamilton, the most by one team" in page.text
-    for path in ("/records", "/about", "/games"):
+    for path in ("/pwhl/records", "/about", "/pwhl/games"):
         text_ = client.get(path).text
-        assert 'id="record-strip"' in text_ and 'href="/games/227"' in text_
+        assert 'id="record-strip"' in text_ and 'href="/pwhl/games/227"' in text_
 
 
 def test_a_tie_counts_every_earlier_time_even_by_the_same_team():
@@ -195,7 +195,7 @@ def test_a_stale_book_still_feeds_the_banner_and_load_reads_once(monkeypatch):
     book = build([old, new], [1, 2])
     records._cached = (time.monotonic() - 1, book)  # just gone stale
     assert records.peek() == (book, False) and records.cached() is None
-    assert web_records.banner()["href"] == "/games/2"  # no database, no wait
+    assert web_records.banner()["href"] == "/pwhl/games/2"  # no database, no wait
 
     reads = []
     monkeypatch.setattr(records, "read", lambda session: reads.append(1) or book)

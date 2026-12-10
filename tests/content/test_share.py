@@ -74,7 +74,7 @@ def test_a_record_post_leads_with_the_team_record_and_lists_the_rest(monkeypatch
     assert post.caption.startswith("New PWHL record.\n\nToronto scored 10 goals against Hamilton")
     assert "• The biggest win (8 goals)" in post.caption
     assert "• Kirsten Simms: 5 points, the most by one player in a PWHL game" in post.caption
-    assert f"{BASE}/games/2" in post.caption and f"{BASE}/records" in post.caption
+    assert f"{BASE}/pwhl/games/2" in post.caption and f"{BASE}/pwhl/records" in post.caption
 
 
 @pytest.mark.db
@@ -109,7 +109,7 @@ def test_the_queue_page_and_the_pictures(loaded):
     assert client.get("/share/og/game/999999.png").status_code == 404
     assert client.get("/share/night/not-a-day.png").status_code == 404
     assert client.get("/share/record/210.png").status_code == 404  # no record fell that night
-    game = client.get("/games/210").text
+    game = client.get("/pwhl/games/210").text
     assert 'property="og:image" content="http://localhost:8000/share/og/game/210.png"' in game
     assert (
         'property="og:title" content="' in game

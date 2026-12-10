@@ -1,0 +1,33 @@
+"""What the site and the worker need to know about one league."""
+
+from collections.abc import Callable
+from dataclasses import dataclass, field
+
+
+@dataclass(frozen=True)
+class Section:
+    """One page of a league, as the header lists it: `/pwhl/games` is slug `games`."""
+
+    slug: str
+    label: str
+    needs_predictions: bool = False  # shown only where the predictions pages are switched on
+
+
+@dataclass(frozen=True)
+class LeagueSpec:
+    slug: str  # in addresses and settings: pwhl, lovb
+    name: str  # as written: PWHL
+    sport: str  # hockey, volleyball, basketball
+    sport_label: str  # for sentences: "women's hockey"
+    timezone: str = "America/New_York"
+    hashtags: str = ""
+    segment_label: str = "Period"  # Set, Quarter
+    sections: tuple[Section, ...] = ()
+    # Registers this league's scheduled jobs. Called by the worker with its scheduler and the
+    # settings; a league with no jobs yet leaves it as None.
+    jobs: Callable[..., None] | None = field(default=None, compare=False)
+
+    def url(self, path: str = "") -> str:
+        """The address of one of this league's pages: `url("games/12")` → `/pwhl/games/12`."""
+        path = path.strip("/")
+        return f"/{self.slug}/{path}" if path else f"/{self.slug}"
