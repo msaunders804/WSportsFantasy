@@ -611,6 +611,13 @@ Undertow says it is for newcomers and had nothing that explained the sport. `/pw
 - **Where it shows:** second in the PWHL's header, a card on the home page, and "New to hockey?" in the footer.
 - **Prose lives in the template** (`basics_pwhl.html`) so Megan can edit it directly. Each league gets its own page; the team quiz and "who should I cheer for" write-ups are Megan's to write and are not built.
 
+## 2026-12-10: CI and a post-deploy check
+
+- **CI is on and required.** `.github/workflows/ci.yml` runs lint, the format check, migrations on an empty database and the tests on every pull request. `main` accepts changes only through a pull request whose `test` check passed; this applies to admins too. Merged branches delete themselves.
+- **A check after each deploy.** `.github/workflows/post-deploy.yml` runs `scripts/check_site.py` after every merge to `main`, every six hours, and by hand. The script is standard library only. It fetches each public section, two old addresses that must redirect, the first game, team and share picture the list pages link to, and fails with one line per problem. A failure is reported by GitHub's own email to whoever merged.
+- **Testing the right release.** `/healthz` now reports the first 12 characters of the deployed commit (the repository is public, so this tells nobody anything new). After a merge the check waits up to 20 minutes for the site to report that commit before fetching pages, so it never passes on the release being replaced. If the wait runs out, that is itself the failure: the deploy did not finish.
+- **What this does not do:** it does not stop a bad release, it reports one. Holding a release back needs a staging environment, which is the next step.
+
 ## 2026-12-10: One header menu per league
 
 - **Why:** the header listed every PWHL page (seven links) and was about to gain a second league's. It wrapped on phones and left no room to grow.

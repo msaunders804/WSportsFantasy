@@ -11,6 +11,8 @@ Source of truth for scope and rules is [Plan.MD](Plan.MD); design decisions and 
 - Test: `DATABASE_URL=postgresql+psycopg://undertow:undertow@localhost:5433/undertow uv run pytest` (tests marked `db` skip without `DATABASE_URL`). **DB tests TRUNCATE the hockey tables in that database**, so never point them at anything but the throwaway dev DB.
 - Season replay: `uv run python -m undertow.ingest.replay --season 8 [--offline]` (caches responses in `data/replay_cache/`, gitignored; first run fetches about 130 responses live and needs `HOCKEYTECH_KEY`)
 - Lint: `uv run ruff check . && uv run ruff format .`
+- Site check: `python scripts/check_site.py https://undertowsports.com` (the pages that matter; runs by itself after each merge to `main`)
+- CI: every pull request must pass the `test` check (lint, format, migrations, tests) before it can merge into `main`. Nothing is pushed to `main` directly.
 
 ## Layout
 One repo for everything Undertow: the fantasy game, the data feed, and content work for social media.

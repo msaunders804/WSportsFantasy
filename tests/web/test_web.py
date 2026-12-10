@@ -48,7 +48,7 @@ def test_static_assets_served():
 def test_healthz_ok():
     resp = TestClient(app).get("/healthz")
     assert resp.status_code == 200
-    assert resp.json() == {"status": "ok", "db": True}
+    assert resp.json() == {"status": "ok", "db": True, "commit": ""}
 
 
 @pytest.mark.parametrize("tab", ["matchup", "team", "players", "league"])
