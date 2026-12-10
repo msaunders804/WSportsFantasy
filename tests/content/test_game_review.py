@@ -619,3 +619,23 @@ def test_the_note_names_each_kind_of_stretch_in_plain_words():
         "end of the ice, so we turned those 45 shot attempts, and the faceoffs and hits with "
         "them, around. Everything else is as recorded."
     )
+
+
+def test_the_note_covers_a_goal_at_the_wrong_net_alone_and_with_a_stretch():
+    facts = game()
+    one = (location_repair.Fix(2, 755, 755, 1, 0, "goal"),)
+    assert gr.location_note(replace(facts, location_fixes=one)) == (
+        "Corrected: at the arena, the goal at 12:35 of the 2nd period was entered at the wrong "
+        "net, so we turned it around. Everything else is as recorded."
+    )
+    both = (
+        location_repair.Fix(1, 0, None, 20, 0),
+        *one,
+        location_repair.Fix(4, 60, 60, 1, 0, "goal"),
+    )
+    assert gr.location_note(replace(facts, location_fixes=both)) == (
+        "Corrected: at the arena, all of the 1st period was entered at the wrong end of the "
+        "ice, so we turned those 20 shot attempts around. Also, the goals at 12:35 of the 2nd "
+        "period and 1:00 of overtime were entered at the wrong net, so we turned them around. "
+        "Everything else is as recorded."
+    )

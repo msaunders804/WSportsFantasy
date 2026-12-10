@@ -259,9 +259,12 @@ def location_note(facts: GameFacts) -> str:
     if not facts.location_fixes:
         return ""
 
+    def period_name(period: int) -> str:
+        label = period_label(period)
+        return "overtime" if "OT" in label else f"the {label} period"
+
     def stretch(fix) -> str:
-        label = period_label(fix.period)
-        name = "overtime" if "OT" in label else f"the {label} period"
+        name = period_name(fix.period)
         if fix.whole_period:
             return f"all of {name}"
         if fix.start == 0:
@@ -270,16 +273,35 @@ def location_note(facts: GameFacts) -> str:
             return f"{name} from {clock(fix.start)} on"
         return f"{name} from {clock(fix.start)} to {clock(fix.end)}"
 
-    parts = [stretch(f) for f in facts.location_fixes]
-    where = parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " and " + parts[-1]
-    verb = "was" if len(parts) == 1 else "were"
-    shots = sum(f.shots for f in facts.location_fixes)
-    what = "that 1 shot attempt" if shots == 1 else f"those {shots} shot attempts"
-    if any(f.others for f in facts.location_fixes):
-        what += ", and the faceoffs and hits with them,"
-    return (
-        f"Corrected: at the arena, {where} {verb} entered at the wrong end of the ice, so we "
-        f"turned {what} around. Everything else is as recorded."
+    def listed(parts: list[str]) -> str:
+        return parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " and " + parts[-1]
+
+    sentences = []
+    stretches = [f for f in facts.location_fixes if f.kind == "stretch"]
+    if stretches:
+        shots = sum(f.shots for f in stretches)
+        what = "that 1 shot attempt" if shots == 1 else f"those {shots} shot attempts"
+        if any(f.others for f in stretches):
+            what += ", and the faceoffs and hits with them,"
+        sentences.append(
+            f"{listed([stretch(f) for f in stretches])} "
+            f"{'was' if len(stretches) == 1 else 'were'} entered at the wrong end of the ice, "
+            f"so we turned {what} around."
+        )
+    goals = [f for f in facts.location_fixes if f.kind == "goal"]
+    if goals:
+        when = listed([f"{clock(f.start)} of {period_name(f.period)}" for f in goals])
+        if len(goals) == 1:
+            text = f"the goal at {when} was entered at the wrong net, so we turned it around."
+        else:
+            text = f"the goals at {when} were entered at the wrong net, so we turned them around."
+        sentences.append(text)
+    first, *rest = sentences
+    also = f"Also, {rest[0]}" if rest else ""
+    return " ".join(
+        part
+        for part in (f"Corrected: at the arena, {first}", also, "Everything else is as recorded.")
+        if part
     )
 
 
