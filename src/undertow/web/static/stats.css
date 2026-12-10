@@ -67,3 +67,8 @@ table.data .mark-sm { width: 20px; height: 20px; }
   .leaders { grid-template-columns: repeat(4, 1fr); }
   .face-xl { width: 148px; height: 148px; }
 }
+
+/* A table wider than the screen fades at its right edge until you reach the end. */
+.table-scroll.has-more { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); }
+.scroll-hint { display: none; margin: var(--space-2) 0 0; font-size: 0.82rem; color: var(--text-muted); }
+@media (max-width: 640px) { .scroll-hint { display: block; } }

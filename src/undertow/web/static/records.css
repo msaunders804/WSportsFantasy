@@ -28,3 +28,14 @@
   .rec-table { font-size: 0.88rem; }
   .rec-when { font-size: 0.74rem; }
 }
+
+/* Phones: each record is a card (what, the mark, who holds it), not three squeezed columns. */
+@media (max-width: 640px) {
+  .rec-table, .rec-table tbody { display: block; }
+  .rec-table thead { position: absolute; left: -9999px; }
+  .rec-table tbody tr { display: grid; grid-template-columns: 1fr auto; gap: 4px var(--space-3); align-items: start; padding: var(--space-3) var(--space-4); margin-bottom: var(--space-3); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+  .rec-table tbody th, .rec-table tbody td { display: block; padding: 0; border: 0; }
+  .rec-table tbody th { font-size: 1rem; }
+  .rec-table tbody td:last-child { grid-column: 1 / -1; margin-top: var(--space-2); padding-top: var(--space-2); border-top: 1px solid var(--border); }
+  .rec-table tbody tr:last-child > td:last-child { border-top: 1px solid var(--border); }
+}

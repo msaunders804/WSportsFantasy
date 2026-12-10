@@ -310,3 +310,10 @@ table.data .mark-sm:not(:has(img)) { width: auto; height: auto; margin-right: 8p
 .glossary dt { font-weight: 700; }
 .glossary dd { margin: 2px 0 0; color: var(--text-muted); }
 .basics h3 { margin-top: var(--space-5); }
+
+/* Phones: less empty room between a page's opening and its first content. */
+@media (max-width: 640px) {
+  .game-hero { padding-bottom: var(--space-5); }
+  section.block.after-hero { padding-top: 0; }
+  section.block.after-hero .wrap > h2:first-child { margin-top: var(--space-3); }
+}
