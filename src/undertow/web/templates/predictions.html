@@ -84,7 +84,7 @@
         <li><strong>What it can't see:</strong> injuries, lineup changes, travel, or how a team is feeling. The starting goalie is not yet part of the maths either.</li>
         <li><strong>We don't edit history.</strong> Every prediction is saved before its game starts and can't be changed afterwards. If none was saved in time, we show none.</li>
       </ul>
-      <p><a href="/how-predictions-work">How our predictions work, and how well they have done</a> · <a href="/playoff-race">Each team's chance of making the playoffs</a></p>
+      <p><a href="/how-predictions-work">How our predictions work, and how well they have done</a> · <a href="/pwhl/playoff-race">Each team's chance of making the playoffs</a></p>
       <p class="fine">This is analysis for fans, not betting advice.</p>
     </div>
 
@@ -96,7 +96,7 @@
       <article class="card pred-card">
         <p class="pred-when">{{ day_of(card.start_utc) }} · {{ card.away_name }} at {{ card.home_name }}</p>
         {% if card.status == "final" %}
-        <p class="pred-result">Final: {{ card.away_name }} {{ card.away_goals }}, {{ card.home_name }} {{ card.home_goals }}{% if card.result_type == "OT" %} (overtime){% elif card.result_type == "SO" %} (shootout){% endif %} · <a href="/games/{{ card.game_id }}">Read the Game in Review</a></p>
+        <p class="pred-result">Final: {{ card.away_name }} {{ card.away_goals }}, {{ card.home_name }} {{ card.home_goals }}{% if card.result_type == "OT" %} (overtime){% elif card.result_type == "SO" %} (shootout){% endif %} · <a href="/pwhl/games/{{ card.game_id }}">Read the Game in Review</a></p>
         {% else %}
         <p class="pred-result">Under way or just finished.</p>
         {% endif %}

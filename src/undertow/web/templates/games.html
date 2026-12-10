@@ -21,7 +21,7 @@
 
     {% if featured %}
     {% set f = featured %}
-    <a class="feature" href="/games/{{ f.game_id }}" aria-label="{{ f.headline }}. Open the Game in Review.">
+    <a class="feature" href="/pwhl/games/{{ f.game_id }}" aria-label="{{ f.headline }}. Open the Game in Review.">
       <span class="feature-label">Latest Game in Review</span>
       <span class="feature-score">
         <span class="fs-side{% if f.winner.id == f.away.id %} won{% endif %}">{{ logo(f.away, logos, "lg", link=False) }}<span class="fs-name">{{ f.away.short }}</span><span class="fs-goals">{{ f.away_goals }}</span></span>
@@ -76,7 +76,7 @@
     <h3 class="day">{{ group.label }}</h3>
     <div class="cards">
       {% for r in group.games %}
-      <a class="game-card" href="/games/{{ r.game_id }}" aria-label="{{ r.headline }}. Open the Game in Review.">
+      <a class="game-card" href="/pwhl/games/{{ r.game_id }}" aria-label="{{ r.headline }}. Open the Game in Review.">
         <span class="gc-score">
           <span class="gc-row{% if r.winner.id == r.away.id %} won{% endif %}">{{ logo(r.away, logos, "sm", link=False) }}<span class="gc-team">{{ r.away.short }}</span><span class="gc-goals">{{ r.away_goals }}</span></span>
           <span class="gc-row{% if r.winner.id == r.home.id %} won{% endif %}">{{ logo(r.home, logos, "sm", link=False) }}<span class="gc-team">{{ r.home.short }}</span><span class="gc-goals">{{ r.home_goals }}</span></span>
@@ -91,9 +91,9 @@
 
     {% if results.pages > 1 %}
     <nav class="pager" aria-label="More results">
-      {% if results.page > 1 %}<a href="/games{% if results.page > 2 %}?page={{ results.page - 1 }}{% endif %}#results">‹ Newer games</a>{% else %}<span></span>{% endif %}
+      {% if results.page > 1 %}<a href="/pwhl/games{% if results.page > 2 %}?page={{ results.page - 1 }}{% endif %}#results">‹ Newer games</a>{% else %}<span></span>{% endif %}
       <span class="muted">Page {{ results.page }} of {{ results.pages }}</span>
-      {% if results.page < results.pages %}<a href="/games?page={{ results.page + 1 }}#results">Earlier games ›</a>{% else %}<span></span>{% endif %}
+      {% if results.page < results.pages %}<a href="/pwhl/games?page={{ results.page + 1 }}#results">Earlier games ›</a>{% else %}<span></span>{% endif %}
     </nav>
     {% endif %}
 

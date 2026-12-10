@@ -12,7 +12,7 @@
 <section class="game-hero conf-{{ t.club.conference | lower }}">
   {% include "partials/wave.html" %}
   <div class="wrap team-wrap">
-    <a class="crumb-back" href="/teams">‹ All teams</a>
+    <a class="crumb-back" href="/pwhl/teams">‹ All teams</a>
     <div class="team-head">
       {{ logo_code(t.club.code, logos, "xl", link=False) }}
       <div>
@@ -24,7 +24,7 @@
       <div class="team-stat"><strong>{{ t.line.points }}</strong><span>{{ "point" if t.line.points == 1 else "points" }} in {{ t.line.gp }} {{ "game" if t.line.gp == 1 else "games" }}</span></div>
       <div class="team-stat"><strong>{{ ordinal(t.conference_place) }}</strong><span>of {{ t.conference_size }} in the {{ t.club.conference or "league" }}</span></div>
       <div class="team-stat"><strong>{{ t.line.goals_for }}-{{ t.line.goals_against }}</strong><span>goals for and against</span></div>
-      {% if race %}<a class="team-stat link" href="/playoff-race"><strong>{{ race.pct }}%</strong><span>chance to make the playoffs ›</span></a>{% endif %}
+      {% if race %}<a class="team-stat link" href="/pwhl/playoff-race"><strong>{{ race.pct }}%</strong><span>chance to make the playoffs ›</span></a>{% endif %}
     </div>
   </div>
 </section>
@@ -73,7 +73,7 @@
     <ol class="scorers">
       {% for s in t.scorers %}
       <li>
-        <a href="/stats/player/{{ s.player_id }}">
+        <a href="/pwhl/stats/player/{{ s.player_id }}">
           {{ face(s.player_id, s.name, "md") }}
           <span class="scorer-name">{{ s.name }}<span class="scorer-pos">{{ {"F": "Forward", "D": "Defender"}.get(s.position, s.position) }}</span></span>
           <span class="scorer-line"><strong>{{ s.points }}</strong> {{ "point" if s.points == 1 else "points" }}<span class="scorer-split">{{ s.goals }} {{ "goal" if s.goals == 1 else "goals" }}, {{ s.assists }} {{ "assist" if s.assists == 1 else "assists" }} · {{ s.shots }} {{ "shot" if s.shots == 1 else "shots" }}</span></span>
@@ -96,7 +96,7 @@
       <tbody>
         {% for p, overall, at_pos in fantasy.rows %}
         <tr>
-          <td class="who">{{ face(p.player_id, p.name, "sm") }}<a href="/stats/player/{{ p.player_id }}">{{ p.name }}</a></td>
+          <td class="who">{{ face(p.player_id, p.name, "sm") }}<a href="/pwhl/stats/player/{{ p.player_id }}">{{ p.name }}</a></td>
           <td>{{ p.pos }}</td><td class="num">{{ p.gp }}</td>
           <td class="num"><strong>{{ p.fantasy | pts }}</strong></td><td class="num">{{ p.fpg | pts(2) }}</td>
           <td class="num">#{{ overall }} of {{ fantasy.total_players }}</td>
@@ -105,7 +105,7 @@
       </tbody>
     </table>
     </div>
-    <p class="fine">Fantasy points use Undertow's standard scoring. <a href="/stats">See every player</a> · <a href="/fantasy">How fantasy works</a></p>
+    <p class="fine">Fantasy points use Undertow's standard scoring. <a href="/pwhl/stats">See every player</a> · <a href="/fantasy">How fantasy works</a></p>
     {% endif %}
 
     {% if t.upcoming %}
@@ -115,7 +115,7 @@
       <li>
         {{ logo_code(g.opponent.code, logos, "md") }}
         <span class="tg-main"><strong>{{ "vs" if g.home else "at" }} {{ g.opponent.name }}</strong><span class="tg-sub">{{ day_of(g.start_utc) }} · {{ time_of(g.start_utc) }}</span></span>
-        {% if loop.first and chance is not none %}<a class="tg-side" href="/predictions"><strong>{{ chance }}%</strong><span>chance to win</span></a>{% endif %}
+        {% if loop.first and chance is not none %}<a class="tg-side" href="/pwhl/predictions"><strong>{{ chance }}%</strong><span>chance to win</span></a>{% endif %}
       </li>
       {% endfor %}
     </ul>
@@ -128,7 +128,7 @@
       <li class="{{ "won" if g.won else "lost" }}">
         {{ logo_code(g.opponent.code, logos, "md") }}
         <span class="tg-main"><strong>{{ g.label }}</strong><span class="tg-sub">{{ "vs" if g.home else "at" }} {{ g.opponent.name }} · {{ g.day.strftime("%b") }} {{ g.day.day }}</span></span>
-        <a class="tg-side" href="/games/{{ g.game_id }}"><span>Game in Review ›</span></a>
+        <a class="tg-side" href="/pwhl/games/{{ g.game_id }}"><span>Game in Review ›</span></a>
       </li>
       {% endfor %}
     </ul>

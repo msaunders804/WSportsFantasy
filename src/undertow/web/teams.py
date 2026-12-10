@@ -116,7 +116,7 @@ async def team_page(
 
     profile, fantasy, race_row, chance, logos = await run_in_threadpool(build)
     if code != profile.club.slug:
-        return RedirectResponse(f"/teams/{profile.club.slug}", status_code=301)
+        return RedirectResponse(f"/pwhl/teams/{profile.club.slug}", status_code=301)
     return render(
         request,
         "team.html",

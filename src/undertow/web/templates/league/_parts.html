@@ -1,0 +1,29 @@
+{# Shared pieces of a league's basic pages. Teams are shown as a code chip: no league marks
+   here until a league has said we may use them. #}
+{% macro chip(L, team, size="sm", link=True) -%}
+{% if link %}<a class="mark mark-{{ size }}" href="{{ L.url('teams/' ~ team.slug) }}" aria-label="{{ team.name }} team page">{% else %}<span class="mark mark-{{ size }}" data-team="{{ L.url('teams/' ~ team.slug) }}">{% endif %}<span class="mark-code" aria-hidden="true">{{ team.code }}</span>{% if link %}</a>{% else %}</span>{% endif %}
+{%- endmacro %}
+
+{% macro result_card(L, m) -%}
+<a class="game-card" href="{{ L.url('games/' ~ m.id) }}" aria-label="{{ m.headline }}. Open the match.">
+  <span class="gc-score">
+    <span class="gc-row{% if m.winner and m.winner.id == m.away.id %} won{% endif %}">{{ chip(L, m.away, "sm", link=False) }}<span class="gc-team">{{ m.away.short }}</span><span class="gc-goals">{{ m.away_score }}</span></span>
+    <span class="gc-row{% if m.winner and m.winner.id == m.home.id %} won{% endif %}">{{ chip(L, m.home, "sm", link=False) }}<span class="gc-team">{{ m.home.short }}</span><span class="gc-goals">{{ m.home_score }}</span></span>
+  </span>
+  <span class="gc-meta"><span class="tag">{{ m.segments | length }} {{ L.segment_label | lower }}s</span></span>
+  <span class="gc-story">{{ m.headline }}{% if m.segments %} ({% for h, a in m.segments %}{% if m.winner.id == m.home.id %}{{ h }}-{{ a }}{% else %}{{ a }}-{{ h }}{% endif %}{{ ", " if not loop.last }}{% endfor %}).{% else %}.{% endif %}</span>
+  <span class="gc-link">Match details ›</span>
+</a>
+{%- endmacro %}
+
+{% macro upcoming_row(L, m) -%}
+<li>
+  <span class="up-teams"><span class="up-team">{{ chip(L, m.away) }}<strong>{{ m.away.short }}</strong></span> <span class="muted">at</span> <span class="up-team">{{ chip(L, m.home) }}<strong>{{ m.home.short }}</strong></span></span>
+  <span class="up-when">{% if m.live %}<span class="tag live">Under way</span>{% else %}{{ m.time }}{% endif %}</span>
+  <span class="up-where muted">{% if m.label %}{{ m.label }} · {% endif %}{{ m.venue }}{% if m.location %}, {{ m.location }}{% endif %}</span>
+</li>
+{%- endmacro %}
+
+{% macro fine_print(L) -%}
+<p class="muted fine">Undertow is an independent fan project and is not affiliated with {{ L.name }}. Scores come from the league's public schedule and may contain small errors.</p>
+{%- endmacro %}

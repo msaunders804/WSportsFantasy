@@ -13,7 +13,7 @@
 <li class="trow live{% if r.injured %} hurt{% endif %}" data-player="{{ r.player_id }}">
   <span class="slot-tag">{{ r.slot }}</span>
   <div class="tinfo">
-    <a class="pl-name" href="/stats/player/{{ r.player_id }}">{{ r.name }}</a>
+    <a class="pl-name" href="/pwhl/stats/player/{{ r.player_id }}">{{ r.name }}</a>
     <span class="pl-meta muted">{{ r.position }}{% if r.pro_team %} · {{ r.pro_team }}{% endif %}{% if r.injured %} · Injured{% endif %}{% if r.next_game %} · Next {{ r.next_game }}{% endif %}</span>
   </div>
   <span class="games" title="Games this week">{{ r.games_total }}</span>

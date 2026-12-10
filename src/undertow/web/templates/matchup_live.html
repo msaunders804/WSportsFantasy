@@ -18,7 +18,7 @@
 <div class="mc st-{{ c.status }}{% if mirror %} right{% endif %}">
   <span class="mc-pts">{{ c.points | pts }}</span>
   <div class="mc-info">
-    <a class="mc-name" href="/stats/player/{{ c.player_id }}">{{ c.name }}</a>
+    <a class="mc-name" href="/pwhl/stats/player/{{ c.player_id }}">{{ c.name }}</a>
     <span class="mc-meta muted">{{ c.position }} · {{ c.pro_team }}{% if c.detail %} · {{ c.detail }}{% endif %}</span>
     <span class="mc-state muted">{% if c.status == "live" %}Playing now{% elif c.status == "upcoming" %}{{ c.games_left }} {{ "game" if c.games_left == 1 else "games" }} to play{% elif c.status == "final" %}Done for the week{% else %}No games this week{% endif %}</span>
   </div>

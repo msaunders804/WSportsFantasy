@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "league/_parts.html" import result_card, upcoming_row, fine_print %}
+{% block title %}{{ team.name }}: results and schedule | {{ L.name }} | Undertow Sports{% endblock %}
+{% block description %}{{ team.name }}'s {{ data.season_name }} season: record, results and what is next.{% endblock %}
+{% block head_extra %}
+  <link rel="stylesheet" href="/static/games.css?v={{ v }}">
+  <link rel="stylesheet" href="/static/teams.css?v={{ v }}">
+{% endblock %}
+{% block content %}
+<section class="game-hero">
+  {% include "partials/wave.html" %}
+  <div class="wrap games">
+    <a class="crumb-back" href="{{ L.url('teams') }}">‹ All teams</a>
+    <p class="eyebrow">{{ L.name }} · {{ data.season_name }}{% if team.conference %} · {{ team.conference }}{% endif %}</p>
+    <h1>{{ team.name }}</h1>
+    <p class="lede">{% if standing and standing.row.played %}{{ standing.row.wins }} {{ "win" if standing.row.wins == 1 else "wins" }} and {{ standing.row.losses }} {{ "loss" if standing.row.losses == 1 else "losses" }}{% if team.conference %}, {{ standing.row.rank | ordinal }} in the {{ team.conference }}{% endif %}.{% else %}The season has not started for {{ team.short }} yet.{% endif %}</p>
+  </div>
+</section>
+<section class="block after-hero">
+  <div class="wrap games">
+    {% if ahead %}
+    <h2 class="squiggle">Coming up</h2>
+    <p class="muted fine">All times are Eastern.</p>
+    <ul class="upcoming">
+      {% for m in ahead[:6] %}
+      <li>
+        <span class="up-teams"><strong>{{ m.away.short }}</strong> <span class="muted">at</span> <strong>{{ m.home.short }}</strong></span>
+        <span class="up-when">{% if m.live %}<span class="tag live">Under way</span>{% else %}{{ m.day.strftime("%b") }} {{ m.day.day }}, {{ m.time }}{% endif %}</span>
+        <span class="up-where muted">{{ m.venue }}{% if m.location %}, {{ m.location }}{% endif %}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% if ahead | length > 6 %}<p class="muted fine">And {{ ahead | length - 6 }} more this season. <a href="{{ L.url('games') }}">All matches</a></p>{% endif %}
+    {% endif %}
+
+    <h2 class="squiggle">Results</h2>
+    {% if not played %}<p class="muted">No matches played yet.</p>{% endif %}
+    <div class="cards">
+      {% for m in played %}{{ result_card(L, m) }}{% endfor %}
+    </div>
+    {{ fine_print(L) }}
+  </div>
+</section>
+{% endblock %}

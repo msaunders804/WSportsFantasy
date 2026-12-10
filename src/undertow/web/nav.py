@@ -12,5 +12,5 @@ def league_tabs(league: League) -> list[tuple[str, str, str]]:
     ]
     if league.status in ("setup", "drafting"):
         tabs.append(("draft", "Draft", f"/leagues/{league.id}/draft"))
-    tabs.append(("stats", "Stats", "/stats"))
+    tabs.append(("stats", "Stats", "/pwhl/stats"))
     return tabs

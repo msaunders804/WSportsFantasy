@@ -77,8 +77,9 @@ def banner() -> dict | None:
     return {
         "id": first.id,
         "text": records.headline(first),
-        "href": f"/games/{first.mark.game_id}",
+        "href": f"/pwhl/games/{first.mark.game_id}",
         "more": len(found) - 1,
+        "league": "PWHL",
     }
 
 

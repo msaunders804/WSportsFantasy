@@ -32,9 +32,16 @@
   <link rel="stylesheet" href="/static/site.css?v={{ v }}">
   {% block head_extra %}{% endblock %}
 </head>
-<body data-section="{{ request.url.path.split('/')[1] if request else '' }}">
+<body data-section="{{ site_section | default('') }}"{% if site_league is defined %} data-league="{{ site_league.slug }}"{% endif %}>
   <a class="skip" href="#main">Skip to content</a>
   {% block header %}
+  {% if site_leagues is defined and site_leagues | length > 1 %}
+  <nav class="league-bar" aria-label="Leagues">
+    <div class="wrap">
+      {% for l in site_leagues %}<a class="league-link{% if l.slug == site_league.slug %} is-current{% endif %}" href="{{ l.url() }}"{% if l.slug == site_league.slug %} aria-current="true"{% endif %}>{{ l.name }}</a>{% endfor %}
+    </div>
+  </nav>
+  {% endif %}
   <div class="wrap">
     <header class="bar">
       <a class="wordmark" href="{% if nav_user %}/home{% else %}/{% endif %}" aria-label="Undertow home">
@@ -42,11 +49,8 @@
         <span class="wordmark-text">under<span class="tow">tow</span></span>
       </a>
       <nav class="bar-nav" aria-label="Main">
-        <a class="nav-link" href="/games">Games</a>
-        <a class="nav-link" href="/teams">Teams</a>
-        <a class="nav-link" href="/stats">Stats</a>
-        <a class="nav-link" href="/records">Records</a>
-        {% if predictions_enabled %}<a class="nav-link" href="/predictions">Predictions</a><a class="nav-link" href="/playoff-race">Playoff race</a>{% endif %}
+        {% for item in league_nav | default([]) %}<a class="nav-link{% if item.current %} is-current{% endif %}" href="{{ item.href }}"{% if item.current %} aria-current="page"{% endif %}>{{ item.label }}</a>
+        {% endfor %}
         <a class="nav-link" href="/fantasy">Fantasy</a>
         <a class="nav-link" href="/about">Who we are</a>
         {% if signups_open %}<a class="nav-link" href="/fantasy-101">Fantasy 101</a>{% endif %}
@@ -58,11 +62,12 @@
   </div>
   {% endblock %}
   {% block alert %}
-  {% set rec = record_banner() %}
+  {# The PWHL's record book; not shown on another league's pages. #}
+  {% set rec = record_banner() if site_league is not defined or site_league.slug == "pwhl" else none %}
   {% if rec %}
   <aside class="record-strip" id="record-strip" data-id="{{ rec.id }}" aria-label="New record">
     <div class="wrap">
-      <p><strong>New PWHL record</strong> <a href="{{ rec.href }}">{{ rec.text }}</a>{% if rec.more %} <a class="record-more" href="/records">and {{ rec.more }} more {{ "record" if rec.more == 1 else "records" }}</a>{% endif %}</p>
+      <p><strong>New {{ rec.league }} record</strong> <a href="{{ rec.href }}">{{ rec.text }}</a>{% if rec.more %} <a class="record-more" href="/pwhl/records">and {{ rec.more }} more {{ "record" if rec.more == 1 else "records" }}</a>{% endif %}</p>
       <button type="button" id="record-close" aria-label="Hide this notice">×</button>
     </div>
   </aside>
@@ -84,9 +89,9 @@
   {% block footer %}
   <footer>
     <div class="wrap">
-      <p><strong>Unofficial and unaffiliated.</strong> Undertow Sports is an independent fan project. It is not affiliated with, endorsed by, or sponsored by the PWHL or any of its teams. Team names and logos belong to their owners.</p>
+      <p><strong>Unofficial and unaffiliated.</strong> Undertow Sports is an independent fan project. It is not affiliated with, endorsed by, or sponsored by {% if site_leagues is defined and site_leagues | length > 1 %}{% for l in site_leagues %}{{ l.name }}{{ ", " if loop.revindex > 2 }}{{ " or " if loop.revindex == 2 }}{% endfor %}, or any of their teams{% else %}the PWHL or any of its teams{% endif %}. Team names and logos belong to their owners.</p>
       <p class="foot-tools">{% include "partials/theme_toggle.html" %}</p>
-      <p>Built by women for women's sports. <a href="/about">Who we are</a> · <a href="{% if signups_open %}/fantasy-101{% else %}/fantasy{% endif %}">Fantasy 101</a> · <a href="/records">Record book</a> · <a href="/how-predictions-work">How our predictions work</a> · <a href="/privacy">Privacy</a> · <a href="mailto:dev@undertowsports.com">Contact us</a></p>
+      <p>Built by women for women's sports. <a href="/about">Who we are</a> · <a href="{% if signups_open %}/fantasy-101{% else %}/fantasy{% endif %}">Fantasy 101</a> · <a href="/pwhl/records">Record book</a> · <a href="/how-predictions-work">How our predictions work</a> · <a href="/privacy">Privacy</a> · <a href="mailto:dev@undertowsports.com">Contact us</a></p>
     </div>
   </footer>
   {% endblock %}

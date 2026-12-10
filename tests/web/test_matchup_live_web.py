@@ -341,7 +341,7 @@ def test_the_tabs_point_at_the_new_pages_and_draft_only_shows_before_the_season(
         f"/leagues/{world.ids['league']}/matchup",
         f"/leagues/{world.ids['league']}/team",
         f"/leagues/{world.ids['league']}/standings",
-        "/stats",
+        "/pwhl/stats",
     ):
         assert f'href="{href}"' in page
     assert f'href="/leagues/{world.ids["league"]}/draft"' not in page  # in season: no Draft tab

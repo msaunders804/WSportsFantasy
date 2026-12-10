@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "league/_parts.html" import result_card, upcoming_row, fine_print %}
+{% block title %}{{ L.name }} matches: results and what's next | Undertow Sports{% endblock %}
+{% block description %}Every {{ L.name }} match in plain words: the score, set by set, and what is coming up.{% endblock %}
+{% block head_extra %}
+  <link rel="stylesheet" href="/static/games.css?v={{ v }}">
+{% endblock %}
+{% block content %}
+<section class="game-hero">
+  {% include "partials/wave.html" %}
+  <div class="wrap games">
+    <p class="eyebrow">{{ L.name }}{% if data %} · {{ data.season_name }}{% endif %}</p>
+    <h1>Matches</h1>
+    <p class="lede">Every {{ L.name }} match: who won, set by set, and what is coming up.</p>
+  </div>
+</section>
+<section class="block after-hero">
+  <div class="wrap games">
+    {% if not data %}<p class="card">The {{ L.name }} schedule is not loaded yet. Check back soon.</p>{% endif %}
+
+    {% if coming %}
+    <h2 id="coming-up" class="squiggle">Coming up</h2>
+    <p class="muted fine">All times are Eastern.</p>
+    {% for group in coming %}
+    <h3 class="day">{% if group.day == today %}<span class="tag tonight">Today</span> {% endif %}{{ group.label }}</h3>
+    <ul class="upcoming">
+      {% for m in group.matches %}{{ upcoming_row(L, m) }}{% endfor %}
+    </ul>
+    {% endfor %}
+    {% endif %}
+
+    {% if data %}
+    <h2 id="results" class="squiggle">Latest results</h2>
+    {% if not results %}<p class="muted">No matches have been played yet this season.</p>{% endif %}
+    {% for group in results %}
+    <h3 class="day">{{ group.label }}</h3>
+    <div class="cards">
+      {% for m in group.matches %}{{ result_card(L, m) }}{% endfor %}
+    </div>
+    {% endfor %}
+    {% endif %}
+
+    {{ fine_print(L) }}
+  </div>
+</section>
+{% endblock %}

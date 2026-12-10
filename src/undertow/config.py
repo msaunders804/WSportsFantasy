@@ -37,9 +37,21 @@ class Settings(BaseSettings):
     # Must be on a domain verified with the email provider (Resend).
     email_from: str = "Undertow Fantasy <notifications@undertowsports.com>"
 
+    # The leagues the site shows, in header order (see undertow.leagues.registry).
+    leagues: str = "pwhl"
+    # The job groups this worker runs: "core" (site-wide and fantasy jobs) and league names.
+    # Empty means core plus every league in LEAGUES. Set it only to split a league's jobs into
+    # a worker service of its own.
+    worker_leagues: str = ""
+
     hockeytech_key: str = ""
     hockeytech_client_code: str = "pwhl"
     hockeytech_user_agent: str = "UndertowSports/0.1 (contact: set HOCKEYTECH_USER_AGENT)"
+
+    # How Undertow names itself when it reads lovb.com (undertow.ingest.lovb).
+    lovb_user_agent: str = "UndertowSports/0.1 (+https://undertowsports.com; fan site)"
+    # The LOVB season to keep in step, by the year it ends in (2027 = the 2026-27 season).
+    lovb_season: int = 2027
 
     # Comma-separated HockeyTech season IDs the worker keeps in sync (11 = 2026-27 regular season).
     ingest_season_ids: str = "11"

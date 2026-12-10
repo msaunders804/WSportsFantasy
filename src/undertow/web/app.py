@@ -11,7 +11,7 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from undertow import notify
+from undertow import leagues, notify
 from undertow.config import get_settings
 from undertow.data import get_session
 from undertow.data.models import User
@@ -23,6 +23,7 @@ from undertow.web import (
     draft_live,
     draft_preview,
     games,
+    league_pages,
     matchup_live,
     methods,
     playoffs,
@@ -56,7 +57,41 @@ def nav_context(request: Request) -> dict:
         return {"nav_user": None}
 
 
-templates = Jinja2Templates(directory=WEB_DIR / "templates", context_processors=[nav_context])
+# The PWHL's pages before leagues had their own addresses. Each still answers, by redirect.
+OLD_SECTIONS = ("games", "teams", "stats", "records", "predictions", "playoff-race")
+
+
+def league_context(request: Request) -> dict:
+    """Which league the page belongs to, for the header: the one named first in the address,
+    or the site's first league on pages that belong to none (home, accounts, fantasy)."""
+    shown = leagues.enabled(get_settings()) or leagues.known()[:1]
+    parts = request.url.path.strip("/").split("/")
+    named = leagues.get(parts[0]) if parts[0] else None
+    in_league = named is not None and named in shown
+    league = named if in_league else shown[0]
+    section = (parts[1] if len(parts) > 1 else "") if in_league else parts[0]
+    predictions_on = bool(templates.env.globals.get("predictions_enabled"))
+    nav = [
+        {
+            "href": league.url(item.slug),
+            "label": item.label,
+            "current": in_league and item.slug == section,
+        }
+        for item in league.sections
+        if predictions_on or not item.needs_predictions
+    ]
+    # Named so they cannot shadow a page's own values (a fantasy page has its own `league`).
+    return {
+        "site_league": league,
+        "site_leagues": shown,
+        "site_section": section,
+        "league_nav": nav,
+    }
+
+
+templates = Jinja2Templates(
+    directory=WEB_DIR / "templates", context_processors=[nav_context, league_context]
+)
 
 
 def static_version() -> str:
@@ -77,6 +112,7 @@ templates.env.globals["record_banner"] = records.banner
 templates.env.globals["key_dates"] = key_dates.KEY_DATES
 templates.env.filters["pts"] = season_stats.show
 templates.env.filters["pts_plain"] = season_stats.plain
+templates.env.filters["ordinal"] = playoffs.ordinal
 
 logger = logging.getLogger(__name__)
 MAX_FORM_BYTES = 8192
@@ -145,6 +181,11 @@ def create_app() -> FastAPI:
             # The front page must never be down because game data could not be read.
             logger.exception("front page: could not load games")
             context = {"feature": None, "more": [], "next_game": None, "stars": [], "logos": {}}
+        try:
+            context["more_leagues"] = await run_in_threadpool(league_pages.front_cards, session)
+        except Exception:
+            logger.exception("front page: could not load the other leagues")
+            context["more_leagues"] = []
         response = templates.TemplateResponse(
             request, "home.html", {"app_name": settings.app_name, **context}
         )
@@ -214,18 +255,48 @@ def create_app() -> FastAPI:
             request, "fantasy101.html", {"app_name": settings.app_name}
         )
 
-    app.include_router(stats.router)
-    app.include_router(games.router)
-    app.include_router(teams.router)
-    app.include_router(records.router)
+    # The PWHL's own pages, under its address. Other leagues mount theirs the same way.
+    pwhl = leagues.get("pwhl")
+    for league_router in (stats.router, games.router, teams.router, records.router):
+        app.include_router(league_router, prefix=pwhl.url())
     app.include_router(share.router)
+
+    @app.get(pwhl.url(), include_in_schema=False)
+    async def pwhl_home() -> Response:
+        return RedirectResponse(pwhl.url("games"), status_code=302)
+
+    def old_address(request: Request, rest: str = "") -> Response:
+        """Addresses from before leagues had a prefix are in shared posts, emails and
+        bookmarks. Permanent redirect, keeping whatever followed and any query."""
+        target = pwhl.url(request.url.path.strip("/"))
+        if request.url.query:
+            target += f"?{request.url.query}"
+        return RedirectResponse(target, status_code=308)
+
+    # Every other league the site shows gets the basic pages, built from its spec.
+    for spec in leagues.enabled(settings):
+        if spec.slug == pwhl.slug:
+            continue
+        app.include_router(league_pages.build_router(spec), prefix=spec.url())
+        app.add_api_route(
+            spec.url(),
+            lambda spec=spec: RedirectResponse(spec.url("games"), status_code=302),
+            methods=["GET"],
+            include_in_schema=False,
+        )
+
+    for old in OLD_SECTIONS:
+        app.add_api_route(f"/{old}", old_address, methods=["GET"], include_in_schema=False)
+        app.add_api_route(
+            f"/{old}/{{rest:path}}", old_address, methods=["GET"], include_in_schema=False
+        )
 
     predictions_on = settings.predictions_enabled or not settings.is_prod
     templates.env.globals["predictions_enabled"] = predictions_on
     app.include_router(methods.router)
     if predictions_on:
-        app.include_router(predictions.router)
-        app.include_router(playoffs.router)
+        app.include_router(predictions.router, prefix=pwhl.url())
+        app.include_router(playoffs.router, prefix=pwhl.url())
 
     if accounts_on:
         app.include_router(accounts.router)

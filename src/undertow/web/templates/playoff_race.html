@@ -24,7 +24,7 @@
     {% for r in rows %}
       <tr class="race-row conf-{{ r.conference | lower }}{% if cut and loop.index == cut %} last-in{% endif %}">
         <td class="c-rank">{{ loop.index }}</td>
-        <th class="c-team" scope="row">{{ logo_code(r.code, logos, "sm") }}<a href="/teams/{{ r.code | lower }}"><span class="name-full">{{ r.name }}</span><span class="name-short">{{ r.city }}</span></a>{% if numbered_by == "league" %}<span class="race-conf" title="{{ r.conference }}ern Conference">{{ r.conference[:1] }}</span>{% endif %}</th>
+        <th class="c-team" scope="row">{{ logo_code(r.code, logos, "sm") }}<a href="/pwhl/teams/{{ r.code | lower }}"><span class="name-full">{{ r.name }}</span><span class="name-short">{{ r.city }}</span></a>{% if numbered_by == "league" %}<span class="race-conf" title="{{ r.conference }}ern Conference">{{ r.conference[:1] }}</span>{% endif %}</th>
         <td class="c-chance"><div class="chance">
           <span class="race-bar" role="img" aria-label="{{ r.pct }} percent"><span style="width: {{ r.pct }}%"></span></span>
           <strong class="race-pct">{{ r.pct }}%</strong>
@@ -78,7 +78,7 @@
     <div class="card pred-explain">
       <ul>
         <li><strong>A chance, not a call.</strong> A team at 75% misses the playoffs in 1 of every 4 seasons like this one. A team at 40% gets in 2 times out of 5.</li>
-        <li><strong>How we get the number.</strong> We start from the real standings, then play out every remaining game about ten thousand times using the same model as our <a href="/predictions">game predictions</a>. A team's chance is the share of those seasons where it finishes in its conference's top {{ spots }}.</li>
+        <li><strong>How we get the number.</strong> We start from the real standings, then play out every remaining game about ten thousand times using the same model as our <a href="/pwhl/predictions">game predictions</a>. A team's chance is the share of those seasons where it finishes in its conference's top {{ spots }}.</li>
         <li><strong>The order isn't the standings.</strong> Teams are listed by their chance, which looks at how they have played (mostly shots for and against) and who they still have to face, as well as points. A team can sit lower in the standings and still have a better chance.</li>
         <li><strong>The points range</strong> is where a team finishes in 8 of every 10 of our played-out seasons. It is wide on purpose: a PWHL season is short and a lot can happen.</li>
         <li><strong>Ties are broken the league's way:</strong> regulation wins first, then regulation and overtime wins, total wins, results against each other, and goal difference.</li>

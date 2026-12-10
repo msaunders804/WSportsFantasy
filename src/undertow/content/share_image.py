@@ -218,7 +218,7 @@ def night_image(day: str, games: list[GameLine], logos: Logos) -> bytes:
             line_y += 18
         y += card_h + (20 if tight else 24)
     if extra > 0:
-        more = f"Plus {extra} more {'game' if extra == 1 else 'games'} at {SITE}/games"
+        more = f"Plus {extra} more {'game' if extra == 1 else 'games'} at {SITE}/pwhl/games"
         draw.text((pad, y + 6), more, font=font("body", 28, 500), fill=MUTED)
     wordmark(draw, pad, h - 132)
     return png(img)

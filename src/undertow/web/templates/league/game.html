@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "league/_parts.html" import chip, fine_print %}
+{% block title %}{{ m.away.short }} at {{ m.home.short }}, {{ m.day.strftime("%B") }} {{ m.day.day }} | {{ L.name }} | Undertow Sports{% endblock %}
+{% block description %}{% if m.final %}{{ m.headline }}, set by set.{% else %}{{ m.away.name }} at {{ m.home.name }}: when and where.{% endif %}{% endblock %}
+{% block head_extra %}
+  <link rel="stylesheet" href="/static/stats.css?v={{ v }}">
+  <link rel="stylesheet" href="/static/games.css?v={{ v }}">
+{% endblock %}
+{% block content %}
+<section class="game-hero">
+  {% include "partials/wave.html" %}
+  <div class="wrap games">
+    <a class="crumb-back" href="{{ L.url('games') }}">‹ All matches</a>
+    <p class="eyebrow">{{ L.name }} · {{ m.day.strftime("%A, %B") }} {{ m.day.day }}{% if m.label %} · {{ m.label }}{% endif %}</p>
+    <h1>{% if m.final %}{{ m.headline }}{% else %}{{ m.away.short }} at {{ m.home.short }}{% endif %}</h1>
+    <p class="lede">{% if m.final %}Final{% elif m.live %}Under way{% else %}{{ m.time }}{% endif %}{% if m.venue %} · {{ m.venue }}{% if m.location %}, {{ m.location }}{% endif %}{% endif %}</p>
+  </div>
+</section>
+<section class="block after-hero">
+  <div class="wrap games">
+    {% if m.final %}
+    <h2 class="squiggle">{{ L.segment_label }} by {{ L.segment_label | lower }}</h2>
+    <div class="table-scroll fit">
+      <table class="data">
+        <thead><tr><th scope="col">Team</th>{% for s in m.segments %}<th scope="col" class="num">{{ loop.index }}</th>{% endfor %}<th scope="col" class="num">{{ L.segment_label }}s won</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">{{ chip(L, m.away) }}{{ m.away.short }}</th>{% for h, a in m.segments %}<td class="num{% if a > h %} strong{% endif %}">{{ a }}</td>{% endfor %}<td class="num strong">{{ m.away_score }}</td></tr>
+          <tr><th scope="row">{{ chip(L, m.home) }}{{ m.home.short }}</th>{% for h, a in m.segments %}<td class="num{% if h > a %} strong{% endif %}">{{ h }}</td>{% endfor %}<td class="num strong">{{ m.home_score }}</td></tr>
+        </tbody>
+      </table>
+    </div>
+    {% if L.sport == "volleyball" %}
+    <p class="muted fine">New to volleyball? A match is the best of five sets. A set goes to 25 points, and the fifth to 15, and a team has to win a set by two.</p>
+    {% endif %}
+    {% elif m.live %}
+    <p class="card">This match is under way. The result will be here soon after it ends.</p>
+    {% else %}
+    <p class="card">{{ m.away.name }} visit {{ m.home.name }} on {{ m.day.strftime("%A, %B") }} {{ m.day.day }} at {{ m.time }}{% if m.venue %}, at {{ m.venue }}{% endif %}.</p>
+    {% endif %}
+    {{ fine_print(L) }}
+  </div>
+</section>
+{% endblock %}

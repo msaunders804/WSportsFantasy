@@ -131,44 +131,47 @@ def make_user(engine, email, admin=False):
 
 
 def test_stats_page_is_public_and_shows_scored_players(client, season_data):
-    page = client.get("/stats")  # no login
+    page = client.get("/pwhl/stats")  # no login
     assert page.status_code == 200
     assert "2025-26 Regular Season" in page.text and "How we score it" in page.text
     assert "public, max-age=300" in page.headers["cache-control"]
     # 2 goals 4 + 1 assist 1 + 5 shots 0.5 = 5.5; the goalie lost: 28 saves 5.6 - 4 = 1.6
     assert "5.5" in page.text and "1.6" in page.text
-    assert '<a class="nav-link" href="/stats">Stats</a>' in page.text
+    assert (
+        '<a class="nav-link is-current" href="/pwhl/stats" aria-current="page">Stats</a>'
+        in page.text
+    )
 
 
 def test_player_names_are_escaped(client, season_data):
-    page = client.get("/stats")
+    page = client.get("/pwhl/stats")
     assert "<b>Skater</b>" not in page.text and "&lt;b&gt;Skater&lt;/b&gt;" in page.text
 
 
 def test_stats_page_with_no_history_says_so_instead_of_failing(client, fantasy_db):
-    page = client.get("/stats")
+    page = client.get("/pwhl/stats")
     assert page.status_code == 200 and "not loaded yet" in page.text
 
 
 def test_unknown_or_bad_season_is_a_404(client, season_data):
-    assert client.get("/stats?season=999").status_code == 404
-    assert client.get("/stats?season=abc").status_code == 404
-    assert client.get("/stats?season=10").status_code == 200
+    assert client.get("/pwhl/stats?season=999").status_code == 404
+    assert client.get("/pwhl/stats?season=abc").status_code == 404
+    assert client.get("/pwhl/stats?season=10").status_code == 200
 
 
 def test_player_page_shows_breakdown_and_game_log(client, season_data):
-    page = client.get(f"/stats/player/{BASE + 1}")
+    page = client.get(f"/pwhl/stats/player/{BASE + 1}")
     assert page.status_code == 200
     assert "Goals" in page.text and "Assists" in page.text and "Shots on goal" in page.text
     assert "vs AWY" in page.text and "Jan 10" in page.text
     assert "#1" in page.text  # rank among players
-    goalie = client.get(f"/stats/player/{BASE + 2}")
+    goalie = client.get(f"/pwhl/stats/player/{BASE + 2}")
     assert goalie.status_code == 200 and "Saves" in goalie.text and "@ HOM" in goalie.text
 
 
 def test_player_page_404s_for_unknown_players_and_seasons(client, season_data):
-    assert client.get(f"/stats/player/{BASE + 77}").status_code == 404
-    assert client.get(f"/stats/player/{BASE + 1}?season=999").status_code == 404
+    assert client.get(f"/pwhl/stats/player/{BASE + 77}").status_code == 404
+    assert client.get(f"/pwhl/stats/player/{BASE + 1}?season=999").status_code == 404
 
 
 # ---- staff overview ----
@@ -257,7 +260,7 @@ def test_summary_counts(fantasy_db):
 
 
 def test_stats_page_leads_with_faces_and_the_wordmark_is_just_undertow(client, season_data):
-    page = client.get("/stats")
+    page = client.get("/pwhl/stats")
     assert 'class="leaders"' in page.text and "Top skater" in page.text
     assert "assets.leaguestat.com/pwhl/240x240/" in page.text
     assert "<small>Fantasy</small>" not in page.text

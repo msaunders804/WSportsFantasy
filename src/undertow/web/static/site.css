@@ -183,11 +183,7 @@ footer p { margin-bottom: var(--space-2); }
 .bar-nav::-webkit-scrollbar { display: none; }
 .bar-nav .nav-link { padding: 6px 12px; border-radius: 999px; border: 1px solid transparent; }
 .bar-nav .nav-link:hover { background: var(--surface); }
-[data-section="games"] .nav-link[href="/games"],
-[data-section="stats"] .nav-link[href="/stats"],
-[data-section="teams"] .nav-link[href="/teams"],
-[data-section="predictions"] .nav-link[href="/predictions"],
-[data-section="playoff-race"] .nav-link[href="/playoff-race"],
+.bar-nav .nav-link.is-current,
 [data-section="about"] .nav-link[href="/about"],
 [data-section="fantasy-101"] .nav-link[href="/fantasy-101"] { color: var(--text); background: var(--surface); border-color: var(--border); }
 @media (min-width: 760px) {
@@ -201,6 +197,12 @@ footer p { margin-bottom: var(--space-2); }
 .closed-note strong { font-family: var(--font-heading); font-size: 1.15rem; }
 
 /* New-record strip: shown on every page for a few days after a league record is broken. */
+/* League switcher: a slim row above the header, shown once the site covers more than one. */
+.league-bar { border-bottom: 1px solid var(--border); font-size: 0.85rem; }
+.league-bar .wrap { display: flex; gap: var(--space-2); overflow-x: auto; scrollbar-width: none; padding-top: 6px; padding-bottom: 6px; }
+.league-link { padding: 4px 12px; border-radius: 999px; color: var(--muted); text-decoration: none; font-weight: 600; white-space: nowrap; }
+.league-link:hover { color: var(--text); background: var(--surface); }
+.league-link.is-current { color: var(--text); background: var(--surface); box-shadow: inset 0 0 0 1px var(--border); }
 .record-strip { background: color-mix(in srgb, var(--accent) 18%, var(--bg)); border-bottom: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); font-size: 0.92rem; }
 .record-strip .wrap { display: flex; align-items: center; gap: var(--space-3); padding-top: 8px; padding-bottom: 8px; }
 .record-strip p { margin: 0; flex: 1; text-wrap: pretty; }

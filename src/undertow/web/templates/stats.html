@@ -25,14 +25,14 @@
     {% if data.through %}<p class="muted fine">{% if data.is_current %}Updated through the games of{% else %}Final totals. Last game:{% endif %} {{ data.through.strftime("%B") }} {{ data.through.day }}, {{ data.through.year }}.</p>{% endif %}
     {% if seasons | length > 1 %}
     <p class="muted fine">Season:
-      {% for sid, name in seasons %}{% if sid == data.season_id %}<strong>{{ name }}</strong>{% else %}<a href="/stats?season={{ sid }}">{{ name }}</a>{% endif %}{% if not loop.last %} · {% endif %}{% endfor %}
+      {% for sid, name in seasons %}{% if sid == data.season_id %}<strong>{{ name }}</strong>{% else %}<a href="/pwhl/stats?season={{ sid }}">{{ name }}</a>{% endif %}{% if not loop.last %} · {% endif %}{% endfor %}
     </p>
     {% endif %}
     {% if leaders %}
     <ol class="leaders" aria-label="Fantasy points leaders">
       {% for label, p in leaders %}
       <li>
-        <a href="/stats/player/{{ p.player_id }}?season={{ data.season_id }}">
+        <a href="/pwhl/stats/player/{{ p.player_id }}?season={{ data.season_id }}">
           {{ face(p.player_id, p.name, "lg") }}
           <span class="leader-label">{{ label }}</span>
           <span class="leader-name">{{ p.name }}</span>
@@ -90,7 +90,7 @@
         {% for p in data.skaters %}
           <tr data-pos="{{ p.pos }}" data-name="{{ p.name | lower }} {{ p.team | lower }}">
             <td class="num" data-v="{{ loop.index }}">{{ loop.index }}</td>
-            <td class="who" data-v="{{ p.name }}">{{ face(p.player_id, p.name, "sm") }}<a href="/stats/player/{{ p.player_id }}?season={{ data.season_id }}">{{ p.name }}</a></td>
+            <td class="who" data-v="{{ p.name }}">{{ face(p.player_id, p.name, "sm") }}<a href="/pwhl/stats/player/{{ p.player_id }}?season={{ data.season_id }}">{{ p.name }}</a></td>
             <td>{{ p.pos }}</td><td data-v="{{ p.team }}">{{ logo_code(p.team, logos, "sm") }}{{ p.team }}</td>
             <td class="num">{{ p.gp }}</td><td class="num">{{ p.goals }}</td><td class="num">{{ p.assists }}</td><td class="num">{{ p.points }}</td>
             <td class="num">{{ p.shots }}</td><td class="num">{{ p.hits }}</td><td class="num">{{ p.blocks }}</td><td class="num">{{ p.pp_points }}</td>
@@ -115,7 +115,7 @@
         {% for g in data.goalies %}
           <tr data-pos="G" data-name="{{ g.name | lower }} {{ g.team | lower }}">
             <td class="num" data-v="{{ loop.index }}">{{ loop.index }}</td>
-            <td class="who" data-v="{{ g.name }}">{{ face(g.player_id, g.name, "sm") }}<a href="/stats/player/{{ g.player_id }}?season={{ data.season_id }}">{{ g.name }}</a></td>
+            <td class="who" data-v="{{ g.name }}">{{ face(g.player_id, g.name, "sm") }}<a href="/pwhl/stats/player/{{ g.player_id }}?season={{ data.season_id }}">{{ g.name }}</a></td>
             <td data-v="{{ g.team }}">{{ logo_code(g.team, logos, "sm") }}{{ g.team }}</td>
             <td class="num">{{ g.gp }}</td><td class="num">{{ g.wins }}</td><td class="num">{{ g.losses }}</td><td class="num">{{ g.ot_losses }}</td>
             <td class="num" data-v="{{ (g.saves / g.shots_against) if g.shots_against else 0 }}">{{ g.save_pct }}</td><td class="num">{{ g.goals_against }}</td><td class="num">{{ g.shutouts }}</td>

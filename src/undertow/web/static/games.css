@@ -294,3 +294,10 @@ a.mark { text-decoration: none; }
 a.mark, .mark[data-team] { cursor: pointer; transition: transform 0.15s ease; }
 a.mark:hover, a .mark[data-team]:hover { transform: scale(1.08); }
 a.mark:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; border-radius: 8px; }
+
+/* A league's basic pages (templates/league/): team code chips in tables, and a standings table
+   that fits a phone by leaving its last column to wider screens. */
+table.data .mark-sm:not(:has(img)) { width: auto; height: auto; margin-right: 8px; }
+@media (max-width: 559px) { table.data .wide-only { display: none; } }
+
+@media (max-width: 559px) { .games table.data th, .games table.data td { padding: 8px 6px; } }

@@ -22,7 +22,7 @@
     <h2 class="squiggle">{{ conference }}{% if conference in ("East", "West") %}ern Conference{% endif %}</h2>
     <div class="team-grid conf-{{ conference | lower }}">
       {% for c in clubs %}
-      <a class="team-tile" href="/teams/{{ c.slug }}">
+      <a class="team-tile" href="/pwhl/teams/{{ c.slug }}">
         {{ logo_code(c.code, logos, "xl", link=False) }}
         <strong>{{ c.name }}</strong>
       </a>
