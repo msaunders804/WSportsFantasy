@@ -22,6 +22,7 @@ from undertow.data.models.hockey import (
     Season,
     ShotEvent,
     SkaterGameStats,
+    SocialPost,
 )
 from undertow.data.models.lineup import FantasyWeek, LineupLock, LineupSlot, Matchup
 from undertow.data.models.research import (
@@ -66,6 +67,7 @@ __all__ = [
     "Season",
     "ShotEvent",
     "SkaterGameStats",
+    "SocialPost",
     "TranslationTraining",
     "User",
     "WaitlistSignup",
