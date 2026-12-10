@@ -1,6 +1,6 @@
 """Real-hockey tables. Primary keys are the HockeyTech IDs (stable integers)."""
 
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal
 
 from sqlalchemy import (
@@ -231,3 +231,29 @@ class JobRun(Base):
     detail: Mapped[str] = mapped_column(Text, default="")
 
     __table_args__ = (Index("ix_job_run_job_started_at", "job", "started_at"),)
+
+
+def _utcnow() -> datetime:
+    return datetime.now(UTC)
+
+
+class SocialPost(Base):
+    """One row per social post the worker has sent, previewed or failed to send, so nothing goes
+    out twice. Written only by `undertow.content.social_job`. `key` is the post's own stable
+    name (`night-2026-12-08`, `record-371`, `race-2026-12-14`)."""
+
+    __tablename__ = "social_post"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    channel: Mapped[str] = mapped_column(String(30))  # facebook / facebook-preview
+    key: Mapped[str] = mapped_column(String(80))
+    kind: Mapped[str] = mapped_column(String(20))
+    status: Mapped[str] = mapped_column(String(20))  # posted / preview / failed / alert
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    external_id: Mapped[str] = mapped_column(String(100), default="")
+    caption: Mapped[str] = mapped_column(Text, default="")
+    error: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+    __table_args__ = (UniqueConstraint("channel", "key", name="uq_social_post_channel_key"),)
