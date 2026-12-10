@@ -72,21 +72,36 @@ def league_context(request: Request) -> dict:
     league = named if in_league else shown[0]
     section = (parts[1] if len(parts) > 1 else "") if in_league else parts[0]
     predictions_on = bool(templates.env.globals.get("predictions_enabled"))
-    nav = [
+
+    def links(of) -> list[dict]:
+        here = in_league and of is league
+        return [
+            {
+                "href": of.url(item.slug),
+                "label": item.label,
+                "current": here and item.slug == section,
+            }
+            for item in of.sections
+            if predictions_on or not item.needs_predictions
+        ]
+
+    # One menu in the header per league: its name opens the list of its pages.
+    menus = [
         {
-            "href": league.url(item.slug),
-            "label": item.label,
-            "current": in_league and item.slug == section,
+            "slug": of.slug,
+            "name": of.name,
+            "current": in_league and of is league,
+            "links": links(of),
         }
-        for item in league.sections
-        if predictions_on or not item.needs_predictions
+        for of in shown
     ]
     # Named so they cannot shadow a page's own values (a fantasy page has its own `league`).
     return {
         "site_league": league,
         "site_leagues": shown,
         "site_section": section,
-        "league_nav": nav,
+        "site_in_league": in_league,
+        "league_menus": menus,
     }
 
 

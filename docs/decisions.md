@@ -618,3 +618,11 @@ Undertow says it is for newcomers and had nothing that explained the sport. `/pw
 - **Testing the right release.** `/healthz` now reports the first 12 characters of the deployed commit (the repository is public, so this tells nobody anything new). After a merge the check waits up to 20 minutes for the site to report that commit before fetching pages, so it never passes on the release being replaced. If the wait runs out, that is itself the failure: the deploy did not finish.
 - **What this does not do:** it does not stop a bad release, it reports one. Holding a release back needs a staging environment, which is the next step.
 
+## 2026-12-10: One header menu per league
+
+- **Why:** the header listed every PWHL page (seven links) and was about to gain a second league's. It wrapped on phones and left no room to grow.
+- **What:** each league is one entry in the header; its name opens a menu of its pages. Fantasy and Who we are stay as plain links. The separate league bar above the header is gone, since the menus do its job.
+- **How:** a `<details>` element, so it opens without scripts and works with a keyboard; a few lines of script close it on a click elsewhere or Escape and keep one open at a time. The league you are in is outlined, and the page you are on is marked inside its menu.
+- **Record notice:** it now shows on the home page and PWHL pages only (not on login, fantasy or Who we are), and on phones it is cut to two lines.
+- **Small fixes found in the same review:** the stats search box had lost its styling (its rule lived in a stylesheet that page does not load); the "?" buttons take a tap over 44px while looking the same; page openings waste less room on phones.
+

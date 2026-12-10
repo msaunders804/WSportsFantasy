@@ -36,7 +36,7 @@ def test_the_page_covers_the_game_the_standings_and_the_leagues_own_rules():
 def test_it_is_in_the_header_the_footer_and_the_front_page():
     text = page().text
     assert (
-        '<a class="nav-link is-current" href="/pwhl/basics" aria-current="page">Basics</a>' in text
+        '<a class="nav-item is-current" href="/pwhl/basics" aria-current="page">Basics</a>' in text
     )
     client = TestClient(web_app.create_app())
     assert '<a href="/pwhl/basics">New to hockey?</a>' in client.get("/about").text

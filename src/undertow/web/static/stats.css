@@ -18,6 +18,8 @@ table.sortable thead th[aria-sort="ascending"]::after { content: " ▲"; }
 table.data tr.flagged td { background: color-mix(in srgb, var(--negative) 8%, var(--surface)); }
 
 .controls { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; margin-top: var(--space-4); }
+/* The base rule lives in app.css, which this public page does not load. 16px stops phones zooming in. */
+.search { width: 100%; min-height: 48px; font: inherit; font-size: 1rem; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 14px; }
 .controls .search { flex: 1 1 14rem; min-width: 0; }
 .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
 .seg button { background: none; border: 0; padding: 8px 16px; font: inherit; font-weight: 600; color: var(--text-muted); cursor: pointer; }

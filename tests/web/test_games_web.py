@@ -60,7 +60,7 @@ def test_games_index_is_public_and_lists_results_with_their_top_storyline(client
     assert page.status_code == 200
     assert "public, max-age=300" in page.headers["cache-control"]
     assert (
-        '<a class="nav-link is-current" href="/pwhl/games" aria-current="page">Games</a>'
+        '<a class="nav-item is-current" href="/pwhl/games" aria-current="page">Games</a>'
         in page.text
     )
     assert 'href="/pwhl/games/210"' in page.text and 'href="/pwhl/games/227"' in page.text

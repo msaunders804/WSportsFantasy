@@ -160,9 +160,12 @@ def test_the_page_and_the_banner(loaded):
     page = client.get("/pwhl/records")
     assert "Just broken" in page.text and "Before that: 8" in page.text
     assert "Toronto scored 10 goals against Hamilton, the most by one team" in page.text
-    for path in ("/pwhl/records", "/about", "/pwhl/games"):
+    for path in ("/pwhl/records", "/", "/pwhl/games"):
         text_ = client.get(path).text
         assert 'id="record-strip"' in text_ and 'href="/pwhl/games/227"' in text_
+    # The notice belongs to the PWHL: pages about something else do not carry it.
+    for path in ("/about", "/fantasy", "/login"):
+        assert 'id="record-strip"' not in client.get(path).text
 
 
 def test_a_tie_counts_every_earlier_time_even_by_the_same_team():
