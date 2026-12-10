@@ -14,6 +14,7 @@ from undertow.data.models.fantasy import (
 from undertow.data.models.hockey import (
     Game,
     GoalieGameStats,
+    IceEvent,
     JobRun,
     PenaltyEvent,
     Player,
@@ -53,6 +54,7 @@ __all__ = [
     "FantasyTeam",
     "Game",
     "GoalieGameStats",
+    "IceEvent",
     "JobRun",
     "LeagueInvite",
     "PenaltyEvent",

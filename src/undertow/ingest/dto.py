@@ -171,8 +171,24 @@ class PenaltyEventDTO:
 
 
 @dataclass(frozen=True, slots=True)
+class IceEventDTO:
+    """A faceoff or a hit: an event that says where on the ice the play was."""
+
+    kind: str  # faceoff / hit
+    seq: int  # position in the feed's event list; the feed's own ids repeat for faceoffs
+    period: int
+    period_seconds: int
+    team_id: int | None  # faceoff: the team that won it; hit: the hitter's team
+    player_id: int | None  # faceoff: who won it; hit: who threw it
+    other_player_id: int | None  # faceoff: who lost it
+    x: int | None
+    y: int | None
+
+
+@dataclass(frozen=True, slots=True)
 class PlayByPlayDTO:
     game_id: int
     shots: list[ShotEventDTO]
     penalties: list[PenaltyEventDTO]
-    players: list[PlayerDTO]  # everyone named in a shot or penalty, for bare player rows
+    players: list[PlayerDTO]  # everyone named in an event, for bare player rows
+    ice_events: list[IceEventDTO] = field(default_factory=list)

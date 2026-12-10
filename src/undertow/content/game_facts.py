@@ -18,6 +18,7 @@ from undertow.content.records import RecordEvent
 from undertow.data.models import (
     Game,
     GoalieGameStats,
+    IceEvent,
     Player,
     ProTeam,
     RawSnapshot,
@@ -199,6 +200,15 @@ class Shot:
 
 
 @dataclass(frozen=True)
+class Spot:
+    """A faceoff or hit, kept only for where and when it happened."""
+
+    kind: str  # faceoff / hit
+    period: int
+    x: int
+
+
+@dataclass(frozen=True)
 class SeriesGame:
     game_id: int
     start_utc: datetime
@@ -260,6 +270,8 @@ class GameFacts:
     # False while the record book cannot vouch for its history (or could not be read): this
     # game's record storylines may be missing, so the review must not be cached for long.
     records_settled: bool = True
+    # Faceoffs and hits that have a location; empty for a game stored before these were kept.
+    spots: tuple[Spot, ...] = ()
 
     def team(self, team_id: int) -> Team:
         return self.home if team_id == self.home.id else self.away
@@ -635,6 +647,15 @@ def load_facts(session: Session, game_id: int) -> GameFacts | None:
         )
     ]
 
+    spots = tuple(
+        Spot(kind, period, x)
+        for kind, period, x in session.execute(
+            select(IceEvent.kind, IceEvent.period, IceEvent.x)
+            .where(IceEvent.game_id == game_id, IceEvent.x.is_not(None))
+            .order_by(IceEvent.seq)
+        )
+    )
+
     summary = None
     snapshot = store.latest_snapshot(session, game_summary_urls(game_id))
     if snapshot is not None and isinstance(snapshot.payload, dict):
@@ -678,4 +699,5 @@ def load_facts(session: Session, game_id: int) -> GameFacts | None:
         history=history,
         records=record_events,
         records_settled=records_settled,
+        spots=spots,
     )

@@ -3,7 +3,7 @@ from decimal import Decimal
 import pytest
 from sqlalchemy import func, select
 
-from undertow.data.models import PenaltyEvent, Player, ShotEvent
+from undertow.data.models import IceEvent, PenaltyEvent, Player, ShotEvent
 from undertow.ingest import backfill, sync
 from undertow.ingest.parsing import parse_play_by_play, strip_jsonp
 
@@ -46,6 +46,7 @@ def test_store_is_idempotent_and_history_players_have_no_team(session, feed):
         session.flush()
     assert session.scalar(select(func.count()).select_from(ShotEvent)) == 70
     assert session.scalar(select(func.count()).select_from(PenaltyEvent)) == 6
+    assert session.scalar(select(func.count()).select_from(IceEvent)) == 67
     stubs = list(session.scalars(select(Player)))
     assert stubs and all(p.pro_team_id is None and p.status == "inactive" for p in stubs)
 
@@ -67,6 +68,19 @@ def test_backfill_play_by_play_validates_against_box_score(session_factory, feed
     with session_factory() as s:
         problems = [p for p in backfill.validate_play_by_play(s, 8) if p.startswith("game 210 ")]
     assert problems == []
+
+
+def test_faceoffs_and_hits_are_parsed_with_a_place_a_winner_and_a_number_period(feed):
+    d = pbp(feed)
+    faceoffs = [e for e in d.ice_events if e.kind == "faceoff"]
+    hits = [e for e in d.ice_events if e.kind == "hit"]
+    assert (len(faceoffs), len(hits)) == (41, 26)
+    assert all(e.x is not None and e.period in (1, 2, 3) for e in d.ice_events)
+    assert all(e.team_id and e.player_id and e.other_player_id for e in faceoffs)
+    assert all(e.team_id and e.player_id and e.other_player_id is None for e in hits)
+    # The feed's own ids repeat for faceoffs, so rows are keyed by their place in the list.
+    assert len({e.seq for e in d.ice_events}) == 67
+    assert {e.player_id for e in d.ice_events} <= {p.id for p in d.players}
 
 
 def test_player_zero_is_no_player():

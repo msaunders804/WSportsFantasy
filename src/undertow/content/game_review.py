@@ -126,6 +126,7 @@ class GameReview:
     series: Series | None
     flow: review_charts.FlowChart | None
     momentum: review_charts.Momentum | None
+    territory: review_charts.Territory | None
     shot_map: review_charts.ShotMap | None
     box: list[tuple[Team, list[Skater]]] | None
     updated: str  # when the box score behind this page was last fetched
@@ -310,6 +311,7 @@ def build_review(facts: GameFacts, config: ReviewConfig = CONFIG) -> GameReview:
         series=series(facts),
         flow=review_charts.flow_chart(facts) if show_flow else None,
         momentum=review_charts.momentum(facts) if show_flow else None,
+        territory=(review_charts.territory(facts) if show_flow and checks.ok("shot_map") else None),
         shot_map=review_charts.shot_map(facts) if show_flow and checks.ok("shot_map") else None,
         box=box,
         updated=f"{day_text(fetched)}, {time_text(fetched)}" if fetched else "",

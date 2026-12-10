@@ -157,6 +157,19 @@ def build_scheduler(feed: Feed | None = None) -> BackgroundScheduler:
             coalesce=True,
             next_run_time=datetime.now(UTC),
         )
+    # Faceoffs and hits for games stored before those rows existed, read from the play-by-play
+    # responses we already hold. No requests; one cheap query once every game is filled.
+    fill_sf = session_factory()
+    scheduler.add_job(
+        jobs.run_job,
+        "interval",
+        hours=1,
+        args=[fill_sf, "fill_ice_events", lambda: jobs.fill_ice_events(fill_sf)],
+        id="fill_ice_events",
+        max_instances=1,
+        coalesce=True,
+        next_run_time=datetime.now(UTC),
+    )
     if get_settings().facebook_mode in ("preview", "live"):
         # Posts to the Facebook Page (or, in preview mode, emails what it would have posted).
         # At most one post per run; it reads only our own tables.

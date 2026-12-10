@@ -203,6 +203,29 @@ class PenaltyEvent(Base):
     __table_args__ = (UniqueConstraint("game_id", "feed_id"),)
 
 
+class IceEvent(Base):
+    """A faceoff or a hit from play-by-play. Kept for where on the ice it happened: with shots,
+    these say which end the game was being played in. Coordinates are in the same frame as
+    `shot_event` (home team attacks toward low x; docs/feed.md)."""
+
+    __tablename__ = "ice_event"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    game_id: Mapped[int] = mapped_column(ForeignKey("game.id"))
+    kind: Mapped[str] = mapped_column(String(15))  # faceoff / hit
+    seq: Mapped[int] = mapped_column(Integer)  # position in the feed's event list
+    period: Mapped[int] = mapped_column(Integer)
+    period_seconds: Mapped[int] = mapped_column(Integer)
+    # Faceoff: the team and player that won it, and the player who lost. Hit: who threw it.
+    team_id: Mapped[int | None] = mapped_column(ForeignKey("pro_team.id"))
+    player_id: Mapped[int | None] = mapped_column(ForeignKey("player.id"))
+    other_player_id: Mapped[int | None] = mapped_column(ForeignKey("player.id"))
+    x: Mapped[int | None] = mapped_column(Integer)
+    y: Mapped[int | None] = mapped_column(Integer)
+
+    __table_args__ = (UniqueConstraint("game_id", "seq", name="uq_ice_event_game_seq"),)
+
+
 class RawSnapshot(Base):
     """Bronze layer: every distinct response body, so we can reprocess without refetching."""
 

@@ -3,7 +3,15 @@ from datetime import timedelta
 import pytest
 from sqlalchemy import select
 
-from undertow.data.models import Game, GoalieGameStats, JobRun, Player, RawSnapshot, ShotEvent
+from undertow.data.models import (
+    Game,
+    GoalieGameStats,
+    IceEvent,
+    JobRun,
+    Player,
+    RawSnapshot,
+    ShotEvent,
+)
 from undertow.ingest import jobs, sync
 from undertow.ingest.feed import FeedError
 
@@ -200,3 +208,29 @@ def test_catch_up_ignores_old_games_and_other_seasons(session_factory, feed, see
     assert jobs.catch_up_play_by_play(session_factory, NoNetworkFeed(), [8], now=late) == none
     soon = start + timedelta(days=1)
     assert jobs.catch_up_play_by_play(session_factory, NoNetworkFeed(), [11], now=soon) == none
+
+
+def test_faceoffs_and_hits_are_filled_from_the_stored_response_without_a_request(
+    session_factory, feed, seeded, monkeypatch
+):
+    from sqlalchemy import delete, func
+
+    monkeypatch.setattr(jobs, "_NO_ICE_EVENTS", set())
+    with session_factory() as s:
+        sync.sync_play_by_play(s, feed, 210)
+        # As in production before this table existed: shots stored, no faceoffs or hits.
+        s.execute(delete(IceEvent))
+        s.commit()
+    assert jobs.fill_ice_events(session_factory) == "filled=1/1 remaining=0"
+    with session_factory() as s:
+        assert s.scalar(select(func.count()).select_from(IceEvent)) == 67
+        assert s.scalar(select(func.count()).select_from(ShotEvent)) == 70
+    assert jobs.fill_ice_events(session_factory) == "nothing to fill"
+
+    # A game whose stored response is gone is tried once, then left alone.
+    with session_factory() as s:
+        s.execute(delete(IceEvent))
+        s.execute(delete(RawSnapshot))
+        s.commit()
+    assert jobs.fill_ice_events(session_factory) == "filled=0/1 remaining=0"
+    assert jobs.fill_ice_events(session_factory) == "nothing to fill"

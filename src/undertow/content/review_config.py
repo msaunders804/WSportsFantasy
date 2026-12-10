@@ -45,6 +45,12 @@ class ReviewConfig:
     shot_tolerance: int = 1  # play-by-play shots vs box score, per team
     shot_map_max_wrong_side: float = 0.10  # share of shots plotted in the shooter's own half
     shot_map_min_located: float = 0.95  # share of shots that have coordinates
+    # Territory: fewer located events than this (or no faceoffs and hits at all) and it is not
+    # shown; a period needs its own minimum to be named in the takeaway.
+    territory_min_events: int = 80
+    territory_min_period_events: int = 25
+    territory_even_gap: int = 4  # percentage points; closer than this is "evenly split"
+    territory_period_gap: int = 15  # a period tilted at least this much gets a sentence
 
     # Skater standouts: a simple, explainable game score.
     standout_weights: dict[str, float] = field(

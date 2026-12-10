@@ -18,6 +18,7 @@ from undertow.content.game_facts import (
     History,
     Shot,
     Skater,
+    Spot,
     Summary,
     Team,
     load_facts,
@@ -530,3 +531,52 @@ def test_momentum_is_shared_when_close_and_absent_without_play_by_play():
     assert review_charts.momentum(replace(facts, shots=[])) is None
     review = gr.build_review(replace(facts, shots=shots_for(facts, 34, 14)))
     assert review.momentum is not None and len(review.momentum.goals) == 5
+
+
+def spots(period, x, count, kind="faceoff"):
+    return tuple(Spot(kind, period, x) for _ in range(count))
+
+
+def test_territory_counts_everything_with_a_place_by_the_end_it_happened_in():
+    facts = game()
+    # Home attacks low x. 1st period: 40 events in the away end, 10 in the middle, 10 in the
+    # home end. 2nd: an even 20 and 20.
+    where = (
+        spots(1, 100, 30) + spots(1, 300, 10) + spots(1, 500, 10, "hit")
+        + spots(2, 150, 20) + spots(2, 450, 20, "hit")
+    )  # fmt: skip
+    shots = attempts(facts.home, True, 1, range(10))  # ten home attempts, plotted at x=300
+    shots = [replace(s, x=100) for s in shots]
+    t = review_charts.territory(replace(facts, shots=shots, spots=where))
+    assert (t.game.home_attack, t.game.middle, t.game.away_attack, t.game.events) == (
+        60,
+        10,
+        30,
+        100,
+    )
+    first, second = t.periods
+    assert (first.label, first.home_attack, first.middle, first.away_attack) == ("1st", 67, 17, 16)
+    assert (second.home_attack, second.middle, second.away_attack) == (50, 0, 50)
+    assert t.takeaway == (
+        f"More of the game was played in {facts.away.short}'s end: 60% of the action was "
+        f"there, against 30% in {facts.home.short}'s. The 1st period tilted the most, with "
+        f"67% of it in {facts.away.short}'s end."
+    )
+    for row in [t.game, *t.periods]:
+        assert row.home_attack + row.middle + row.away_attack == 100
+    assert "possession" not in (t.takeaway + t.summary).lower()
+
+
+def test_territory_is_even_when_close_and_hidden_without_faceoffs_or_enough_events():
+    facts = game()
+    even = spots(1, 100, 50) + spots(1, 500, 48, "hit")
+    t = review_charts.territory(replace(facts, shots=[], spots=even))
+    assert t.takeaway.startswith("The play was split almost evenly: 51%") and "tilted" not in (
+        t.takeaway
+    )
+    assert review_charts.territory(replace(facts, shots=[], spots=spots(1, 100, 30))) is None
+    # Shots alone are not territory: a game stored before faceoffs and hits were kept.
+    shots = shots_for(facts, 60, 60)
+    assert review_charts.territory(replace(facts, shots=shots, spots=())) is None
+    review = gr.build_review(replace(facts, shots=shots_for(facts, 34, 14), spots=even))
+    assert review.territory is not None

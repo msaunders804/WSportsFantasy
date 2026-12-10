@@ -81,6 +81,18 @@ svg .momentum-bar.s-away { fill: var(--primary); }
 svg .momentum-bar.s-home { fill: var(--accent); }
 svg .grid.mid { stroke: var(--text-muted); opacity: 0.8; }
 .swatch.square { border-radius: 2px; }
+.territory .ends { margin: 0 0 var(--space-2) 44px; }
+.terr-row { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.terr-label { flex: none; width: 36px; font-size: 0.78rem; color: var(--text-muted); text-align: right; }
+.terr-row.whole .terr-label { font-size: 0; }
+.terr-bar { flex: 1; display: flex; gap: 2px; height: 18px; border-radius: 9px; overflow: hidden; }
+.terr-row.whole .terr-bar { height: 40px; border-radius: 20px; margin-bottom: 6px; }
+.terr-seg { flex: 0 0 0; min-width: 0; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 0.72rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.terr-row.whole .terr-seg { font-size: 1rem; }
+.terr-seg.s-home { background: var(--accent); }
+.terr-seg.s-away { background: var(--primary); }
+.terr-seg.mid, .swatch.mid { background: var(--border); color: var(--text); }
+.territory .legend { margin: var(--space-3) 0 0; }
 .chart-take { margin: var(--space-2) 0 0; }
 svg .flow-goal, svg .map-goal { stroke: var(--surface); stroke-width: 2; }
 svg .flow-goal.s-away, svg .map-goal.s-away { fill: var(--primary); }

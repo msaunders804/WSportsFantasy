@@ -520,3 +520,17 @@ The league's public feed has no time of possession and no zone time; those need 
 - **When it shows.** Under the same data check as the game-flow chart: if play-by-play disagrees with the box score, both are hidden.
 - **Also fixed.** The game-flow chart's right margin was too narrow for a label such as "HAM 26", which was cut off.
 
+## 2026-12-10: Territory bar on the Game in Review
+
+A stand-in for zone time, which the feed does not have. It answers "where was the game played?".
+
+- **What it counts.** Everything in a game that has a spot on the ice: shot attempts (on goal and blocked), faceoffs and hits, about 160 a game. Each is put in one of three parts by its x position: the away team's end (home attacking, x under 225), the middle, or the home team's end (x over 375). The lines are the blue lines the shot map already draws.
+- **Why the locations can be trusted.** Checked across 289 games: of shots taken within eight seconds after a faceoff at one end, 90% were by the team attacking that end, so faceoffs and hits are in the same frame as shots (home attacks low x in every period). The feed's faceoff `location_id` is not: it follows the physical rink and flips each period, so it is not used.
+- **Events, not minutes.** The share is of events, and the page says so. It is called Territory, never zone time or possession.
+- **New table `ice_event`** (migration 0018) for faceoffs and hits, written with the rest of play-by-play. The feed's faceoff ids repeat within a game, so rows are keyed by their position in the event list.
+- **Old games** are filled by a worker job, `fill_ice_events`, from the play-by-play responses already in `raw_snapshot`. It makes no requests. All 289 local games took 13 seconds; after that each hourly run is one query.
+- **When it shows.** Only when the game has faceoffs or hits stored and at least 80 located events, and under the same checks as the shot map (a game whose shot locations look wrong gets no territory bar either). Shots alone are never shown as territory.
+- **The words.** Templated: the two ends' shares, or "split almost evenly" inside four points; and the period that tilted most when one did by at least 15 points on at least 25 events.
+- **Layout.** Home attacking is on the left, as on the shot map.
+- **Migration order.** 0018 follows 0017 (`social_post`), so this branch includes the Facebook posting branch.
+

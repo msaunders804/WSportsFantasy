@@ -142,6 +142,32 @@
     </figure>
     {% endif %}
 
+    {% if r.territory %}
+    {% set t = r.territory %}
+    <h2 class="squiggle">Territory{{ help(tips.territory) }}</h2>
+    <p class="muted">Where the game was played.</p>
+    <p class="chart-take">{{ t.takeaway }}</p>
+    <figure class="chart territory">
+      <div class="ends" aria-hidden="true"><span>◀ {{ t.home_name }} attacking</span><span>{{ t.away_name }} attacking ▶</span></div>
+      {% for row in [t.game] + t.periods %}
+      <div class="terr-row{{ ' whole' if loop.first }}">
+        <span class="terr-label">{{ row.label }}</span>
+        <div class="terr-bar" role="img" aria-label="{{ row.label }}: {{ row.home_attack }}% in {{ t.away_name }}'s end, {{ row.middle }}% in the middle, {{ row.away_attack }}% in {{ t.home_name }}'s end">
+          <span class="terr-seg s-home" style="flex-grow: {{ row.home_attack }}">{% if row.home_attack >= 12 %}{{ row.home_attack }}%{% endif %}</span>
+          <span class="terr-seg mid" style="flex-grow: {{ row.middle }}">{% if loop.first and row.middle >= 12 %}{{ row.middle }}%{% endif %}</span>
+          <span class="terr-seg s-away" style="flex-grow: {{ row.away_attack }}">{% if row.away_attack >= 12 %}{{ row.away_attack }}%{% endif %}</span>
+        </div>
+      </div>
+      {% endfor %}
+      <ul class="legend" aria-hidden="true">
+        <li><span class="swatch square s-home"></span>In {{ t.away_name }}'s end</li>
+        <li><span class="swatch square mid"></span>Middle of the ice</li>
+        <li><span class="swatch square s-away"></span>In {{ t.home_name }}'s end</li>
+      </ul>
+      <figcaption class="muted fine">{{ t.summary }}</figcaption>
+    </figure>
+    {% endif %}
+
     {% if r.shot_map %}
     <h2 class="squiggle">Shot map</h2>
     <p class="muted">Where each shot on goal was taken from. The closer to the net, the more dangerous the shot tends to be.</p>

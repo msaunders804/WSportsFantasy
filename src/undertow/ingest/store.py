@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from undertow.data.models import (
     Game,
     GoalieGameStats,
+    IceEvent,
     PenaltyEvent,
     Player,
     ProTeam,
@@ -249,3 +250,17 @@ def upsert_play_by_play(session: Session, pbp: PlayByPlayDTO, history_only: bool
     session.flush()
     session.add_all(ShotEvent(game_id=pbp.game_id, **asdict(s)) for s in pbp.shots)
     session.add_all(PenaltyEvent(game_id=pbp.game_id, **asdict(p)) for p in pbp.penalties)
+    replace_ice_events(session, pbp, history_only, players_done=True)
+
+
+def replace_ice_events(
+    session: Session, pbp: PlayByPlayDTO, history_only: bool = False, players_done: bool = False
+) -> int:
+    """Replace this game's faceoff and hit rows only (idempotent). Used on its own to fill them
+    in from a stored response for games whose shots were saved before these rows existed."""
+    if not players_done:
+        ensure_players(session, pbp.players, history_only=history_only)
+    session.execute(delete(IceEvent).where(IceEvent.game_id == pbp.game_id))
+    session.flush()
+    session.add_all(IceEvent(game_id=pbp.game_id, **asdict(e)) for e in pbp.ice_events)
+    return len(pbp.ice_events)

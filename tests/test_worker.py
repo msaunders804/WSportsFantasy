@@ -14,6 +14,7 @@ def test_scheduler_has_heartbeat_and_the_draft_clock_even_without_a_feed():
         "matchup_status",
         "store_predictions",
         "store_season_odds",
+        "fill_ice_events",
     }
 
 
@@ -37,6 +38,7 @@ def test_ingestion_jobs_registered_only_when_a_feed_is_given():
         "matchup_status",
         "store_predictions",
         "store_season_odds",
+        "fill_ice_events",
     }
 
 

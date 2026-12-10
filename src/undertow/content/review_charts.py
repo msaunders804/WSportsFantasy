@@ -1,11 +1,13 @@
 """Chart geometry for the game review, worked out here so the template only draws. Pure.
 
-Three charts, all from play-by-play shots:
+Four pictures, all from play-by-play:
 
 - Game flow: each team's running count of shots on goal across the game, with goals marked.
 - Momentum: minute by minute, which team had more shot attempts (on goal or blocked) in the
   few minutes around it. A stand-in for "who was pressing"; the feed has no possession or
   zone time, and no shots that missed the net (docs/feed.md).
+- Territory: the share of everything with a location (shot attempts, faceoffs, hits) that
+  happened in each third of the ice. A stand-in for zone time, which the feed does not have.
 - Shot map: where each shot on goal was taken from, on a rink drawn to the feed's own
   600 x 300 coordinate space (home team attacks the left end; docs/feed.md).
 
@@ -16,6 +18,7 @@ All are sized for a phone first (the flow chart's view box is 360 units wide, so
 from dataclasses import dataclass
 
 from undertow.content.game_facts import PERIOD_SECONDS, GameFacts, Shot, clock, period_label
+from undertow.content.review_config import CONFIG, ReviewConfig
 
 OVERTIME_SECONDS = 5 * 60
 
@@ -397,6 +400,104 @@ def momentum(facts: GameFacts) -> Momentum | None:
         home_minutes=sum(1 for g in gaps if g < 0),
         minutes=len(gaps),
         takeaway=_takeaway(facts, gaps, end),
+        summary=summary,
+    )
+
+
+# The blue lines, in the feed's 600-wide frame (the shot map draws them at the same places).
+# The home team attacks toward low x in every period (docs/feed.md).
+HOME_ATTACKS_BELOW, AWAY_ATTACKS_ABOVE = 225, 375
+
+
+@dataclass(frozen=True)
+class TerritoryRow:
+    label: str  # "Whole game", "1st", "2nd", ...
+    home_attack: int  # % of the action in the away team's end (home attacking), left of bar
+    middle: int
+    away_attack: int  # % in the home team's end (away attacking), right of bar
+    events: int
+
+
+@dataclass(frozen=True)
+class Territory:
+    home_code: str
+    away_code: str
+    home_name: str
+    away_name: str
+    game: TerritoryRow
+    periods: list[TerritoryRow]
+    takeaway: str
+    summary: str
+
+
+def _percentages(counts: tuple[int, int, int]) -> tuple[int, int, int]:
+    """Whole percentages that add up to 100 (largest remainders get the spare points)."""
+    total = sum(counts)
+    exact = [100 * c / total for c in counts]
+    whole = [int(v) for v in exact]
+    spare = sorted(range(3), key=lambda i: exact[i] - whole[i], reverse=True)
+    for i in spare[: 100 - sum(whole)]:
+        whole[i] += 1
+    return whole[0], whole[1], whole[2]
+
+
+def _territory_row(label: str, xs: list[int]) -> TerritoryRow:
+    low = sum(1 for x in xs if x < HOME_ATTACKS_BELOW)
+    high = sum(1 for x in xs if x > AWAY_ATTACKS_ABOVE)
+    home_attack, middle, away_attack = _percentages((low, len(xs) - low - high, high))
+    return TerritoryRow(label, home_attack, middle, away_attack, len(xs))
+
+
+def territory(facts: GameFacts, config: ReviewConfig = CONFIG) -> Territory | None:
+    """Where the game was played: the share of located shot attempts, faceoffs and hits in each
+    third of the ice. None without faceoffs and hits, or with too few events to say."""
+    located = [(s.period, s.x) for s in facts.shots if s.x is not None]
+    located += [(s.period, s.x) for s in facts.spots]
+    if not facts.spots or len(located) < config.territory_min_events:
+        return None
+    game = _territory_row("Whole game", [x for _, x in located])
+    periods = []
+    for period in sorted({p for p, _ in located}):
+        xs = [x for p, x in located if p == period]
+        if xs:
+            periods.append(_territory_row(period_label(period), xs))
+
+    home, away = facts.home, facts.away
+    # More action in the away team's end means the home team had the territory.
+    if abs(game.home_attack - game.away_attack) < config.territory_even_gap:
+        takeaway = (
+            f"The play was split almost evenly: {game.home_attack}% of the action was in "
+            f"{away.short}'s end and {game.away_attack}% in {home.short}'s."
+        )
+    else:
+        pinned, other = (away, home) if game.home_attack > game.away_attack else (home, away)
+        most = max(game.home_attack, game.away_attack)
+        least = min(game.home_attack, game.away_attack)
+        takeaway = (
+            f"More of the game was played in {pinned.short}'s end: {most}% of the action "
+            f"was there, against {least}% in {other.short}'s."
+        )
+    countable = [r for r in periods if r.events >= config.territory_min_period_events]
+    if countable:
+        tilted = max(countable, key=lambda r: abs(r.home_attack - r.away_attack))
+        if abs(tilted.home_attack - tilted.away_attack) >= config.territory_period_gap:
+            pinned = away if tilted.home_attack > tilted.away_attack else home
+            share = max(tilted.home_attack, tilted.away_attack)
+            name = tilted.label if "OT" in tilted.label else f"The {tilted.label} period"
+            takeaway += f" {name} tilted the most, with {share}% of it in {pinned.short}'s end."
+    summary = (
+        f"Each bar splits the action into three parts: in {away.short}'s end "
+        f"({home.short} attacking), in the middle of the ice, and in {home.short}'s end "
+        f"({away.short} attacking). Counted from {game.events} shot attempts, faceoffs and hits."
+    )
+    return Territory(
+        home_code=home.code,
+        away_code=away.code,
+        home_name=home.short,
+        away_name=away.short,
+        game=game,
+        periods=periods,
+        takeaway=takeaway,
         summary=summary,
     )
 
