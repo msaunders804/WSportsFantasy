@@ -16,7 +16,7 @@
 <section class="game-hero">
   {% include "partials/wave.html" %}
   <div class="wrap rec-wrap">
-    <p class="eyebrow">Record book</p>
+    <p class="eyebrow">PWHL · Record book</p>
     <h1>Has that ever happened before?</h1>
     <p class="lede">The PWHL's single-game records, who holds them, and the night each one was set. We check every game against the book as soon as it ends.{{ help(tip) }}</p>
     {% if book.games %}<p class="rec-stamp">{{ book.games }} regular-season games, from {{ book.first_day.strftime("%B %Y") }} to {{ book.last_day.strftime("%B") }} {{ book.last_day.day }}, {{ book.last_day.year }}.</p>{% endif %}

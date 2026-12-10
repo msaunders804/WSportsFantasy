@@ -16,7 +16,7 @@
     <div class="team-head">
       {{ logo_code(t.club.code, logos, "xl", link=False) }}
       <div>
-        <p class="eyebrow">{% if t.club.conference %}{{ t.club.conference }}ern Conference{% else %}PWHL{% endif %}</p>
+        <p class="eyebrow">PWHL{% if t.club.conference %} · {{ t.club.conference }}ern Conference{% endif %}</p>
         <h1>{{ t.club.name }}</h1>
       </div>
     </div>

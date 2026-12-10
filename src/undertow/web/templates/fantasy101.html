@@ -6,14 +6,17 @@
   <div class="wrap page">
     {% if signups_open %}
     <a class="crumb-back" href="/fantasy">‹ Back to fantasy</a>
-    {% else %}
+    {% endif %}
+    <span class="eyebrow">PWHL fantasy</span>
+    <h1>Fantasy 101</h1>
+    <p class="muted">Never played fantasy sports before? This page is for you. Here's everything about how our PWHL leagues work, in plain English.</p>
+    {% if not signups_open %}
+    {# After the heading, so the page opens with what it is, not with what is closed. #}
     <aside class="closed-note" aria-label="Sign-ups are closed">
       <strong>Sign-ups are closed for this season.</strong>
       <span>This season's leagues are set and the games are under way. Join us next year: follow <a href="https://www.tiktok.com/@undertowsports">TikTok</a> or <a href="https://www.instagram.com/undertowsports">Instagram</a> and you will hear first when sign-ups reopen.</span>
     </aside>
     {% endif %}
-    <h1>Fantasy 101</h1>
-    <p class="muted">Never played fantasy sports before? This page is for you. Here's everything about how our PWHL leagues work, in plain English.</p>
 
     <nav class="toc" aria-label="On this page">
       <span class="toc-label">On this page</span>
