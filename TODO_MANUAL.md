@@ -8,7 +8,7 @@ Updated Oct 14, 2026. Phase numbers refer to [Plan.MD](Plan.MD). Decisions alrea
 - Phase 0 (feed discovery), Phase 1 (skeleton, PR #1) and Phase 2 (ingestion, worker jobs, scoring engine, PR #2) are built.
 
 ## Do now
-1. **GitHub token scope** (blocks CI): run `gh auth refresh -s workflow`, then tell me. I will move `ci/ci.yml.pending` to `.github/workflows/ci.yml`.
+1. ~~GitHub token scope~~ Done Dec 10, 2026: CI runs from `.github/workflows/ci.yml`.
 2. **Review and merge** PR #1, then PR #2 (retarget each to `main` after its parent merges). Phase 0 is on branch `phase-0-feed-discovery` and has no PR yet.
 3. **Repo settings:** confirm the repo is private, protect `main`, enable GitHub Actions, add collaborators if any.
 
