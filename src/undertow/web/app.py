@@ -391,7 +391,8 @@ def create_app() -> FastAPI:
         except Exception:
             response.status_code = 503
             return {"status": "error", "db": False}
-        return {"status": "ok", "db": True}
+        # The commit lets the post-deploy check wait for the release it is meant to test.
+        return {"status": "ok", "db": True, "commit": get_settings().railway_git_commit_sha[:12]}
 
     return app
 

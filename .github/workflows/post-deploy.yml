@@ -1,0 +1,36 @@
+name: Post-deploy check
+# After every merge to main, wait for Railway to release that commit, then fetch the pages that
+# matter. A failure emails whoever merged (GitHub's own notification). Also runs every six hours
+# as a plain "is the site up" check, and by hand from the Actions tab.
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: post-deploy
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  SITE: https://undertowsports.com
+
+jobs:
+  check-site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Wait for the release, then check the site
+        if: github.event_name == 'push'
+        run: python scripts/check_site.py "$SITE" --commit "${{ github.sha }}" --wait 1200
+      - name: Check the site
+        if: github.event_name != 'push'
+        run: python scripts/check_site.py "$SITE"
