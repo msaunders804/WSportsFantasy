@@ -317,3 +317,9 @@ table.data .mark-sm:not(:has(img)) { width: auto; height: auto; margin-right: 8p
   section.block.after-hero { padding-top: 0; }
   section.block.after-hero .wrap > h2:first-child { margin-top: var(--space-3); }
 }
+
+/* Wider screens had the same empty band under a page's opening, a little less of it. */
+@media (min-width: 641px) {
+  .game-hero { padding-bottom: var(--space-6); }
+  section.block.after-hero .wrap > h2:first-child { margin-top: var(--space-4); }
+}

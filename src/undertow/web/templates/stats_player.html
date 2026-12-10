@@ -13,7 +13,7 @@
     <div class="player-head">
       {{ face(p.player_id, p.name, "xl") }}
       <div>
-        <p class="eyebrow">{{ data.season_name }}</p>
+        <p class="eyebrow">PWHL · {{ data.season_name }}</p>
         <h1>{{ p.name }}</h1>
         <p class="player-team">{{ logo_code(p.team, logos, "md") }}<span>{{ "Goalie" if goalie else ("Forward" if p.pos == "F" else "Defender") }} · {{ p.team }}</span></p>
       </div>

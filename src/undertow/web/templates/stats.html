@@ -19,7 +19,7 @@
 <section class="game-hero">
   {% include "partials/wave.html" %}
   <div class="wrap wide">
-    <p class="eyebrow">Stats</p>
+    <p class="eyebrow">PWHL · Stats</p>
     <h1>{{ data.season_name }}: stats and fantasy points</h1>
     <p class="lede muted">{% if data.is_current %}Here is how every player is scoring in fantasy this season so far, using our standard scoring.{% else %}Here is how every player would have scored in fantasy in the {{ data.season_name }}, using our standard scoring.{% endif %} {{ data.games }} {{ "game" if data.games == 1 else "games" }}, {{ data.skaters | length }} skaters and {{ data.goalies | length }} goalies who played.</p>
     {% if data.through %}<p class="muted fine">{% if data.is_current %}Updated through the games of{% else %}Final totals. Last game:{% endif %} {{ data.through.strftime("%B") }} {{ data.through.day }}, {{ data.through.year }}.</p>{% endif %}

@@ -633,3 +633,10 @@ Undertow says it is for newcomers and had nothing that explained the sport. `/pw
 - **Copy:** the home page and Who we are speak of women's sports, not only the PWHL. The home page's content is still hockey until another league is switched on.
 - **Phones:** less empty room under page openings; the predictions page leads with the first game and moves the early-season note below the list; the stats table fades at its right edge and says it scrolls; each record in the record book is a card.
 
+## 2026-12-10: The rest of the design review
+
+- **Where am I:** with a league's pages inside a menu, every PWHL page's small label above its heading now starts with the league ("PWHL · Stats", "PWHL · Record book"), the way the shared league pages already did. The games page no longer has the season typed into its label.
+- **Fantasy 101** opens with its label, heading and one-line summary; the "sign-ups are closed" notice comes after them.
+- **Footer:** the links are a wrapping row, each 44px tall, in place of one sentence of small underlined text. Log in is the last of them.
+- **Empty band under page openings:** reduced on wider screens too.
+
