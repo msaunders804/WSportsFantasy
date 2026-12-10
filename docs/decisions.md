@@ -554,3 +554,22 @@ The stretch repair above left 12 games hidden, 10 of them for one reason: a sing
 - **Said on the page.** The note names the goal by its time.
 - **Result on stored games.** The rule moved goals in 9 games, all already hidden. Location charts are now hidden in 4 of 289 games (down from 21 before either repair); those 4 have more than 10% of shots scattered at the wrong end with no clear stretch.
 
+## 2026-12-10: Competitions (one site, many leagues)
+
+Undertow is to cover more leagues than the PWHL (next: LOVB volleyball, Unrivaled and Upshot basketball). Megan's decisions: one website, one database, one worker whose league jobs can be split out later by a setting; every league under its own address prefix (`/pwhl/...`), with the old hockey addresses redirecting.
+
+- **`competition` table** (migration 0019). Called competition because `league` is a fantasy league. The PWHL is row 1.
+- **`competition_id` and `source_id`** on `season`, `pro_team`, `player`, `game`. `source_id` is the source's own id as text (some sources use UUIDs); `(competition_id, source_id)` is unique.
+- **Ids do not change.** PWHL rows keep the HockeyTech integer as primary key, so no foreign key, link or test moves. Rows for any other competition take ids from the sequence `league_entity_id_seq`, which starts at 10,000,000.
+- **The database default for `competition_id` is the PWHL.** Hockey code, fixtures and raw SQL written before competitions existed keep working unchanged. Code for any other competition always sets it.
+- **Additive only.** No table or column was renamed. `game.home_goals` / `away_goals` hold the score in the sport's own unit (goals, sets won, points); the model exposes them as `home_score` / `away_score` too.
+- **Tables any competition can use:** `game_segment` (score by set, quarter or period), `player_game_line` and `team_game_line` (box score lines as JSON; keys and labels come from the league's spec). Hockey keeps its typed tables.
+- **Every hockey read that had no league filter now has one** (teams, upcoming games, regular seasons, the current season, the active player pool, live polling and reconciling). Reads already limited to a season id were left alone: a season belongs to one competition.
+- **Not done, on purpose:** a unique index on one current season per competition and on team code per competition. The live database cannot be inspected from here, and a failed index would stop a deploy; lookups filter by competition instead.
+- **Downgrade** removes the columns and tables, and refuses to run if another competition has rows.
+- **File move:** `RawSnapshot`, `JobRun` and `SocialPost` are in `data/models/core.py`; the tables are unchanged.
+
+## 2026-12-10: LOVB data: not without permission
+
+The check that the plan required before any LOVB code (docs/feed_lovb.md). The data is well structured, but LOVB's terms forbid automated collection and use of their marks without written permission. So: no LOVB results reader is built. Open to Megan: ask LOVB for permission; show the schedule from LOVB's own calendar feed; enter results by hand.
+

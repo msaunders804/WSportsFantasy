@@ -23,6 +23,7 @@ from undertow.data.models import (
     Player,
     User,
 )
+from undertow.data.models.competition import PWHL_ID
 from undertow.data.models.fantasy import LEAGUE_KINDS
 from undertow.fantasy import auth, league_rules
 from undertow.fantasy.league_rules import LeagueSettingsData
@@ -46,7 +47,11 @@ class PermissionDenied(LeagueError):
 def active_player_pool(session: Session) -> int:
     """Rosterable players in the real league, used for the pool-size warning."""
     return (
-        session.scalar(select(func.count()).select_from(Player).where(Player.status == "active"))
+        session.scalar(
+            select(func.count())
+            .select_from(Player)
+            .where(Player.status == "active", Player.competition_id == PWHL_ID)
+        )
         or 0
     )
 

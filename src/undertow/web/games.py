@@ -18,6 +18,7 @@ from undertow.content import game_review, takes
 from undertow.content.storylines import TIPS
 from undertow.data import get_session
 from undertow.data.models import ProTeam
+from undertow.data.models.competition import PWHL_ID
 from undertow.predict import read as predictions
 
 router = APIRouter()
@@ -83,7 +84,9 @@ def story_faces(review: game_review.GameReview, ids: dict[str, int]) -> dict[str
 def team_logos(session: Session) -> dict[int, str]:
     return {
         team_id: url
-        for team_id, url in session.execute(select(ProTeam.id, ProTeam.logo_url))
+        for team_id, url in session.execute(
+            select(ProTeam.id, ProTeam.logo_url).where(ProTeam.competition_id == PWHL_ID)
+        )
         if url
     }
 
@@ -91,7 +94,11 @@ def team_logos(session: Session) -> dict[int, str]:
 def logos_by_code(session: Session) -> dict[str, str]:
     """Team code to logo, for pages whose rows carry a team code and not a team id."""
     return {
-        code: url for code, url in session.execute(select(ProTeam.code, ProTeam.logo_url)) if url
+        code: url
+        for code, url in session.execute(
+            select(ProTeam.code, ProTeam.logo_url).where(ProTeam.competition_id == PWHL_ID)
+        )
+        if url
     }
 
 

@@ -23,6 +23,7 @@ from undertow.data.models import (
     Season,
     SkaterGameStats,
 )
+from undertow.data.models.competition import PWHL_ID
 from undertow.fantasy import draft, stat_lines
 from undertow.fantasy.scoring import ScoringConfig, score_goalie, score_skater
 
@@ -44,10 +45,14 @@ def history_season_ids(session: Session, before_season_id: int | None = None) ->
     """
     if before_season_id is None:
         before_season_id = session.scalar(
-            select(Season.id).where(Season.is_current).order_by(Season.id.desc()).limit(1)
+            select(Season.id)
+            .where(Season.is_current, Season.competition_id == PWHL_ID)
+            .order_by(Season.id.desc())
+            .limit(1)
         )
     has_stats = select(Game.season_id).join(SkaterGameStats, SkaterGameStats.game_id == Game.id)
     query = select(Season.id).where(
+        Season.competition_id == PWHL_ID,
         Season.is_playoff.is_(False),
         Season.name.ilike("%regular season%"),
         Season.id.in_(has_stats),

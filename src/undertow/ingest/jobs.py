@@ -12,6 +12,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from undertow.data.models import Game, IceEvent, JobRun, ShotEvent
+from undertow.data.models.competition import PWHL_ID
 from undertow.ingest import store, sync
 from undertow.ingest.feed import Feed, play_by_play_urls
 from undertow.ingest.parsing import parse_play_by_play
@@ -104,6 +105,7 @@ def live_game_ids(session: Session, now: datetime) -> list[int]:
     return list(
         session.scalars(
             select(Game.id).where(
+                Game.competition_id == PWHL_ID,
                 # Also games the schedule calls final but whose box score we have not captured yet.
                 or_(Game.status != "final", Game.final_at.is_(None)),
                 Game.start_utc <= now + LIVE_WINDOW_BEFORE,
@@ -133,7 +135,9 @@ def reconcile_finals(
             g.id
             for g in session.scalars(
                 select(Game).where(
-                    Game.final_at.is_not(None), Game.reconcile_count < len(RECONCILE_DELAYS)
+                    Game.competition_id == PWHL_ID,
+                    Game.final_at.is_not(None),
+                    Game.reconcile_count < len(RECONCILE_DELAYS),
                 )
             )
             if now >= g.final_at + RECONCILE_DELAYS[g.reconcile_count]

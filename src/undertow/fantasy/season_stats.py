@@ -24,6 +24,7 @@ from undertow.data.models import (
     Season,
     SkaterGameStats,
 )
+from undertow.data.models.competition import PWHL_ID
 from undertow.fantasy import stat_lines
 from undertow.fantasy.scoring import ScoringConfig, score_goalie, score_skater
 from undertow.fantasy.season_calendar import eastern_date
@@ -168,6 +169,7 @@ def regular_seasons_with_stats(session: Session) -> list[tuple[int, str]]:
     rows = session.execute(
         select(Season.id, Season.name)
         .where(
+            Season.competition_id == PWHL_ID,
             Season.is_playoff.is_(False),
             Season.name.ilike("%regular season%"),
             Season.id.in_(has_stats),

@@ -16,6 +16,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from undertow.data.models.competition import PWHL_ID
 from undertow.predict.standings import TeamLine, rank, table
 
 EASTERN = ZoneInfo("America/New_York")
@@ -148,7 +149,12 @@ def count(n: int, word: str, plural: str | None = None) -> str:
 
 
 def clubs(session: Session) -> dict[int, Club]:
-    rows = session.execute(text("SELECT id, code, name, city, conference FROM pro_team"))
+    rows = session.execute(
+        text(
+            "SELECT id, code, name, city, conference FROM pro_team "
+            f"WHERE competition_id = {PWHL_ID}"
+        )
+    )
     return {r.id: Club(r.id, r.code, r.name, r.city or "", r.conference or "") for r in rows}
 
 

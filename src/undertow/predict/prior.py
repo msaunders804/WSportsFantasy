@@ -29,6 +29,7 @@ from statistics import mean
 from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
+from undertow.data.models.competition import PWHL_ID
 from undertow.predict.game_model import League, calibrate_league
 
 PRIOR_PATH = Path(__file__).parent / "prior_2026_27.json"
@@ -459,7 +460,10 @@ def build_live(conn: Connection) -> dict:
     hist = league_history(conn, seasons)
     league = league_from_history(hist)
     teams = team_priors_for(conn, LIVE_HISTORY, current_rosters(conn))
-    codes = {r["id"]: r["code"] for r in _rows(conn, "SELECT id, code FROM pro_team")}
+    codes = {
+        r["id"]: r["code"]
+        for r in _rows(conn, f"SELECT id, code FROM pro_team WHERE competition_id = {PWHL_ID}")
+    }
     return {
         "what": "Preseason team ratings and league constants for the game model. Derived "
         "numbers only. Written by undertow.predict.prior; do not edit by hand.",
