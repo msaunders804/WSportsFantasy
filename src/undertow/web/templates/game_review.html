@@ -164,7 +164,7 @@
         <li><span class="swatch square mid"></span>Middle of the ice</li>
         <li><span class="swatch square s-away"></span>In {{ t.home_name }}'s end</li>
       </ul>
-      <figcaption class="muted fine">{{ t.summary }}</figcaption>
+      <figcaption class="muted fine">{{ t.summary }}{% if r.location_note %} {{ r.location_note }}{% endif %}</figcaption>
     </figure>
     {% endif %}
 
@@ -193,7 +193,7 @@
         {% for d in r.shot_map.dots %}<circle class="{{ 'map-goal' if d.goal else 'map-shot' }} s-{{ d.side }}" cx="{{ d.x }}" cy="{{ d.y }}" r="{{ 10 if d.goal else 7 }}"><title>{{ d.label }}</title></circle>{% endfor %}
       </svg>
       <div class="ends" aria-hidden="true"><span>◀ {{ r.home.short }} shot at this end</span><span>{{ r.away.short }} shot at this end ▶</span></div>
-      <figcaption class="muted fine">{{ r.shot_map.summary }}</figcaption>
+      <figcaption class="muted fine">{{ r.shot_map.summary }}{% if r.location_note %} {{ r.location_note }}{% endif %}</figcaption>
     </figure>
     {% endif %}
 

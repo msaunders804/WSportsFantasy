@@ -13,7 +13,8 @@ from datetime import datetime
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from undertow.content import records
+from undertow.content import location_repair, records
+from undertow.content.location_repair import Fix
 from undertow.content.records import RecordEvent
 from undertow.data.models import (
     Game,
@@ -206,6 +207,7 @@ class Spot:
     kind: str  # faceoff / hit
     period: int
     x: int
+    seconds: int = 0  # elapsed in the period
 
 
 @dataclass(frozen=True)
@@ -272,6 +274,9 @@ class GameFacts:
     records_settled: bool = True
     # Faceoffs and hits that have a location; empty for a game stored before these were kept.
     spots: tuple[Spot, ...] = ()
+    # Stretches whose locations the arena entered at the wrong end and we turned back
+    # (`content/location_repair.py`). `shots` and `spots` above are already corrected.
+    location_fixes: tuple[Fix, ...] = ()
 
     def team(self, team_id: int) -> Team:
         return self.home if team_id == self.home.id else self.away
@@ -648,13 +653,27 @@ def load_facts(session: Session, game_id: int) -> GameFacts | None:
     ]
 
     spots = tuple(
-        Spot(kind, period, x)
-        for kind, period, x in session.execute(
-            select(IceEvent.kind, IceEvent.period, IceEvent.x)
+        Spot(kind, period, x, seconds)
+        for kind, period, x, seconds in session.execute(
+            select(IceEvent.kind, IceEvent.period, IceEvent.x, IceEvent.period_seconds)
             .where(IceEvent.game_id == game_id, IceEvent.x.is_not(None))
             .order_by(IceEvent.seq)
         )
     )
+    shots, spots, location_fixes = location_repair.repair(shots, spots)
+    if location_fixes:
+        log.info(
+            "game %s: turned around %s shot attempts and %s faceoffs and hits entered at the "
+            "wrong end (%s)",
+            game_id,
+            sum(f.shots for f in location_fixes),
+            sum(f.others for f in location_fixes),
+            ", ".join(
+                f"period {f.period} {clock(f.start)} to "
+                f"{'the end' if f.end is None else clock(f.end)}"
+                for f in location_fixes
+            ),
+        )
 
     summary = None
     snapshot = store.latest_snapshot(session, game_summary_urls(game_id))
@@ -700,4 +719,5 @@ def load_facts(session: Session, game_id: int) -> GameFacts | None:
         records=record_events,
         records_settled=records_settled,
         spots=spots,
+        location_fixes=location_fixes,
     )

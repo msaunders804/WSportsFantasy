@@ -27,7 +27,9 @@ from undertow.content.game_facts import (
     SeriesGame,
     Skater,
     Team,
+    clock,
     load_facts,
+    period_label,
     venue_name,
 )
 from undertow.content.review_checks import Checks, check
@@ -127,6 +129,7 @@ class GameReview:
     flow: review_charts.FlowChart | None
     momentum: review_charts.Momentum | None
     territory: review_charts.Territory | None
+    location_note: str  # says so when shot locations were corrected; else empty
     shot_map: review_charts.ShotMap | None
     box: list[tuple[Team, list[Skater]]] | None
     updated: str  # when the box score behind this page was last fetched
@@ -250,6 +253,36 @@ def _shootout_text(facts: GameFacts) -> str:
     return text + " The final score adds one goal for the shootout winner."
 
 
+def location_note(facts: GameFacts) -> str:
+    """The sentence under the location charts when part of the game was entered at the wrong
+    end at the arena and we turned it back (`content/location_repair.py`)."""
+    if not facts.location_fixes:
+        return ""
+
+    def stretch(fix) -> str:
+        label = period_label(fix.period)
+        name = "overtime" if "OT" in label else f"the {label} period"
+        if fix.whole_period:
+            return f"all of {name}"
+        if fix.start == 0:
+            return f"the first {clock(fix.end)} of {name}"
+        if fix.end is None:
+            return f"{name} from {clock(fix.start)} on"
+        return f"{name} from {clock(fix.start)} to {clock(fix.end)}"
+
+    parts = [stretch(f) for f in facts.location_fixes]
+    where = parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " and " + parts[-1]
+    verb = "was" if len(parts) == 1 else "were"
+    shots = sum(f.shots for f in facts.location_fixes)
+    what = "that 1 shot attempt" if shots == 1 else f"those {shots} shot attempts"
+    if any(f.others for f in facts.location_fixes):
+        what += ", and the faceoffs and hits with them,"
+    return (
+        f"Corrected: at the arena, {where} {verb} entered at the wrong end of the ice, so we "
+        f"turned {what} around. Everything else is as recorded."
+    )
+
+
 def build_review(facts: GameFacts, config: ReviewConfig = CONFIG) -> GameReview:
     """Facts to a page-ready review. Pure."""
     checks = check(facts, config)
@@ -312,6 +345,7 @@ def build_review(facts: GameFacts, config: ReviewConfig = CONFIG) -> GameReview:
         flow=review_charts.flow_chart(facts) if show_flow else None,
         momentum=review_charts.momentum(facts) if show_flow else None,
         territory=(review_charts.territory(facts) if show_flow and checks.ok("shot_map") else None),
+        location_note=location_note(facts) if show_flow and checks.ok("shot_map") else "",
         shot_map=review_charts.shot_map(facts) if show_flow and checks.ok("shot_map") else None,
         box=box,
         updated=f"{day_text(fetched)}, {time_text(fetched)}" if fetched else "",
