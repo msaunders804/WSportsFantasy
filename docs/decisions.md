@@ -493,3 +493,16 @@ Megan wants Facebook to be the most automated channel: static images and stats, 
 - **The picture cache does not remember misses**, keys on the parsed date, and drops its oldest entry when full instead of everything.
 - **Logos are fetched together under one four-second deadline** per picture, off the request thread; whatever has not arrived is drawn as the team code this time and is in memory for the next picture.
 - **`web` takes `PLAYOFF_SPOTS` from `predict.read`**, keeping the rule that `read.py` is the only part of `predict` that `web` imports (this also fixes the same slip in `web/playoffs.py`).
+
+## 2026-12-10: Momentum chart on the Game in Review
+
+The league's public feed has no time of possession and no zone time; those need puck tracking. What it does have is every shot attempt with a time. The momentum chart uses that as a stand-in for "who was pressing".
+
+- **What it counts.** For each minute of the game, every shot attempt (on goal or blocked) from two minutes before that minute to two minutes after it, away minus home. One bar per minute: above the line for the away team, below for the home team, taller for a bigger gap. Goals are dots on the scoring team's side.
+- **Why a five-minute window.** A single minute holds one or two attempts, which is noise. Five minutes is short enough to show a push and long enough to be steady. The window never crosses an intermission.
+- **Why every attempt counts the same.** One rule a reader can check by counting. Weighting by shot danger would make the bars a second opinion on the shot map instead of a picture of pressure.
+- **The words.** A templated takeaway gives the minutes each team had more of the attempts, the even minutes, and the longest spell of at least six minutes in a row. If the two teams are within six minutes of each other the pressure is called shared.
+- **What it is not.** It is never called possession. The "?" note says so, and says that missed shots are not in the feed and that teams which are behind usually shoot more.
+- **When it shows.** Under the same data check as the game-flow chart: if play-by-play disagrees with the box score, both are hidden.
+- **Also fixed.** The game-flow chart's right margin was too narrow for a label such as "HAM 26", which was cut off.
+
