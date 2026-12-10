@@ -1,6 +1,6 @@
 """Real-hockey tables. Primary keys are the HockeyTech IDs (stable integers)."""
 
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal
 
 from sqlalchemy import (
@@ -203,6 +203,29 @@ class PenaltyEvent(Base):
     __table_args__ = (UniqueConstraint("game_id", "feed_id"),)
 
 
+class IceEvent(Base):
+    """A faceoff or a hit from play-by-play. Kept for where on the ice it happened: with shots,
+    these say which end the game was being played in. Coordinates are in the same frame as
+    `shot_event` (home team attacks toward low x; docs/feed.md)."""
+
+    __tablename__ = "ice_event"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    game_id: Mapped[int] = mapped_column(ForeignKey("game.id"))
+    kind: Mapped[str] = mapped_column(String(15))  # faceoff / hit
+    seq: Mapped[int] = mapped_column(Integer)  # position in the feed's event list
+    period: Mapped[int] = mapped_column(Integer)
+    period_seconds: Mapped[int] = mapped_column(Integer)
+    # Faceoff: the team and player that won it, and the player who lost. Hit: who threw it.
+    team_id: Mapped[int | None] = mapped_column(ForeignKey("pro_team.id"))
+    player_id: Mapped[int | None] = mapped_column(ForeignKey("player.id"))
+    other_player_id: Mapped[int | None] = mapped_column(ForeignKey("player.id"))
+    x: Mapped[int | None] = mapped_column(Integer)
+    y: Mapped[int | None] = mapped_column(Integer)
+
+    __table_args__ = (UniqueConstraint("game_id", "seq", name="uq_ice_event_game_seq"),)
+
+
 class RawSnapshot(Base):
     """Bronze layer: every distinct response body, so we can reprocess without refetching."""
 
@@ -231,3 +254,29 @@ class JobRun(Base):
     detail: Mapped[str] = mapped_column(Text, default="")
 
     __table_args__ = (Index("ix_job_run_job_started_at", "job", "started_at"),)
+
+
+def _utcnow() -> datetime:
+    return datetime.now(UTC)
+
+
+class SocialPost(Base):
+    """One row per social post the worker has sent, previewed or failed to send, so nothing goes
+    out twice. Written only by `undertow.content.social_job`. `key` is the post's own stable
+    name (`night-2026-12-08`, `record-371`, `race-2026-12-14`)."""
+
+    __tablename__ = "social_post"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    channel: Mapped[str] = mapped_column(String(30))  # facebook / facebook-preview
+    key: Mapped[str] = mapped_column(String(80))
+    kind: Mapped[str] = mapped_column(String(20))
+    status: Mapped[str] = mapped_column(String(20))  # posted / preview / failed / alert
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    external_id: Mapped[str] = mapped_column(String(100), default="")
+    caption: Mapped[str] = mapped_column(Text, default="")
+    error: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+    __table_args__ = (UniqueConstraint("channel", "key", name="uq_social_post_channel_key"),)

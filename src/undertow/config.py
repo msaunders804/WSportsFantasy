@@ -50,6 +50,13 @@ class Settings(BaseSettings):
     # Serve the public /predictions page even in prod (it is always on outside prod). Keep off in
     # prod until the backtest has been reviewed.
     predictions_enabled: bool = False
+    # Posting to the Facebook Page (see undertow.content.social_job). "off": no job. "preview":
+    # nothing is posted; each post is emailed to ALERT_EMAIL instead. "live": posts are published.
+    facebook_mode: str = "off"
+    facebook_page_id: str = ""
+    # A Page access token with pages_manage_posts. A secret: set it only in the environment.
+    facebook_page_token: str = ""
+
     # Set by Railway on each deploy; recorded with every model run.
     railway_git_commit_sha: str = ""
 

@@ -14,6 +14,7 @@ from undertow.data.models.fantasy import (
 from undertow.data.models.hockey import (
     Game,
     GoalieGameStats,
+    IceEvent,
     JobRun,
     PenaltyEvent,
     Player,
@@ -22,6 +23,7 @@ from undertow.data.models.hockey import (
     Season,
     ShotEvent,
     SkaterGameStats,
+    SocialPost,
 )
 from undertow.data.models.lineup import FantasyWeek, LineupLock, LineupSlot, Matchup
 from undertow.data.models.research import (
@@ -52,6 +54,7 @@ __all__ = [
     "FantasyTeam",
     "Game",
     "GoalieGameStats",
+    "IceEvent",
     "JobRun",
     "LeagueInvite",
     "PenaltyEvent",
@@ -66,6 +69,7 @@ __all__ = [
     "Season",
     "ShotEvent",
     "SkaterGameStats",
+    "SocialPost",
     "TranslationTraining",
     "User",
     "WaitlistSignup",

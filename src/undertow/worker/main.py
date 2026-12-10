@@ -14,6 +14,7 @@ from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
 from undertow.config import get_settings
+from undertow.content import social_job
 from undertow.data import get_engine
 from undertow.data.session import session_factory
 from undertow.fantasy import draft_room, lineups, matchup_jobs, rankings, season_calendar
@@ -155,6 +156,32 @@ def build_scheduler(feed: Feed | None = None) -> BackgroundScheduler:
             max_instances=1,
             coalesce=True,
             next_run_time=datetime.now(UTC),
+        )
+    # Faceoffs and hits for games stored before those rows existed, read from the play-by-play
+    # responses we already hold. No requests; one cheap query once every game is filled.
+    fill_sf = session_factory()
+    scheduler.add_job(
+        jobs.run_job,
+        "interval",
+        hours=1,
+        args=[fill_sf, "fill_ice_events", lambda: jobs.fill_ice_events(fill_sf)],
+        id="fill_ice_events",
+        max_instances=1,
+        coalesce=True,
+        next_run_time=datetime.now(UTC),
+    )
+    if get_settings().facebook_mode in ("preview", "live"):
+        # Posts to the Facebook Page (or, in preview mode, emails what it would have posted).
+        # At most one post per run; it reads only our own tables.
+        social_sf = session_factory()
+        scheduler.add_job(
+            jobs.run_job,
+            "interval",
+            minutes=10,
+            args=[social_sf, "post_social", lambda: social_job.run(social_sf)],
+            id="post_social",
+            max_instances=1,
+            coalesce=True,
         )
     if feed is not None:
         season_ids = get_settings().season_ids

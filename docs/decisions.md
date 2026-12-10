@@ -493,3 +493,44 @@ Megan wants Facebook to be the most automated channel: static images and stats, 
 - **The picture cache does not remember misses**, keys on the parsed date, and drops its oldest entry when full instead of everything.
 - **Logos are fetched together under one four-second deadline** per picture, off the request thread; whatever has not arrived is drawn as the team code this time and is in memory for the next picture.
 - **`web` takes `PLAYOFF_SPOTS` from `predict.read`**, keeping the rule that `read.py` is the only part of `predict` that `web` imports (this also fixes the same slip in `web/playoffs.py`).
+
+## 2026-12-10: Hands-off Facebook posting (stage 2)
+
+The worker can now post to the Facebook Page by itself. It posts exactly what `/share` offers, so there is one source for what is worth posting and how it reads.
+
+- **Three modes, off by default.** `FACEBOOK_MODE` is `off` (no job is scheduled), `preview` (nothing reaches Facebook; each post is emailed to `ALERT_EMAIL` at the moment it would have gone out) or `live`. Preview exists so the timing and wording can be watched for a week or two before anything is public. Previews are remembered under their own channel, so a previewed post still goes out after the switch to live.
+- **When posts go out.** A broken record goes as soon as the game has ended and its box score is in, at any hour. A night of games goes at 8:00 Eastern the next morning, when people read, and only once every game that night is finished. The playoff race goes at 9:00 Eastern on the day its numbers were made. Nothing but a record is posted between 10pm and 8am Eastern.
+- **No backlog floods.** Each kind has a shelf life (record 36 hours, night 30 hours, race 3 days). Switching the job on, or a long outage, never dumps old news onto the Page. One post per run, runs ten minutes apart, record first.
+- **Never twice.** `social_post` (new table, migration 0017) holds one row per channel and post key. A posted key is never sent again. A failed post is retried on later runs, three attempts in all.
+- **Held, not wrong.** A night in which any game review failed a data check is held back; it can still be posted by hand from `/share` after a look.
+- **The token.** `FACEBOOK_PAGE_TOKEN` is a Page access token, set only as a Railway variable on the worker. It is sent in the request body, never in an address, and no error message or log line includes it. If Facebook rejects the token or its permissions (codes 190, 10, 200, 283) the post is not counted as failed; an email goes to `ALERT_EMAIL` at most once a day, and posting resumes on its own when the token is replaced.
+- **How it posts.** One photo post per item through the Pages API (`POST /v27.0/{page-id}/photos` with `url` and `caption`); Facebook fetches the picture from our own `/share/...png` address, so `BASE_URL` on the worker must be the public site address.
+- **Known overlap.** A record game gets two posts: the record card that night and the game-night post the next morning. They show different things (the record against the old mark; the game's storylines), so both stay.
+- **Not verified here.** Nothing has been posted to a real Page from this code; the client is tested against a stand-in. Whether Meta shows posts publicly while its app is in development mode is unconfirmed, which is another reason to start in preview and then check the first live post by eye.
+
+## 2026-12-10: Momentum chart on the Game in Review
+
+The league's public feed has no time of possession and no zone time; those need puck tracking. What it does have is every shot attempt with a time. The momentum chart uses that as a stand-in for "who was pressing".
+
+- **What it counts.** For each minute of the game, every shot attempt (on goal or blocked) from two minutes before that minute to two minutes after it, away minus home. One bar per minute: above the line for the away team, below for the home team, taller for a bigger gap. Goals are dots on the scoring team's side.
+- **Why a five-minute window.** A single minute holds one or two attempts, which is noise. Five minutes is short enough to show a push and long enough to be steady. The window never crosses an intermission.
+- **Why every attempt counts the same.** One rule a reader can check by counting. Weighting by shot danger would make the bars a second opinion on the shot map instead of a picture of pressure.
+- **The words.** A templated takeaway gives the minutes each team had more of the attempts, the even minutes, and the longest spell of at least six minutes in a row. If the two teams are within six minutes of each other the pressure is called shared.
+- **What it is not.** It is never called possession. The "?" note says so, and says that missed shots are not in the feed and that teams which are behind usually shoot more.
+- **When it shows.** Under the same data check as the game-flow chart: if play-by-play disagrees with the box score, both are hidden.
+- **Also fixed.** The game-flow chart's right margin was too narrow for a label such as "HAM 26", which was cut off.
+
+## 2026-12-10: Territory bar on the Game in Review
+
+A stand-in for zone time, which the feed does not have. It answers "where was the game played?".
+
+- **What it counts.** Everything in a game that has a spot on the ice: shot attempts (on goal and blocked), faceoffs and hits, about 160 a game. Each is put in one of three parts by its x position: the away team's end (home attacking, x under 225), the middle, or the home team's end (x over 375). The lines are the blue lines the shot map already draws.
+- **Why the locations can be trusted.** Checked across 289 games: of shots taken within eight seconds after a faceoff at one end, 90% were by the team attacking that end, so faceoffs and hits are in the same frame as shots (home attacks low x in every period). The feed's faceoff `location_id` is not: it follows the physical rink and flips each period, so it is not used.
+- **Events, not minutes.** The share is of events, and the page says so. It is called Territory, never zone time or possession.
+- **New table `ice_event`** (migration 0018) for faceoffs and hits, written with the rest of play-by-play. The feed's faceoff ids repeat within a game, so rows are keyed by their position in the event list.
+- **Old games** are filled by a worker job, `fill_ice_events`, from the play-by-play responses already in `raw_snapshot`. It makes no requests. All 289 local games took 13 seconds; after that each hourly run is one query.
+- **When it shows.** Only when the game has faceoffs or hits stored and at least 80 located events, and under the same checks as the shot map (a game whose shot locations look wrong gets no territory bar either). Shots alone are never shown as territory.
+- **The words.** Templated: the two ends' shares, or "split almost evenly" inside four points; and the period that tilted most when one did by at least 15 points on at least 25 events.
+- **Layout.** Home attacking is on the left, as on the shot map.
+- **Migration order.** 0018 follows 0017 (`social_post`), so this branch includes the Facebook posting branch.
+

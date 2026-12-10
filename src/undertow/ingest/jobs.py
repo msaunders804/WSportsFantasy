@@ -11,9 +11,10 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
-from undertow.data.models import Game, JobRun, ShotEvent
-from undertow.ingest import sync
-from undertow.ingest.feed import Feed
+from undertow.data.models import Game, IceEvent, JobRun, ShotEvent
+from undertow.ingest import store, sync
+from undertow.ingest.feed import Feed, play_by_play_urls
+from undertow.ingest.parsing import parse_play_by_play
 
 log = logging.getLogger(__name__)
 
@@ -177,6 +178,50 @@ def catch_up_play_by_play(
     todo = missing[:PBP_CATCH_UP_LIMIT]
     fetched = _fetch_play_by_play(session_factory, feed, todo)
     return f"play_by_play={fetched}/{len(todo)} missing={len(missing)}"
+
+
+# Games already looked at by `fill_ice_events` in this process whose stored response had no
+# faceoffs or hits, so they are not read again on every run.
+_NO_ICE_EVENTS: set[int] = set()
+ICE_EVENT_FILL_LIMIT = 400
+
+
+def fill_ice_events(session_factory: SessionFactory, limit: int = ICE_EVENT_FILL_LIMIT) -> str:
+    """Fill in faceoffs and hits for games that have shots stored but none of these, from the
+    play-by-play response already saved in `raw_snapshot`. Makes no requests. Newest games
+    first, a bounded number per run; once every game is done a run is one cheap query."""
+    with session_factory() as session:
+        have = select(IceEvent.game_id).distinct()
+        todo = [
+            g
+            for g in session.scalars(
+                select(ShotEvent.game_id)
+                .where(ShotEvent.game_id.not_in(have))
+                .distinct()
+                .order_by(ShotEvent.game_id.desc())
+            )
+            if g not in _NO_ICE_EVENTS
+        ]
+    if not todo:
+        return "nothing to fill"
+    filled = 0
+    for game_id in todo[:limit]:
+        try:
+            with session_factory() as session:
+                snapshot = store.latest_snapshot(session, play_by_play_urls(game_id))
+                count = 0
+                if snapshot is not None and isinstance(snapshot.payload, dict):
+                    pbp = parse_play_by_play(snapshot.payload, game_id)
+                    count = store.replace_ice_events(session, pbp, history_only=True)
+                    session.commit()
+                if count:
+                    filled += 1
+                else:
+                    _NO_ICE_EVENTS.add(game_id)
+        except Exception:
+            log.exception("could not fill faceoffs and hits for game %s", game_id)
+            _NO_ICE_EVENTS.add(game_id)
+    return f"filled={filled}/{min(len(todo), limit)} remaining={max(len(todo) - limit, 0)}"
 
 
 def nightly_resync(

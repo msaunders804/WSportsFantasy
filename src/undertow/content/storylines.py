@@ -51,6 +51,16 @@ TIPS = {
     "own table.",
     "flow": "Each line climbs one step every time that team gets a shot on goal. A steep "
     "stretch means a team was getting a lot of shots. Dots are goals.",
+    "momentum": "Who was pressing, minute by minute. For each minute we count every shot "
+    "attempt, on goal or blocked, from two minutes before it to two minutes after it, and "
+    "show which team had more. It shows where the pressure was, not who had the puck: the "
+    "league's public data does not time possession, and shots that missed the net are not "
+    "recorded. A team that is behind usually shoots more, so pressure and the score can "
+    "disagree.",
+    "territory": "Where the game was played. We take everything in the game that has a spot "
+    "on the ice (every shot attempt, faceoff and hit) and count how much of it happened in "
+    "each team's end and how much in the middle. It is a stand-in for time spent in each "
+    "end: the league's public data does not time that, so this counts events, not minutes.",
     "decision": "Each game has one winning goalie and one losing goalie. A loss in overtime "
     "or a shootout is listed separately because the team still earns a point in the "
     "standings.",

@@ -17,6 +17,7 @@ from undertow.ingest.dto import (
     GameDTO,
     GameStatus,
     GoalieLineDTO,
+    IceEventDTO,
     PenaltyEventDTO,
     PlayByPlayDTO,
     PlayerDTO,
@@ -375,7 +376,8 @@ def _flag(value: Any) -> bool:
 
 
 def parse_play_by_play(payload: dict, game_id: int) -> PlayByPlayDTO:
-    """Shots, blocked shots, penalty shots and penalties from a `pxpverbose` response.
+    """Shots, blocked shots, penalty shots, penalties, faceoffs and hits from a `pxpverbose`
+    response.
 
     A goal appears twice in the feed: as a `shot` (linked by `game_goal_id`) and as a `goal`
     event that carries the power-play / empty-net / short-handed flags. They are merged into
@@ -486,4 +488,46 @@ def parse_play_by_play(payload: dict, game_id: int) -> PlayByPlayDTO:
                 is_penalty_shot=_flag(e.get("penalty_shot")),
             )
         )
-    return PlayByPlayDTO(game_id, shots, penalties, list(players.values()))
+    ice_events: list[IceEventDTO] = []
+    for seq, e in enumerate(events):
+        kind = e.get("event")
+        if kind not in ("faceoff", "hit"):
+            continue
+        # Faceoffs and hits name their period `period` (a number); shots call it `period_id`.
+        # Other events use `period` for a word such as "1st", so it is read only here.
+        try:
+            period = int(e.get("period") or e.get("period_id"))
+        except (TypeError, ValueError):
+            log.warning("game %s: %s event %s has no usable period", game_id, kind, seq)
+            continue
+        if kind == "faceoff":
+            home, visitor = note(e.get("player_home")), note(e.get("player_visitor"))
+            home_won = _flag(e.get("home_win"))
+            ice_events.append(
+                IceEventDTO(
+                    kind="faceoff",
+                    seq=seq,
+                    period=period,
+                    period_seconds=to_int(e.get("s")),
+                    team_id=to_int_or_none(e.get("win_team_id")) or None,
+                    player_id=home if home_won else visitor,
+                    other_player_id=visitor if home_won else home,
+                    x=to_int_or_none(e.get("x_location")),
+                    y=to_int_or_none(e.get("y_location")),
+                )
+            )
+        elif kind == "hit":
+            ice_events.append(
+                IceEventDTO(
+                    kind="hit",
+                    seq=seq,
+                    period=period,
+                    period_seconds=to_int(e.get("s")),
+                    team_id=to_int_or_none(e.get("team_id")) or None,
+                    player_id=note(e.get("hitter")),
+                    other_player_id=None,
+                    x=to_int_or_none(e.get("x_location")),
+                    y=to_int_or_none(e.get("y_location")),
+                )
+            )
+    return PlayByPlayDTO(game_id, shots, penalties, list(players.values()), ice_events)

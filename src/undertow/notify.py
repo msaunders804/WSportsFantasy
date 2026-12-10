@@ -62,6 +62,16 @@ def send_signup_alert(
     )
 
 
+def send_alert(
+    settings: Settings, subject: str, text: str, client: httpx.Client | None = None
+) -> bool:
+    """Best-effort email to settings.alert_email about something the site did or could not do.
+    Never raises; false if email is not configured or the request failed."""
+    if not settings.email_api_key or not settings.alert_email:
+        return False
+    return _send(settings, settings.alert_email, subject, text, client, "Failed to send alert")
+
+
 def set_password_url(settings: Settings, token: str) -> str:
     return f"{settings.base_url.rstrip('/')}/account/set-password?token={token}"
 

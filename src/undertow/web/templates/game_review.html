@@ -116,6 +116,58 @@
     </figure>
     {% endif %}
 
+    {% if r.momentum %}
+    {% set m = r.momentum %}
+    <h2 class="squiggle">Momentum{{ help(tips.momentum) }}</h2>
+    <p class="muted">Who was pressing, minute by minute.</p>
+    {% if m.takeaway %}<p class="chart-take">{{ m.takeaway }}</p>{% endif %}
+    <figure class="chart">
+      <ul class="legend" aria-hidden="true">
+        <li><span class="swatch square s-away"></span>{{ r.away.short }} pressing</li>
+        <li><span class="swatch square s-home"></span>{{ r.home.short }} pressing</li>
+        <li><span class="swatch goal-dot"></span>Goal</li>
+      </ul>
+      <svg viewBox="0 0 {{ m.width }} {{ m.height }}" role="img" aria-labelledby="momentum-title momentum-desc">
+        <title id="momentum-title">Momentum: which team had more shot attempts, minute by minute</title>
+        <desc id="momentum-desc">{{ m.takeaway }} {{ m.summary }}</desc>
+        {% for x in m.period_lines %}<line class="grid period" x1="{{ x }}" x2="{{ x }}" y1="{{ m.plot_top }}" y2="{{ m.plot_bottom }}"/>{% endfor %}
+        {% for t in m.period_labels %}<text class="axis" x="{{ t.pos }}" y="{{ m.plot_bottom + 16 }}" text-anchor="middle">{{ t.label }}</text>{% endfor %}
+        {% for b in m.bars %}<rect class="momentum-bar s-{{ b.side }}" x="{{ b.x }}" y="{{ b.y }}" width="{{ b.w }}" height="{{ b.h }}"><title>{{ b.label }}</title></rect>{% endfor %}
+        <line class="grid mid" x1="{{ m.plot_left }}" x2="{{ m.plot_right }}" y1="{{ m.mid_y }}" y2="{{ m.mid_y }}"/>
+        <text class="end-label" x="{{ m.plot_left - 6 }}" y="{{ m.away_y + 4 }}" text-anchor="end">{{ m.away_code }}</text>
+        <text class="end-label" x="{{ m.plot_left - 6 }}" y="{{ m.home_y + 4 }}" text-anchor="end">{{ m.home_code }}</text>
+        {% for g in m.goals %}<circle class="flow-goal s-{{ g.side }}" cx="{{ g.x }}" cy="{{ g.y }}" r="4"><title>{{ g.label }}</title></circle>{% endfor %}
+      </svg>
+      <figcaption class="muted fine">{{ m.summary }}</figcaption>
+    </figure>
+    {% endif %}
+
+    {% if r.territory %}
+    {% set t = r.territory %}
+    <h2 class="squiggle">Territory{{ help(tips.territory) }}</h2>
+    <p class="muted">Where the game was played.</p>
+    <p class="chart-take">{{ t.takeaway }}</p>
+    <figure class="chart territory">
+      <div class="ends" aria-hidden="true"><span>◀ {{ t.home_name }} attacking</span><span>{{ t.away_name }} attacking ▶</span></div>
+      {% for row in [t.game] + t.periods %}
+      <div class="terr-row{{ ' whole' if loop.first }}">
+        <span class="terr-label">{{ row.label }}</span>
+        <div class="terr-bar" role="img" aria-label="{{ row.label }}: {{ row.home_attack }}% in {{ t.away_name }}'s end, {{ row.middle }}% in the middle, {{ row.away_attack }}% in {{ t.home_name }}'s end">
+          <span class="terr-seg s-home" style="flex-grow: {{ row.home_attack }}">{% if row.home_attack >= 12 %}{{ row.home_attack }}%{% endif %}</span>
+          <span class="terr-seg mid" style="flex-grow: {{ row.middle }}">{% if loop.first and row.middle >= 12 %}{{ row.middle }}%{% endif %}</span>
+          <span class="terr-seg s-away" style="flex-grow: {{ row.away_attack }}">{% if row.away_attack >= 12 %}{{ row.away_attack }}%{% endif %}</span>
+        </div>
+      </div>
+      {% endfor %}
+      <ul class="legend" aria-hidden="true">
+        <li><span class="swatch square s-home"></span>In {{ t.away_name }}'s end</li>
+        <li><span class="swatch square mid"></span>Middle of the ice</li>
+        <li><span class="swatch square s-away"></span>In {{ t.home_name }}'s end</li>
+      </ul>
+      <figcaption class="muted fine">{{ t.summary }}</figcaption>
+    </figure>
+    {% endif %}
+
     {% if r.shot_map %}
     <h2 class="squiggle">Shot map</h2>
     <p class="muted">Where each shot on goal was taken from. The closer to the net, the more dangerous the shot tends to be.</p>

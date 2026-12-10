@@ -45,6 +45,15 @@ def game_summary_urls(game_id: int, client_code: str | None = None) -> list[str]
     ]
 
 
+def play_by_play_urls(game_id: int, client_code: str | None = None) -> list[str]:
+    """Every URL a stored play-by-play response for this game can be filed under."""
+    code = client_code or get_settings().hockeytech_client_code
+    return [
+        snapshot_url(code, feed="gc", tab="pxpverbose", game_id=game_id),
+        f"fixture://pxp:{game_id}",
+    ]
+
+
 class Feed(Protocol):
     def seasons(self) -> RawResponse: ...
     def teams(self, season_id: int) -> RawResponse: ...

@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 import pytest
 
 from undertow.content import game_review as gr
-from undertow.content import storylines
+from undertow.content import review_charts, storylines
 from undertow.content.game_facts import (
     GameFacts,
     Goal,
@@ -18,6 +18,7 @@ from undertow.content.game_facts import (
     History,
     Shot,
     Skater,
+    Spot,
     Summary,
     Team,
     load_facts,
@@ -479,3 +480,103 @@ def test_parse_summary_reads_running_score_and_flags():
     assert summary.attendance is None  # a zero crowd means "not recorded", not an empty arena
     assert summary.power_plays == {2: (1, 2), 1: (0, 1)}
     assert summary.shots_by_period == {2: [5], 1: [7]}
+
+
+def attempts(team, is_home, period, times, on_goal=True):
+    return [Shot(period, t, team.id, is_home, "Shooter", 300, 150, on_goal, False) for t in times]
+
+
+def test_momentum_counts_every_attempt_around_each_minute_and_stays_inside_a_period():
+    facts = game()
+    shots = (
+        # Away: five attempts (two of them blocked) between 5:00 and 6:00 of the 1st.
+        attempts(facts.away, False, 1, [300, 310, 320])
+        + attempts(facts.away, False, 1, [330, 340], on_goal=False)
+        # Home: one attempt in the last minute of the 1st, two in the first minute of the 2nd.
+        + attempts(facts.home, True, 1, [1190])
+        + attempts(facts.home, True, 2, [10, 20])
+    )
+    gaps = review_charts.minute_gaps(shots, facts.away.id, 3600)
+    assert len(gaps) == 60
+    # Minute 5 holds the attempts; the window reaches two minutes back and two ahead.
+    assert gaps[2] == 0 and gaps[3:8] == [5, 5, 5, 5, 5] and gaps[8] == 0
+    # The intermission is a wall: late 1st sees only its own attempt, early 2nd only its two.
+    assert gaps[17:20] == [-1, -1, -1] and gaps[20:23] == [-2, -2, -2] and gaps[23] == 0
+
+
+def test_momentum_chart_puts_away_above_home_below_and_says_who_had_the_pressure():
+    facts = game()
+    shots = attempts(facts.away, False, 1, range(0, 1200, 50)) + attempts(
+        facts.home, True, 3, [600, 610]
+    )
+    m = review_charts.momentum(replace(facts, shots=shots))
+    assert (m.away_minutes, m.home_minutes, m.minutes) == (20, 5, 60)
+    assert all(b.y + b.h <= m.mid_y + 0.1 for b in m.bars if b.side == "away")
+    assert all(b.y >= m.mid_y for b in m.bars if b.side == "home")
+    assert all(m.plot_top <= b.y and b.y + b.h <= m.plot_bottom for b in m.bars)
+    assert all(m.plot_left <= b.x and b.x + b.w <= m.plot_right + 0.1 for b in m.bars)
+    assert m.takeaway == (
+        f"{facts.away.short} had more of the pressure in 20 of the game's 60 minutes, "
+        f"{facts.home.short} in 5. The other 35 were even. The longest spell belonged to "
+        f"{facts.away.short}: 20 minutes in a row, from 0:00 to 20:00 of the 1st period."
+    )
+    assert "possession" not in (m.takeaway + m.summary).lower()
+
+
+def test_momentum_is_shared_when_close_and_absent_without_play_by_play():
+    facts = game()
+    shots = attempts(facts.away, False, 1, [300]) + attempts(facts.home, True, 2, [300])
+    m = review_charts.momentum(replace(facts, shots=shots))
+    assert m.takeaway.startswith("The pressure was shared:") and "spell" not in m.takeaway
+    assert review_charts.momentum(replace(facts, shots=[])) is None
+    review = gr.build_review(replace(facts, shots=shots_for(facts, 34, 14)))
+    assert review.momentum is not None and len(review.momentum.goals) == 5
+
+
+def spots(period, x, count, kind="faceoff"):
+    return tuple(Spot(kind, period, x) for _ in range(count))
+
+
+def test_territory_counts_everything_with_a_place_by_the_end_it_happened_in():
+    facts = game()
+    # Home attacks low x. 1st period: 40 events in the away end, 10 in the middle, 10 in the
+    # home end. 2nd: an even 20 and 20.
+    where = (
+        spots(1, 100, 30) + spots(1, 300, 10) + spots(1, 500, 10, "hit")
+        + spots(2, 150, 20) + spots(2, 450, 20, "hit")
+    )  # fmt: skip
+    shots = attempts(facts.home, True, 1, range(10))  # ten home attempts, plotted at x=300
+    shots = [replace(s, x=100) for s in shots]
+    t = review_charts.territory(replace(facts, shots=shots, spots=where))
+    assert (t.game.home_attack, t.game.middle, t.game.away_attack, t.game.events) == (
+        60,
+        10,
+        30,
+        100,
+    )
+    first, second = t.periods
+    assert (first.label, first.home_attack, first.middle, first.away_attack) == ("1st", 67, 17, 16)
+    assert (second.home_attack, second.middle, second.away_attack) == (50, 0, 50)
+    assert t.takeaway == (
+        f"More of the game was played in {facts.away.short}'s end: 60% of the action was "
+        f"there, against 30% in {facts.home.short}'s. The 1st period tilted the most, with "
+        f"67% of it in {facts.away.short}'s end."
+    )
+    for row in [t.game, *t.periods]:
+        assert row.home_attack + row.middle + row.away_attack == 100
+    assert "possession" not in (t.takeaway + t.summary).lower()
+
+
+def test_territory_is_even_when_close_and_hidden_without_faceoffs_or_enough_events():
+    facts = game()
+    even = spots(1, 100, 50) + spots(1, 500, 48, "hit")
+    t = review_charts.territory(replace(facts, shots=[], spots=even))
+    assert t.takeaway.startswith("The play was split almost evenly: 51%") and "tilted" not in (
+        t.takeaway
+    )
+    assert review_charts.territory(replace(facts, shots=[], spots=spots(1, 100, 30))) is None
+    # Shots alone are not territory: a game stored before faceoffs and hits were kept.
+    shots = shots_for(facts, 60, 60)
+    assert review_charts.territory(replace(facts, shots=shots, spots=())) is None
+    review = gr.build_review(replace(facts, shots=shots_for(facts, 34, 14), spots=even))
+    assert review.territory is not None
