@@ -25,7 +25,7 @@ SITE = "https://www.lovb.com"
 LIVE_FOR = timedelta(hours=4)
 MAX_SETS = 5
 # The schedule tags regular-season matches "Head-to-head" or "LOVB Classic".
-POSTSEASON_TAGS = ("Playoffs", "Championship")
+POSTSEASON_TAGS = ("Playoffs", "Championship", "Finals")  # 2025 called them the LOVB Finals
 
 _PUSH = re.compile(r'self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)')
 _GAMES = '"games":[{"id"'

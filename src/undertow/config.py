@@ -52,6 +52,8 @@ class Settings(BaseSettings):
     lovb_user_agent: str = "UndertowSports/0.1 (+https://undertowsports.com; fan site)"
     # The LOVB season to keep in step, by the year it ends in (2027 = the 2026-27 season).
     lovb_season: int = 2027
+    # Earlier seasons to load once and keep (the year each one ended in), comma-separated.
+    lovb_past_seasons: str = "2025,2026"
 
     # Comma-separated HockeyTech season IDs the worker keeps in sync (11 = 2026-27 regular season).
     ingest_season_ids: str = "11"
