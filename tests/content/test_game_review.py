@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 import pytest
 
 from undertow.content import game_review as gr
-from undertow.content import review_charts, storylines
+from undertow.content import location_repair, review_charts, storylines
 from undertow.content.game_facts import (
     GameFacts,
     Goal,
@@ -24,7 +24,7 @@ from undertow.content.game_facts import (
     load_facts,
     parse_summary,
 )
-from undertow.content.review_checks import check
+from undertow.content.review_checks import check, wrong_side_share
 from undertow.content.review_config import CONFIG
 
 AWAY = Team(1, "AWY", "Away Anchors", "Awayville")
@@ -580,3 +580,42 @@ def test_territory_is_even_when_close_and_hidden_without_faceoffs_or_enough_even
     assert review_charts.territory(replace(facts, shots=shots, spots=())) is None
     review = gr.build_review(replace(facts, shots=shots_for(facts, 34, 14), spots=even))
     assert review.territory is not None
+
+
+def wrong_end_shot(period, seconds, is_home):
+    return Shot(period, seconds, 0, is_home, "Shooter", 500 if is_home else 100, 100, True, False)
+
+
+def test_a_repaired_game_passes_the_check_and_the_page_says_what_was_done():
+    facts = game()
+    # The scorer forgot to switch ends late in the 3rd period.
+    shots = shots_for(facts, 34, 14)
+    late = [wrong_end_shot(3, 1000 + 5 * i, i % 2 == 0) for i in range(1, 11)]
+    late = [replace(s, team_id=facts.home.id if s.is_home else facts.away.id) for s in late]
+    broken = shots + late
+    assert wrong_side_share(replace(facts, shots=broken)) > 0.10
+    assert not check(replace(facts, shots=broken)).ok("shot_map")
+
+    fixed, _, fixes = location_repair.repair(sorted(broken, key=lambda s: (s.period, s.seconds)))
+    assert fixes and wrong_side_share(replace(facts, shots=fixed)) == 0
+    assert gr.location_note(replace(facts, shots=fixed, location_fixes=fixes)).startswith(
+        "Corrected: at the arena, "
+    )
+    assert gr.location_note(facts) == ""
+
+
+def test_the_note_names_each_kind_of_stretch_in_plain_words():
+    facts = game()
+    fixes = (
+        location_repair.Fix(1, 0, None, 20, 0),
+        location_repair.Fix(2, 0, 602, 18, 0),
+        location_repair.Fix(3, 217, 403, 6, 3),
+        location_repair.Fix(4, 100, None, 1, 0),
+    )
+    note = gr.location_note(replace(facts, location_fixes=fixes))
+    assert note == (
+        "Corrected: at the arena, all of the 1st period, the first 10:02 of the 2nd period, "
+        "the 3rd period from 3:37 to 6:43 and overtime from 1:40 on were entered at the wrong "
+        "end of the ice, so we turned those 45 shot attempts, and the faceoffs and hits with "
+        "them, around. Everything else is as recorded."
+    )

@@ -534,3 +534,14 @@ A stand-in for zone time, which the feed does not have. It answers "where was th
 - **Layout.** Home attacking is on the left, as on the shot map.
 - **Migration order.** 0018 follows 0017 (`social_post`), so this branch includes the Facebook posting branch.
 
+## 2026-12-10: Repairing shots entered at the wrong end
+
+Some games lost their shot map and territory bar because more than 10% of shots were plotted in the shooter's own half. Looking at them, most were one mistake: the scorer at the arena did not switch ends when the teams did, so a stretch of play came through turned around, usually from the start of a period until someone noticed. San Jose's first two home games both had it.
+
+- **The repair** (`content/location_repair.py`, pure). A run of at least four located shot attempts in a row, in one period, all at the wrong end, is a turned-around stretch. Its shots, and the faceoffs and hits inside it, are turned back by a half turn of the rink (x and y both flip; the feed's own faceoff spots confirm the error is a rotation). A run that starts with the period's first shot is taken from the start of the period, and one that reaches its last shot to the end.
+- **Why four.** In clean games about 1 to 2% of shots sit in the shooter's own half, so four in a row by chance is roughly one in ten million. Over all 289 stored games the rule touched 15, every one a game that was already failing the check, and no clean game.
+- **Read time, not ingest.** The database keeps the feed's coordinates exactly as given (the existing rule: normalise in analysis code). The repair runs whenever a game is loaded, so it is a standing part of the pipeline: every new game is checked and repaired the same way with nothing to remember to run. Each repair is logged.
+- **The check still has the last word.** After the repair the same checks run. A game that still has more than 10% of shots at the wrong end, or a goal scored on a goalie from the far half, keeps its location charts hidden. Scattered wrong-end shots are not touched: there is no way to know where they belong.
+- **Said on the page.** A repaired game carries a note under the shot map and territory bar naming the stretch and the number of shot attempts turned around.
+- **Result on stored games.** 21 games had the location charts hidden; 9 come back, 12 stay hidden (10 of them for a goal plotted at the wrong end outside any clear stretch).
+
