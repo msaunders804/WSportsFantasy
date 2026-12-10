@@ -29,15 +29,11 @@
   <div class="wrap pred-wrap">
     <p class="eyebrow">Predictions</p>
     <h1>Who's likely to win this week?</h1>
-    <p class="lede">Each team's chance of winning, worked out from the numbers before the puck drops. Hockey is one of the most unpredictable sports there is, so think of these as a weather forecast, not a promise.</p>
+    <p class="lede">Each team's chance of winning, worked out before the puck drops. Think weather forecast, not promise.</p>
   </div>
 </section>
 <section class="block after-hero">
   <div class="wrap pred-wrap">
-
-    {% if early_season %}
-    <p class="pred-note"><strong>Early season:</strong> teams have only played a game or two, so right now these numbers are mostly our preseason projection (built from each roster's players). They will lean more on this season's results as the games add up.</p>
-    {% endif %}
 
     {% if not any_upcoming %}
     <p class="card">There are no games on the schedule in the next week. Check back soon.</p>
@@ -71,6 +67,10 @@
       {% endfor %}
     </div>
     {% endfor %}
+
+    {% if early_season %}
+    <p class="pred-note"><strong>Early season:</strong> teams have only played a game or two, so right now these numbers are mostly our preseason projection (built from each roster's players). They will lean more on this season's results as the games add up.</p>
+    {% endif %}
 
     <h2 class="squiggle">How to read this</h2>
     <div class="card pred-explain">

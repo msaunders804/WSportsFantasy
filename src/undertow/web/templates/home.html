@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "partials/marks.html" import logo, face %}
-{% block title %}Undertow Sports | PWHL games, predictions and fantasy in plain words{% endblock %}
-{% block description %}Every PWHL game in plain words: what happened, what stood out, and who is likely to win next. Built by women, for women's sports fans.{% endblock %}
+{% block title %}Undertow Sports | Women's sports in plain words{% endblock %}
+{% block description %}Women's sports in plain words: what happened, who stood out, and who is likely to win next. Built by women, for women's sports fans.{% endblock %}
 {% block head_extra %}
   <link rel="stylesheet" href="/static/games.css?v={{ v }}">
   <link rel="stylesheet" href="/static/home.css?v={{ v }}">
@@ -15,9 +15,9 @@
   </div>
   <div class="wrap front">
     <div class="front-intro">
-      <p class="eyebrow">The PWHL, in plain words</p>
+      <p class="eyebrow">Women's sports, in plain words</p>
       <h1>The numbers and the stories behind every game.</h1>
-      <p class="lede">What happened last night, who stood out, and who is likely to win next. Whether this is your first season or your third, you belong here.</p>
+      <p class="lede">What happened last night, who stood out, and who is likely to win next, across women's pro leagues. Whether this is your first season or your third, you belong here.</p>
       <p class="front-cta">
         <a class="btn" href="/pwhl/games">See the latest games</a>
         {% if predictions_enabled %}<a class="btn ghost" href="/pwhl/predictions">Who wins next?</a>{% endif %}

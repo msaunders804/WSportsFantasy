@@ -31,10 +31,11 @@ def test_the_theme_script_still_wires_up_the_footer_button():
     assert 'getElementById("theme-toggle")' in html and "if (!btn) return;" in html
 
 
-def test_logged_out_visitors_see_a_log_in_button():
+def test_logged_out_visitors_get_a_quiet_log_in_link_in_the_footer_only():
     html = TestClient(web_app.create_app()).get("/").text
-    assert re.search(r'class="login-link" href="/login">Log in<', html)
-    assert 'class="acct"' not in html
+    header, footer = html.split("<footer>")
+    assert re.search(r'class="login-link" href="/login">Log in<', footer)
+    assert "login-link" not in header and 'class="acct"' not in html
 
 
 @pytest.fixture(autouse=True)

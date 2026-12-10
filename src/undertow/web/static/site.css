@@ -37,8 +37,8 @@ a { color: var(--primary); }
 .foot-tools { margin-bottom: var(--space-3); }
 
 /* Account control in the header: a Log in button, or the member's initial and name */
-.login-link { display: inline-block; background: linear-gradient(135deg, var(--primary), var(--accent)); color: var(--on-primary); border-radius: 999px; padding: 8px 18px; font-weight: 700; font-size: 0.9rem; text-decoration: none; white-space: nowrap; }
-.login-link:hover { filter: brightness(1.08); }
+/* Logging in is for league members and staff: a plain footer link, not a header button. */
+.login-link { font-weight: 600; }
 .acct { display: inline-flex; align-items: center; gap: 8px; max-width: 12rem; border: 1px solid var(--border); border-radius: 999px; padding: 4px 14px 4px 4px; color: var(--text); font-weight: 600; font-size: 0.9rem; text-decoration: none; }
 .acct:hover { border-color: var(--primary); }
 .acct-avatar { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--primary); color: var(--on-primary); font-family: var(--font-heading); font-weight: 700; font-size: 0.85rem; }

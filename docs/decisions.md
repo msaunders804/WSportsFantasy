@@ -626,3 +626,10 @@ Undertow says it is for newcomers and had nothing that explained the sport. `/pw
 - **Record notice:** it now shows on the home page and PWHL pages only (not on login, fantasy or Who we are), and on phones it is cut to two lines.
 - **Small fixes found in the same review:** the stats search box had lost its styling (its rule lived in a stylesheet that page does not load); the "?" buttons take a tap over 44px while looking the same; page openings waste less room on phones.
 
+## 2026-12-10: Undertow Sports everywhere, log in out of the header, and phone fixes
+
+- **Name:** every browser tab title ends "| Undertow Sports"; none says "Undertow Fantasy". Emails to fantasy members still say Undertow Fantasy and were left alone, since they are about the fantasy game.
+- **Log in** is no longer a header button. Almost no visitor needs it, and it was the loudest thing on every page. It is a plain link in the footer, so fantasy league members and staff can still find it. Signed-in users still see their account in the header.
+- **Copy:** the home page and Who we are speak of women's sports, not only the PWHL. The home page's content is still hockey until another league is switched on.
+- **Phones:** less empty room under page openings; the predictions page leads with the first game and moves the early-season note below the list; the stats table fades at its right edge and says it scrolls; each record in the record book is a card.
+

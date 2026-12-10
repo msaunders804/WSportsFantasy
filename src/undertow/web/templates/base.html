@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Undertow Fantasy | PWHL fantasy leagues{% endblock %}</title>
-  <meta name="description" content="{% block description %}Friendly PWHL fantasy leagues for 2026-27, built for people new to fantasy and new to women's hockey.{% endblock %}">
+  <title>{% block title %}Undertow Sports | Women's sports in plain words{% endblock %}</title>
+  <meta name="description" content="{% block description %}Women's sports in plain words: what happened, who stood out, and who is likely to win next. Built by women, for women's sports fans.{% endblock %}">
   <meta name="theme-color" content="#0a1628">
   <meta property="og:site_name" content="Undertow Sports">
   <meta property="og:title" content="{{ self.title() | trim }}">
@@ -93,7 +93,7 @@
     <div class="wrap">
       <p><strong>Unofficial and unaffiliated.</strong> Undertow Sports is an independent fan project. It is not affiliated with, endorsed by, or sponsored by {% if site_leagues is defined and site_leagues | length > 1 %}{% for l in site_leagues %}{{ l.name }}{{ ", " if loop.revindex > 2 }}{{ " or " if loop.revindex == 2 }}{% endfor %}, or any of their teams{% else %}the PWHL or any of its teams{% endif %}. Team names and logos belong to their owners.</p>
       <p class="foot-tools">{% include "partials/theme_toggle.html" %}</p>
-      <p>Built by women for women's sports. <a href="/about">Who we are</a> · <a href="/pwhl/basics">New to hockey?</a> · <a href="{% if signups_open %}/fantasy-101{% else %}/fantasy{% endif %}">Fantasy 101</a> · <a href="/pwhl/records">Record book</a> · <a href="/how-predictions-work">How our predictions work</a> · <a href="/privacy">Privacy</a> · <a href="mailto:dev@undertowsports.com">Contact us</a></p>
+      <p>Built by women for women's sports. <a href="/about">Who we are</a>{% if accounts_enabled and not nav_user %} · <a class="login-link" href="/login">Log in</a>{% endif %} · <a href="/pwhl/basics">New to hockey?</a> · <a href="{% if signups_open %}/fantasy-101{% else %}/fantasy{% endif %}">Fantasy 101</a> · <a href="/pwhl/records">Record book</a> · <a href="/how-predictions-work">How our predictions work</a> · <a href="/privacy">Privacy</a> · <a href="mailto:dev@undertowsports.com">Contact us</a></p>
     </div>
   </footer>
   {% endblock %}
