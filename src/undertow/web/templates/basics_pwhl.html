@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}PWHL basics: how hockey and the league work | Undertow Sports{% endblock %}
+{% block description %}New to hockey or the PWHL? How a game works, how the standings count, the rules that are the league's own, and every word you'll hear, in plain words.{% endblock %}
+{% block head_extra %}
+  <link rel="stylesheet" href="/static/games.css?v={{ v }}">
+{% endblock %}
+{% block content %}
+<section class="game-hero">
+  {% include "partials/wave.html" %}
+  <div class="wrap page">
+    <span class="eyebrow">PWHL · Start here</span>
+    <h1>The basics</h1>
+    <p class="lede">Never watched a hockey game? Good, you are who this page is for. Ten minutes here and a game will make sense.</p>
+  </div>
+</section>
+<section class="block after-hero">
+  <div class="wrap page basics">
+
+    <nav class="toc" aria-label="On this page">
+      <a href="#game">How a game works</a>
+      <a href="#win">How you win</a>
+      <a href="#standings">The standings</a>
+      <a href="#penalties">Penalties</a>
+      <a href="#pwhl-rules">Only in the PWHL</a>
+      <a href="#season">The season</a>
+      <a href="#words">Words you'll hear</a>
+    </nav>
+
+    <h2 class="squiggle" id="game">How a game works</h2>
+    <ul>
+      <li><strong>Two teams, one puck.</strong> Each team tries to shoot the puck into the other team's net. A puck in the net is a goal, and the team with more goals wins.</li>
+      <li><strong>Six players a side.</strong> Five skaters (three forwards and two defenders) and a goalie, who guards the net.</li>
+      <li><strong>Three periods of 20 minutes.</strong> The clock stops whenever play stops, so a game takes about two and a half hours.</li>
+      <li><strong>Players swap constantly.</strong> Skating flat out is exhausting, so skaters play for under a minute and then change with teammates from the bench, often without play stopping.</li>
+      <li><strong>Play restarts with a faceoff.</strong> The puck is dropped between two players and each tries to win it for her team.</li>
+    </ul>
+    <p>Two rules stop play more than any other. <a href="#offside">Offside</a>: an attacker cannot cross the other team's blue line before the puck does. <a href="#icing">Icing</a>: a team cannot just fire the puck the length of the ice to get out of trouble.</p>
+
+    <h2 class="squiggle" id="win">How you win</h2>
+    <ul>
+      <li><strong>Ahead after three periods:</strong> you win. This is called winning in regulation.</li>
+      <li><strong>Tied after three periods:</strong> the teams play overtime, five minutes with only three skaters a side. The first goal wins.</li>
+      <li><strong>Still tied:</strong> a shootout. Skaters take turns going in alone against the goalie until one team has scored more.</li>
+    </ul>
+    <p>The playoffs are different: there are no shootouts. Teams play full 20-minute overtime periods, five skaters a side, until somebody scores.</p>
+
+    <h2 class="squiggle" id="standings">The standings</h2>
+    <p>A team gets points for each game, and the standings rank teams by points. How you win matters:</p>
+    <table>
+      <thead><tr><th scope="col">Result</th><th scope="col" class="num">Points</th></tr></thead>
+      <tbody>
+        <tr><td>Win in regulation</td><td class="num">3</td></tr>
+        <tr><td>Win in overtime or a shootout</td><td class="num">2</td></tr>
+        <tr><td>Lose in overtime or a shootout</td><td class="num">1</td></tr>
+        <tr><td>Lose in regulation</td><td class="num">0</td></tr>
+      </tbody>
+    </table>
+    <p>So every game hands out three points in total, and a team that gets a tied game to overtime has earned at least one of them. You can see where every team stands on the <a href="/pwhl/teams">team pages</a>{% if predictions_enabled %} and how likely each is to make the playoffs on the <a href="/pwhl/playoff-race">playoff race</a>{% endif %}.</p>
+
+    <h2 class="squiggle" id="penalties">Penalties</h2>
+    <ul>
+      <li><strong>Break a rule, sit out.</strong> Tripping, hooking with the stick, holding and similar fouls send a player to the penalty box. Her team plays a skater short until she is back.</li>
+      <li><strong>Two minutes or five.</strong> A minor penalty is two minutes. A major, for something dangerous, is five.</li>
+      <li><strong>The other team gets a power play.</strong> Having the extra skater is the best chance to score in hockey. If the team on the power play scores during a minor, the penalty ends early.</li>
+      <li><strong>Killing a penalty</strong> means getting through it without allowing a goal.</li>
+    </ul>
+    <p>Hockey is physical, and the PWHL allows body checking when a player is clearly going for the puck. Hits from the blind side or to the head are penalties, and fighting is not part of the game.</p>
+
+    <h2 class="squiggle" id="pwhl-rules">Only in the PWHL</h2>
+    <p>The league has a few rules of its own, all meant to keep games open and worth watching to the end.</p>
+    <ul>
+      <li><strong>Three points for a regulation win.</strong> The NHL gives two for any win. Here, finishing the job in 60 minutes is worth more.</li>
+      <li><strong>Jailbreak.</strong> If a team scores while it is a skater short, its player serving a minor penalty is let out of the box straight away.</li>
+      <li><strong>No Escape.</strong> When a team takes a penalty, the players it has on the ice must stay out for the next faceoff. They start the penalty kill tired.</li>
+      <li><strong>The top seed picks its opponent.</strong> In the first round of the playoffs, the best team in each conference chooses whether to play the third- or fourth-place team.</li>
+      <li><strong>The Gold Plan.</strong> Once a team is out of the playoff race, the points it earns from then on count towards a better draft pick. Teams at the bottom still have a reason to win.</li>
+    </ul>
+
+    <h2 class="squiggle" id="season">The season</h2>
+    <ul>
+      <li><strong>Twelve teams in two conferences.</strong> East: Boston, Hamilton, Montréal, New York, Ottawa and Toronto. West: Detroit, Minnesota, San Jose, Seattle, Vancouver and Vegas. <a href="/pwhl/teams">Meet the teams</a>.</li>
+      <li><strong>The regular season</strong> runs from December into the spring.</li>
+      <li><strong>Eight teams make the playoffs:</strong> the top four in each conference.</li>
+      <li><strong>The Walter Cup</strong> is the trophy the last team standing lifts.</li>
+    </ul>
+
+    <h2 class="squiggle" id="learn">Watch and learn</h2>
+    <p>The PWHL has its own short video lessons, taught by <a href="https://www.thepwhl.com/en/pwhl-101" rel="noopener">Professor Puck</a>, and a <a href="https://www.thepwhl.com/en/beginners-guide" rel="noopener">beginner's guide</a>. For the letter of the law, the <a href="https://www.thepwhl.com/en/rules" rel="noopener">official rulebook</a> is the last word.</p>
+    <p>Then pick a game. Every one on our <a href="/pwhl/games">games page</a> has a Game in Review that says what happened in plain words, with a "?" beside anything that needs explaining.</p>
+
+    <h2 class="squiggle" id="words">Words you'll hear</h2>
+    <p>The same explanations you get from the "?" buttons around the site, in one place.</p>
+    {% for group in groups %}
+    <h3>{{ group.title }}</h3>
+    <dl class="glossary">
+      {% for w in group.words %}
+      <div id="{{ w.anchor }}"><dt>{{ w.term }}</dt><dd>{{ w.meaning }}</dd></div>
+      {% endfor %}
+    </dl>
+    {% endfor %}
+
+    <p class="muted fine">This is Undertow's own plain-words summary for the 2026-27 season, not the official rules. Undertow is an independent fan project and is not affiliated with the PWHL.</p>
+  </div>
+</section>
+{% endblock %}

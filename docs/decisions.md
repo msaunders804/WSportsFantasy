@@ -600,3 +600,14 @@ The data check (above) found that LOVB's terms forbid automated reading without 
 - **Tests** build a small page in LOVB's shape in code (`tests/leagues/lovb_fixture.py`); LOVB's own pages are not committed.
 - **Not built:** box scores (the match page), past seasons, records, predictions, social posts.
 
+## 2026-12-10: PWHL basics page and glossary
+
+Undertow says it is for newcomers and had nothing that explained the sport. `/pwhl/basics` does: how a game works, how you win, the standings, penalties, the rules that are the PWHL's own, the season, and a glossary.
+
+- **Our own words.** Facts were checked against the league's beginner's guide and the 2026-27 rule announcement, then written from scratch. The page says it is not the official rules and links to the rulebook, the beginner's guide and the Professor Puck lessons on thepwhl.com.
+- **Left out because we could not confirm them:** how many shooters a shootout has, playoff series lengths, and the number of games in the season.
+- **One meaning per word.** The glossary (`content/glossary.py`) reuses the "?" sentences from the game pages (`storylines.TIPS`); a test fails if a hockey word explained on a game page is missing from it. Words the game pages do not explain (offside, icing, Jailbreak...) are written there.
+- **Every word has an anchor** (`/pwhl/basics#power-play`), so pages and social posts can link to one word.
+- **Where it shows:** second in the PWHL's header, a card on the home page, and "New to hockey?" in the footer.
+- **Prose lives in the template** (`basics_pwhl.html`) so Megan can edit it directly. Each league gets its own page; the team quiz and "who should I cheer for" write-ups are Megan's to write and are not built.
+

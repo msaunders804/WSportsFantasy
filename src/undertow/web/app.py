@@ -20,6 +20,7 @@ from undertow.fantasy import auth, key_dates, onboarding, season_stats, waitlist
 from undertow.web import (
     accounts,
     admin,
+    basics,
     draft_live,
     draft_preview,
     games,
@@ -257,7 +258,13 @@ def create_app() -> FastAPI:
 
     # The PWHL's own pages, under its address. Other leagues mount theirs the same way.
     pwhl = leagues.get("pwhl")
-    for league_router in (stats.router, games.router, teams.router, records.router):
+    for league_router in (
+        stats.router,
+        games.router,
+        teams.router,
+        records.router,
+        basics.router,
+    ):
         app.include_router(league_router, prefix=pwhl.url())
     app.include_router(share.router)
 

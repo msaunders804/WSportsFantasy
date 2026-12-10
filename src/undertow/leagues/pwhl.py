@@ -112,6 +112,7 @@ SPEC = LeagueSpec(
     segment_label="Period",
     sections=(
         Section("games", "Games"),
+        Section("basics", "Basics"),
         Section("teams", "Teams"),
         Section("stats", "Stats"),
         Section("records", "Records"),
