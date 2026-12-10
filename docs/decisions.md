@@ -611,3 +611,11 @@ Undertow says it is for newcomers and had nothing that explained the sport. `/pw
 - **Where it shows:** second in the PWHL's header, a card on the home page, and "New to hockey?" in the footer.
 - **Prose lives in the template** (`basics_pwhl.html`) so Megan can edit it directly. Each league gets its own page; the team quiz and "who should I cheer for" write-ups are Megan's to write and are not built.
 
+## 2026-12-10: One header menu per league
+
+- **Why:** the header listed every PWHL page (seven links) and was about to gain a second league's. It wrapped on phones and left no room to grow.
+- **What:** each league is one entry in the header; its name opens a menu of its pages. Fantasy and Who we are stay as plain links. The separate league bar above the header is gone, since the menus do its job.
+- **How:** a `<details>` element, so it opens without scripts and works with a keyboard; a few lines of script close it on a click elsewhere or Escape and keep one open at a time. The league you are in is outlined, and the page you are on is marked inside its menu.
+- **Record notice:** it now shows on the home page and PWHL pages only (not on login, fantasy or Who we are), and on phones it is cut to two lines.
+- **Small fixes found in the same review:** the stats search box had lost its styling (its rule lived in a stylesheet that page does not load); the "?" buttons take a tap over 44px while looking the same; page openings waste less room on phones.
+

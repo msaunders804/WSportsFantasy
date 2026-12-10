@@ -138,7 +138,7 @@ def test_stats_page_is_public_and_shows_scored_players(client, season_data):
     # 2 goals 4 + 1 assist 1 + 5 shots 0.5 = 5.5; the goalie lost: 28 saves 5.6 - 4 = 1.6
     assert "5.5" in page.text and "1.6" in page.text
     assert (
-        '<a class="nav-link is-current" href="/pwhl/stats" aria-current="page">Stats</a>'
+        '<a class="nav-item is-current" href="/pwhl/stats" aria-current="page">Stats</a>'
         in page.text
     )
 

@@ -225,9 +225,13 @@ def test_the_league_pages_show_matches_standings_and_teams(db, monkeypatch):
         games = client.get("/lovb/games")
         assert games.status_code == 200 and "Austin beat Nebraska 3-2" in games.text
         assert "(22-25, 25-20, 22-25, 25-22, 15-9)" in games.text
-        assert 'class="league-bar"' in games.text and "New PWHL record" not in games.text
         assert (
-            '<a class="nav-link is-current" href="/lovb/games" aria-current="page">' in games.text
+            'data-menu="lovb"' in games.text
+            and 'data-menu="pwhl"' in games.text
+            and "New PWHL record" not in games.text
+        )
+        assert (
+            '<a class="nav-item is-current" href="/lovb/games" aria-current="page">' in games.text
         )
         assert "the PWHL, LOVB or any of their teams" not in games.text
         assert "sponsored by PWHL or LOVB, or any of their teams" in games.text

@@ -53,9 +53,9 @@ def test_an_unknown_league_is_not_found(client):
 
 def test_one_league_shows_no_switcher_and_the_header_lists_its_sections(client):
     page = client.get("/about").text
-    assert 'class="league-bar"' not in page
-    assert '<a class="nav-link" href="/pwhl/games">Games</a>' in page
-    assert '<a class="nav-link" href="/pwhl/records">Records</a>' in page
+    assert page.count('class="nav-menu"') == 1 and 'data-menu="pwhl"' in page
+    assert '<a class="nav-item" href="/pwhl/games">Games</a>' in page
+    assert '<a class="nav-item" href="/pwhl/records">Records</a>' in page
 
 
 def test_the_registry_reads_the_settings_and_ignores_names_it_does_not_know():

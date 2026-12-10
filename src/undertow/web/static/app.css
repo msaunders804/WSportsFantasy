@@ -108,6 +108,9 @@ body { padding-bottom: 84px; }
 /* Help tips: a "?" that explains things on hover, focus or tap */
 .help { position: relative; display: inline-block; vertical-align: middle; margin-left: 4px; text-transform: none; letter-spacing: 0; font-weight: 400; }
 .help-btn { width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 1px solid var(--text-muted); background: transparent; color: var(--text-muted); font: inherit; font-size: 0.72rem; font-weight: 700; line-height: 1; cursor: help; display: inline-grid; place-items: center; }
+/* The visible circle is small; the area that takes a tap is 44px, the usual minimum. */
+.help-btn { position: relative; }
+.help-btn::after { content: ""; position: absolute; inset: -11px; }
 .help-btn:hover, .help.open .help-btn { color: var(--primary); border-color: var(--primary); }
 .help-tip { display: none; white-space: normal; position: absolute; z-index: 20; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); width: max-content; max-width: min(260px, 78vw); background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; font-size: 0.82rem; line-height: 1.45; box-shadow: 0 10px 30px rgba(0,0,0,0.35); text-align: left; }
 .help:hover .help-tip, .help:focus-within .help-tip, .help.open .help-tip { display: block; }

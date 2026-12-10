@@ -35,13 +35,6 @@
 <body data-section="{{ site_section | default('') }}"{% if site_league is defined %} data-league="{{ site_league.slug }}"{% endif %}>
   <a class="skip" href="#main">Skip to content</a>
   {% block header %}
-  {% if site_leagues is defined and site_leagues | length > 1 %}
-  <nav class="league-bar" aria-label="Leagues">
-    <div class="wrap">
-      {% for l in site_leagues %}<a class="league-link{% if l.slug == site_league.slug %} is-current{% endif %}" href="{{ l.url() }}"{% if l.slug == site_league.slug %} aria-current="true"{% endif %}>{{ l.name }}</a>{% endfor %}
-    </div>
-  </nav>
-  {% endif %}
   <div class="wrap">
     <header class="bar">
       <a class="wordmark" href="{% if nav_user %}/home{% else %}/{% endif %}" aria-label="Undertow home">
@@ -49,7 +42,15 @@
         <span class="wordmark-text">under<span class="tow">tow</span></span>
       </a>
       <nav class="bar-nav" aria-label="Main">
-        {% for item in league_nav | default([]) %}<a class="nav-link{% if item.current %} is-current{% endif %}" href="{{ item.href }}"{% if item.current %} aria-current="page"{% endif %}>{{ item.label }}</a>
+        {# One menu per league: the league's name opens the list of its pages. #}
+        {% for menu in league_menus | default([]) %}
+        <details class="nav-menu" data-menu="{{ menu.slug }}">
+          <summary class="nav-link{% if menu.current %} is-current{% endif %}">{{ menu.name }}<svg class="nav-caret" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+          <div class="nav-panel">
+            {% for item in menu.links %}<a class="nav-item{% if item.current %} is-current{% endif %}" href="{{ item.href }}"{% if item.current %} aria-current="page"{% endif %}>{{ item.label }}</a>
+            {% endfor %}
+          </div>
+        </details>
         {% endfor %}
         <a class="nav-link" href="/fantasy">Fantasy</a>
         <a class="nav-link" href="/about">Who we are</a>
@@ -62,8 +63,9 @@
   </div>
   {% endblock %}
   {% block alert %}
-  {# The PWHL's record book; not shown on another league's pages. #}
-  {% set rec = record_banner() if site_league is not defined or site_league.slug == "pwhl" else none %}
+  {# The PWHL's record book: shown on the home page and the PWHL's own pages, nowhere else. #}
+  {% set on_pwhl = site_league is not defined or (site_in_league and site_league.slug == "pwhl") %}
+  {% set rec = record_banner() if on_pwhl or site_section == "" else none %}
   {% if rec %}
   <aside class="record-strip" id="record-strip" data-id="{{ rec.id }}" aria-label="New record">
     <div class="wrap">
@@ -95,6 +97,28 @@
     </div>
   </footer>
   {% endblock %}
+  <script>
+    /* Header menus: one open at a time; a click elsewhere or Escape closes them. */
+    (function () {
+      var menus = document.querySelectorAll(".nav-menu");
+      if (!menus.length) return;
+      function closeAll(except) {
+        menus.forEach(function (m) { if (m !== except) m.removeAttribute("open"); });
+      }
+      menus.forEach(function (m) {
+        m.addEventListener("toggle", function () { if (m.open) closeAll(m); });
+      });
+      document.addEventListener("click", function (e) {
+        if (!e.target.closest || !e.target.closest(".nav-menu")) closeAll(null);
+      });
+      document.addEventListener("keydown", function (e) {
+        if (e.key !== "Escape") return;
+        menus.forEach(function (m) {
+          if (m.open) { m.removeAttribute("open"); m.querySelector("summary").focus(); }
+        });
+      });
+    })();
+  </script>
   <script>
     /* A team mark inside a card that is already a link: a click on the mark goes to the team. */
     document.addEventListener("click", function (e) {
