@@ -301,3 +301,12 @@ table.data .mark-sm:not(:has(img)) { width: auto; height: auto; margin-right: 8p
 @media (max-width: 559px) { table.data .wide-only { display: none; } }
 
 @media (max-width: 559px) { .games table.data th, .games table.data td { padding: 8px 6px; } }
+
+/* The basics page: a glossary where each word can be linked to. */
+.glossary { margin: var(--space-3) 0 var(--space-5); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.glossary > div { padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--border); scroll-margin-top: var(--space-4); }
+.glossary > div:last-child { border-bottom: 0; }
+.glossary > div:target { background: color-mix(in srgb, var(--primary) 10%, var(--surface)); }
+.glossary dt { font-weight: 700; }
+.glossary dd { margin: 2px 0 0; color: var(--text-muted); }
+.basics h3 { margin-top: var(--space-5); }
