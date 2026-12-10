@@ -67,3 +67,35 @@ def test_a_few_stray_wrong_end_shots_are_left_alone():
     gap = [wrong(1, 10, True), wrong(1, 20, True), replace(right(1, 25, True), x=None)]
     gap += [wrong(1, 30, True), wrong(1, 40, True), right(1, 50, True)]
     assert lr.repair(gap)[2][0].shots == 4
+
+
+def goal(period, seconds, is_home, x, empty_net=False):
+    return Shot(
+        period, seconds, 2 if is_home else 1, is_home, "Scorer", x, 140, True, True, empty_net
+    )
+
+
+def test_a_goal_plotted_at_the_wrong_net_is_turned_around_on_its_own():
+    shots = [right(2, 60 * i, i % 2 == 0) for i in range(10)]
+    shots.insert(5, goal(2, 755, False, 41))  # an away goal drawn beside the away net
+    fixed, _, fixes = lr.repair(shots)
+    assert fixes == (lr.Fix(2, 755, 755, shots=1, others=0, kind="goal"),)
+    assert (fixed[5].x, fixed[5].y) == (559, 160)
+    assert [s for i, s in enumerate(fixed) if i != 5] == [s for i, s in enumerate(shots) if i != 5]
+
+
+def test_only_goals_on_a_goalie_from_inside_the_far_zone_are_moved():
+    stray_shot = wrong(1, 100, True)  # an ordinary shot from far out: unusual, but left alone
+    empty_net = goal(3, 1190, True, 450, empty_net=True)  # can be scored from anywhere
+    own_side_of_centre = goal(2, 300, True, 340)  # wrong half, but not inside the far zone
+    good = goal(1, 500, True, 60)
+    shots = [stray_shot, good, own_side_of_centre, empty_net]
+    fixed, _, fixes = lr.repair(shots)
+    assert fixes == () and fixed is shots
+
+
+def test_a_goal_inside_a_turned_stretch_is_not_turned_twice():
+    shots = [wrong(1, 60, True), wrong(1, 120, False), goal(1, 180, True, 540)]
+    shots += [wrong(1, 240, False), right(1, 600, True)]
+    fixed, _, fixes = lr.repair(shots)
+    assert [f.kind for f in fixes] == ["stretch"] and fixed[2].x == 60

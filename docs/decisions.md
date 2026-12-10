@@ -545,3 +545,12 @@ Some games lost their shot map and territory bar because more than 10% of shots 
 - **Said on the page.** A repaired game carries a note under the shot map and territory bar naming the stretch and the number of shot attempts turned around.
 - **Result on stored games.** 21 games had the location charts hidden; 9 come back, 12 stay hidden (10 of them for a goal plotted at the wrong end outside any clear stretch).
 
+## 2026-12-10: Repairing a goal entered at the wrong net
+
+The stretch repair above left 12 games hidden, 10 of them for one reason: a single goal plotted at the wrong end. Last night's Seattle at San Jose game was a new one (a Seattle goal drawn beside Seattle's own net).
+
+- **The rule.** A goal scored on a goalie that is plotted inside the far zone (beyond the far blue line, the end the scoring team defends) was clicked at the wrong net. It is turned around on its own, after any stretches are turned back.
+- **Why this is safe for goals and not for shots.** A goal on a goalie from 125 feet or more does not happen in practice, so the plotted spot is certainly wrong, and a spot beside one net is the mirror of a spot beside the other. An ordinary shot from far out is unusual but real, so single shots are never moved. Empty-net goals can come from anywhere and are left alone. A wrong-half goal that is not inside the far zone is also left alone, and the check hides the charts.
+- **Said on the page.** The note names the goal by its time.
+- **Result on stored games.** The rule moved goals in 9 games, all already hidden. Location charts are now hidden in 4 of 289 games (down from 21 before either repair); those 4 have more than 10% of shots scattered at the wrong end with no clear stretch.
+
