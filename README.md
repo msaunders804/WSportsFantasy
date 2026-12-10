@@ -16,7 +16,7 @@ The fantasy game, the data feed and content work for social media all live here.
 | Phase | State |
 |---|---|
 | 0 Feed discovery | Done |
-| 1 Skeleton | Built (PR #1); CI file pending a token scope |
+| 1 Skeleton | Built (PR #1) |
 | 2 Ingestion and scoring engine | Complete (PR #2): adapter, tables, worker jobs, scoring engine, and a clean replay of all 120 games of 2025-26 |
 | 3 onward | Not started |
 
