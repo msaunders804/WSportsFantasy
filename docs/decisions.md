@@ -640,3 +640,12 @@ Undertow says it is for newcomers and had nothing that explained the sport. `/pw
 - **Footer:** the links are a wrapping row, each 44px tall, in place of one sentence of small underlined text. Log in is the last of them.
 - **Empty band under page openings:** reduced on wider screens too.
 
+## 2026-12-10: LOVB's earlier seasons
+
+- **What:** the two seasons before this one (2024-25 and 2025-26) are loaded and kept: every match, its result and its set scores. `LOVB_PAST_SEASONS` (default `2025,2026`) names them by the year each ended in; empty loads none.
+- **How:** a job that runs once each time the worker starts. It asks lovb.com for a season's schedule page only if that season is not already stored with every match finished, so it costs one request per season, once.
+- **Why now:** records and predictions for volleyball will need history, and the first reader only followed the current season.
+- **Shown where:** nowhere yet. The league's pages show the current season; an earlier season is never marked current.
+- **Postseason:** 2025's five title matches were tagged "LOVB Finals", not "Playoffs", so that word now marks postseason too. Playoff seasons are now flagged as such (they were stored unflagged).
+- **Not settled:** the seven "LOVB Classic" matches of February 2025 are stored with the regular season. Whether the league counted them in its standings has not been checked.
+

@@ -53,7 +53,12 @@ def save_json_snapshot(
 
 
 def upsert_season(
-    session: Session, competition_id: int, source_id: str, name: str, is_current: bool
+    session: Session,
+    competition_id: int,
+    source_id: str,
+    name: str,
+    is_current: bool,
+    is_playoff: bool = False,
 ) -> int:
     row = session.scalar(
         select(Season).where(Season.competition_id == competition_id, Season.source_id == source_id)
@@ -61,7 +66,7 @@ def upsert_season(
     if row is None:
         row = Season(id=next_id(session), competition_id=competition_id, source_id=source_id)
         session.add(row)
-    row.name, row.is_playoff, row.is_current = name, False, is_current
+    row.name, row.is_playoff, row.is_current = name, is_playoff, is_current
     session.flush()
     return row.id
 

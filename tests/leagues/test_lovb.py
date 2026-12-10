@@ -262,8 +262,63 @@ def test_the_job_schedule_is_light():
     from undertow.worker.main import build_scheduler
 
     jobs = {j.id: j for j in build_scheduler(groups=["lovb"]).get_jobs()}
-    assert set(jobs) == {"lovb_schedule", "lovb_results"}
+    assert set(jobs) == {"lovb_schedule", "lovb_results", "lovb_history"}
+    assert jobs["lovb_history"].trigger.__class__.__name__ == "DateTrigger"  # once per start
     assert jobs["lovb_results"].trigger.interval == timedelta(minutes=20)
     assert lovb.team_in("new-team", "Tulsa").code == "TUL"
     assert lovb.season_name(2027) == "2026-27"
     assert {ATL[1], MAD[1], LA[1]} <= set(lovb.TEAMS)
+
+
+class SeasonSite:
+    """A site with one page per season, counting what is asked for."""
+
+    def __init__(self, pages):
+        self.pages, self.asked = pages, []
+
+    def schedule_page(self, season):
+        self.asked.append(season)
+        return self.pages[season]
+
+
+@pytest.mark.db
+def test_earlier_seasons_are_loaded_once_and_never_become_the_current_one(db):
+    sf = sessionmaker(db)
+    last = [
+        item("90", ATX, NEB, "2026-01-10T01:00:00.000Z", FIVE),
+        item("91", HOU, ATL, "2026-04-10T01:00:00.000Z", FIVE, tag="LOVB Finals"),  # 2025's name
+    ]
+    source = SeasonSite({2027: page(opening_week()), 2026: page(last)})
+    lovb.sync(sf, source, 2027, BEFORE)
+    source.asked.clear()
+
+    assert lovb.fill_history(sf, source, [2026], BEFORE).startswith("2026: matches=2 final=2")
+    assert lovb.fill_history(sf, source, [2026], BEFORE) == "nothing to load"
+    assert source.asked == [2026]  # one request, the first time only
+
+    with Session(db) as s:
+        seasons = s.execute(
+            text(
+                "SELECT s.name, s.is_current, s.is_playoff, count(g.id) FROM season s "
+                "JOIN competition c ON c.id = s.competition_id AND c.slug = 'lovb' "
+                "LEFT JOIN game g ON g.season_id = s.id GROUP BY 1, 2, 3 ORDER BY 1"
+            )
+        ).all()
+        assert [tuple(r) for r in seasons] == [
+            ("2025-26", False, False, 1),
+            ("2025-26 Playoffs", False, True, 1),
+            ("2026-27", True, False, 4),
+        ]
+        # The pages still show this season, not the one just loaded.
+        comp = competition_id(s, "lovb")
+        assert league_view.load(s, comp, "America/New_York").season_name == "2026-27"
+
+
+def test_past_seasons_come_from_the_setting_and_never_include_the_current_one():
+    class S:
+        lovb_season = 2027
+        lovb_past_seasons = "2026, 2025,2027,,x"
+
+    assert lovb.past_seasons(S) == [2025, 2026]
+    S.lovb_past_seasons = ""
+    assert lovb.past_seasons(S) == []

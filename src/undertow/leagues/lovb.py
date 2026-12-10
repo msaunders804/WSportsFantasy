@@ -11,7 +11,7 @@ from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select
 
-from undertow.data.models import Game
+from undertow.data.models import Game, Season
 from undertow.data.scope import competition_id
 from undertow.data.session import session_factory
 from undertow.ingest import jobs, league_store
@@ -75,7 +75,12 @@ def store_schedule(
         if m.postseason:
             if playoff is None:
                 playoff = league_store.upsert_season(
-                    session, comp, f"{season}-playoffs", f"{name} Playoffs", is_current=False
+                    session,
+                    comp,
+                    f"{season}-playoffs",
+                    f"{name} Playoffs",
+                    is_current=False,
+                    is_playoff=True,
                 )
             season_id = playoff
         league_store.upsert_game(
@@ -102,7 +107,9 @@ def store_schedule(
     return f"matches={len(matches)} final={finals} teams={len(teams)}"
 
 
-def sync(sf, source: site.LovbSite, season: int, now: datetime | None = None) -> str:
+def sync(
+    sf, source: site.LovbSite, season: int, now: datetime | None = None, current: bool = True
+) -> str:
     """Read the season's schedule page once and store it."""
     now = now or datetime.now(UTC)
     html = source.schedule_page(season)
@@ -111,9 +118,45 @@ def sync(sf, source: site.LovbSite, season: int, now: datetime | None = None) ->
         url = site.schedule_url(season)
         rows = [m.__dict__ | {"start_utc": m.start_utc.isoformat()} for m in matches]
         league_store.save_json_snapshot(session, SLUG, url, rows, now)
-        summary = store_schedule(session, matches, season, now)
+        summary = store_schedule(session, matches, season, now, current=current)
         session.commit()
     return summary
+
+
+def past_seasons(settings) -> list[int]:
+    """The earlier seasons to keep, from `LOVB_PAST_SEASONS`, never including the current one."""
+    years = []
+    for part in settings.lovb_past_seasons.split(","):
+        if part.strip().isdigit() and int(part) != settings.lovb_season:
+            years.append(int(part))
+    return sorted(set(years))
+
+
+def has_season(session, season: int) -> bool:
+    """Is this season already stored with every match finished?"""
+    comp = competition_id(session, SLUG)
+    if comp is None:
+        return False
+    row = session.scalar(
+        select(Season.id).where(Season.competition_id == comp, Season.source_id == str(season))
+    )
+    if row is None:
+        return False
+    games = session.scalars(select(Game.status).where(Game.season_id == row)).all()
+    return bool(games) and all(status == "final" for status in games)
+
+
+def fill_history(sf, source: site.LovbSite, seasons: list[int], now: datetime | None = None) -> str:
+    """Load earlier seasons, one page request each, and only once: a season already stored in
+    full is never asked for again. They are kept for records and predictions; the pages show
+    the current season."""
+    done = []
+    for season in seasons:
+        with sf() as session:
+            if has_season(session, season):
+                continue
+        done.append(f"{season}: {sync(sf, source, season, now, current=False)}")
+    return "; ".join(done) or "nothing to load"
 
 
 def result_due(session, now: datetime) -> bool:
@@ -171,6 +214,15 @@ def register_jobs(scheduler, settings, source: site.LovbSite | None = None) -> N
         next_run_time=datetime.now(UTC),
     )
     add(lambda: check_results(sf, source, season), "lovb_results", "interval", minutes=20)
+    # Earlier seasons: checked once each time the worker starts, fetched only if missing.
+    history = past_seasons(settings)
+    if history:
+        add(
+            lambda: fill_history(sf, source, history),
+            "lovb_history",
+            "date",
+            run_date=datetime.now(UTC) + timedelta(minutes=1),
+        )
 
 
 SPEC = LeagueSpec(
