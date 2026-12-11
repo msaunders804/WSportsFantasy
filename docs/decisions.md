@@ -649,3 +649,14 @@ Undertow says it is for newcomers and had nothing that explained the sport. `/pw
 - **Postseason:** 2025's five title matches were tagged "LOVB Finals", not "Playoffs", so that word now marks postseason too. Playoff seasons are now flagged as such (they were stored unflagged).
 - **Not settled:** the seven "LOVB Classic" matches of February 2025 are stored with the regular season. Whether the league counted them in its standings has not been checked.
 
+
+
+## 2026-12-11: What stood out leads with the game, not the goalie
+
+- **The problem:** a goalie line led 100 of the 289 regular-season games since 2024 and sat in the top three of about 215. "The goalie did well" is true most nights, so it said little, and it pushed out what was particular to the game.
+- **Goalies now:** a goalie gets a storyline only for a shutout or an unusually busy night (38 or more shots faced, about 1 start in 13, with a save percentage of at least .900). The "goalie steal" and "strong night in goal" lines are removed; the goalie table still shows every goalie's numbers. A goalie's first game is still noted as a debut. After the change a goalie line leads 53 games (50 of them shutouts) and is in the top three of 84.
+- **Who carried the play:** a new line from three measures the page already shows: shots on goal, minutes with the pressure (momentum chart) and share of the game in each end (territory). Clearly ahead on all three (by 8 shots, 12 minutes and 10 percentage points) is "controlled the game", or "carried the play and still lost". Ahead on two with the other team ahead on none is the smaller "had more of the play". If the measures disagree, nothing is said.
+- **Checked against history:** 63 of 289 games have a team ahead on all three, and that team lost 36 of them, because a team that is behind pushes harder. So the line never says the better team won or lost, only who had the play, and the "?" says so.
+- **One big period:** three or more goals by a team in one period is a storyline.
+- **Not repeated:** when a play line already gives the shot count, the separate "outshot" line is dropped.
+- **Still thin:** on quiet nights the third slot is often the penalty kill or a team's top shooter. More detectors can follow once we see which games read flat.

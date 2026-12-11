@@ -321,9 +321,9 @@ def _takeaway(facts: GameFacts, gaps: list[int], end: int) -> str:
     return text
 
 
-def momentum(facts: GameFacts) -> Momentum | None:
-    """Minute by minute, who had more of the shot attempts. None when there is too little
-    play-by-play to say."""
+def _pressure(facts: GameFacts) -> tuple[list[Shot], int, int, list[int]] | None:
+    """(shot attempts, seconds on the axis, seconds played, each minute's gap), or None when
+    there is too little play-by-play to say."""
     shots = [s for s in facts.shots if s.period >= 1]
     if not shots:
         return None
@@ -334,6 +334,26 @@ def momentum(facts: GameFacts) -> Momentum | None:
     gaps = minute_gaps(shots, facts.away.id, end)
     if not any(gaps):
         return None
+    return shots, length, end, gaps
+
+
+def pressure_minutes(facts: GameFacts) -> tuple[int, int, int] | None:
+    """(minutes the away team had more of the shot attempts, minutes the home team did, minutes
+    played): the numbers behind the momentum chart's sentence."""
+    found = _pressure(facts)
+    if found is None:
+        return None
+    gaps = found[3]
+    return sum(1 for g in gaps if g > 0), sum(1 for g in gaps if g < 0), len(gaps)
+
+
+def momentum(facts: GameFacts) -> Momentum | None:
+    """Minute by minute, who had more of the shot attempts. None when there is too little
+    play-by-play to say."""
+    found = _pressure(facts)
+    if found is None:
+        return None
+    shots, length, end, gaps = found
     scale = max(MOMENTUM_MIN_SCALE, max(abs(g) for g in gaps))
     plot_w = FLOW_W - M_LEFT - M_RIGHT
     plot_top, plot_bottom = M_TOP, MOMENTUM_H - M_BOTTOM
