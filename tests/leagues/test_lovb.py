@@ -226,8 +226,11 @@ def test_the_league_pages_show_matches_standings_and_teams(db, monkeypatch):
         assert games.status_code == 200 and "Austin beat Nebraska 3-2" in games.text
         assert "(22-25, 25-20, 22-25, 25-22, 15-9)" in games.text
         assert (
-            'data-menu="lovb"' in games.text
+            'data-menu="volleyball"' in games.text
+            and ">Volleyball<svg" in games.text
+            and '<p class="nav-group is-current" data-group="lovb">LOVB</p>' in games.text
             and 'data-menu="pwhl"' in games.text
+            and 'data-group="pwhl"' not in games.text
             and "New PWHL record" not in games.text
         )
         assert (

@@ -230,6 +230,7 @@ SPEC = LeagueSpec(
     name="LOVB",
     sport="volleyball",
     sport_label="women's pro volleyball",
+    menu="Volleyball",
     timezone=EASTERN,
     hashtags="#LOVB #ProVolleyball",
     segment_label="Set",

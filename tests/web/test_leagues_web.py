@@ -83,3 +83,35 @@ def test_each_job_group_has_its_own_lock_and_core_keeps_the_original():
     assert lock_id(CORE) == 0x554E4452
     assert lock_id("pwhl") != lock_id(CORE) and lock_id("pwhl") == lock_id("pwhl")
     assert lock_id("pwhl") != lock_id("lovb")
+
+
+def test_leagues_of_one_sport_share_a_header_menu(monkeypatch):
+    """Volleyball is one entry in the header; LOVB and a second league each head their own
+    links inside it. Hockey keeps a menu under the league's own name."""
+    from undertow.config import get_settings
+    from undertow.leagues import registry
+    from undertow.leagues.spec import LeagueSpec, Section
+
+    second = LeagueSpec(
+        slug="mlv",
+        name="MLV",
+        sport="volleyball",
+        sport_label="women's pro volleyball",
+        menu="Volleyball",
+        sections=(Section("games", "Matches"),),
+    )
+    monkeypatch.setitem(registry._KNOWN, "mlv", second)
+    monkeypatch.setenv("LEAGUES", "pwhl,lovb,mlv")
+    get_settings.cache_clear()
+    try:
+        page = TestClient(web_app.create_app(), follow_redirects=False).get("/about").text
+    finally:
+        monkeypatch.undo()
+        get_settings.cache_clear()
+    assert page.count('class="nav-menu"') == 2
+    assert 'data-menu="pwhl"' in page and 'data-menu="volleyball"' in page
+    menu = page.split('data-menu="volleyball"')[1].split("</details>")[0]
+    assert menu.index('data-group="lovb">LOVB<') < menu.index('href="/lovb/games"')
+    assert menu.index('href="/lovb/teams"') < menu.index('data-group="mlv">MLV<')
+    assert menu.index('data-group="mlv">MLV<') < menu.index('href="/mlv/games"')
+    assert 'data-group="pwhl"' not in page

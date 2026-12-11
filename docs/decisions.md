@@ -660,3 +660,16 @@ Undertow says it is for newcomers and had nothing that explained the sport. `/pw
 - **One big period:** three or more goals by a team in one period is a storyline.
 - **Not repeated:** when a play line already gives the shot count, the separate "outshot" line is dropped.
 - **Still thin:** on quiet nights the third slot is often the penalty kill or a team's top shooter. More detectors can follow once we see which games read flat.
+
+## 2026-12-11: Leagues of one sport share a header menu
+
+- **Decision:** a league spec can name a `menu`. Leagues naming the same one share a single
+  header entry ("Volleyball"), and inside it each league's name heads its own links. A league
+  that names none keeps a menu under its own name (PWHL).
+- **Why:** Megan asked for "Volleyball" in the header with LOVB and MLV inside it. One entry per
+  league would crowd the header again as leagues are added; one per sport grows slowly.
+- **Addresses do not change:** pages stay at `/lovb/...`; only the header groups them.
+- **MLV itself is not added yet.** Its site (mlvb.com) has a JSON feed, but its terms forbid
+  automated reading and Megan has not yet decided to read before permission. See
+  `docs/feed_mlv.md`.
+
