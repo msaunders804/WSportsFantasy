@@ -47,7 +47,10 @@
         <details class="nav-menu" data-menu="{{ menu.slug }}">
           <summary class="nav-link{% if menu.current %} is-current{% endif %}">{{ menu.name }}<svg class="nav-caret" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
           <div class="nav-panel">
-            {% for item in menu.links %}<a class="nav-item{% if item.current %} is-current{% endif %}" href="{{ item.href }}"{% if item.current %} aria-current="page"{% endif %}>{{ item.label }}</a>
+            {% for group in menu.groups %}
+            {% if menu.shared %}<p class="nav-group{% if group.current %} is-current{% endif %}" data-group="{{ group.slug }}">{{ group.name }}</p>{% endif %}
+            {% for item in group.links %}<a class="nav-item{% if item.current %} is-current{% endif %}" href="{{ item.href }}"{% if item.current %} aria-current="page"{% endif %}>{{ item.label }}</a>
+            {% endfor %}
             {% endfor %}
           </div>
         </details>

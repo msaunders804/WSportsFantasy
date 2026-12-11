@@ -19,9 +19,15 @@ class LeagueSpec:
     name: str  # as written: PWHL
     sport: str  # hockey, volleyball, basketball
     sport_label: str  # for sentences: "women's hockey"
+    # The header menu this league sits in. Leagues that name the same menu share it ("Volleyball"
+    # holds LOVB and MLV); a league that names none gets a menu of its own, under its own name.
+    menu: str = ""
     timezone: str = "America/New_York"
     hashtags: str = ""
     segment_label: str = "Period"  # Set, Quarter
+    # Does the source give the points of each set or quarter? MLV's gives only sets won, so its
+    # pages leave the points out.
+    segment_points: bool = True
     sections: tuple[Section, ...] = ()
     # Registers this league's scheduled jobs. Called by the worker with its scheduler and the
     # settings; a league with no jobs yet leaves it as None.

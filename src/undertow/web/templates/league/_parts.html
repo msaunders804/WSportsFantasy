@@ -10,7 +10,7 @@
     <span class="gc-row{% if m.winner and m.winner.id == m.away.id %} won{% endif %}">{{ chip(L, m.away, "sm", link=False) }}<span class="gc-team">{{ m.away.short }}</span><span class="gc-goals">{{ m.away_score }}</span></span>
     <span class="gc-row{% if m.winner and m.winner.id == m.home.id %} won{% endif %}">{{ chip(L, m.home, "sm", link=False) }}<span class="gc-team">{{ m.home.short }}</span><span class="gc-goals">{{ m.home_score }}</span></span>
   </span>
-  <span class="gc-meta"><span class="tag">{{ m.segments | length }} {{ L.segment_label | lower }}s</span></span>
+  <span class="gc-meta"><span class="tag">{{ (m.segments | length) or (m.home_score + m.away_score) }} {{ L.segment_label | lower }}s</span></span>
   <span class="gc-story">{{ m.headline }}{% if m.segments %} ({% for h, a in m.segments %}{% if m.winner.id == m.home.id %}{{ h }}-{{ a }}{% else %}{{ a }}-{{ h }}{% endif %}{{ ", " if not loop.last }}{% endfor %}).{% else %}.{% endif %}</span>
   <span class="gc-link">Match details ›</span>
 </a>

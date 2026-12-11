@@ -15,6 +15,7 @@ from undertow.content import league_standings
 from undertow.data.models import Game, GameSegment, ProTeam, Season
 
 UPCOMING_DAYS = 14
+OPENING_DAYS = 7  # shown from the next match on, when nothing is within two weeks
 RESULTS_SHOWN = 30
 
 
@@ -98,12 +99,14 @@ class LeagueData:
     matches: list[Match]  # every match of the season, earliest first
 
     def upcoming(self, now: datetime, days: int = UPCOMING_DAYS) -> list[DayGroup]:
+        """What is on in the next two weeks. When nothing is (the season has not started, or a
+        long break), the first week of what comes next, so the page is never empty."""
+        ahead = [m for m in self.matches if not m.final and m.start_utc >= now - timedelta(hours=5)]
         end = now + timedelta(days=days)
-        rows = [
-            m
-            for m in self.matches
-            if not m.final and now - timedelta(hours=5) <= m.start_utc <= end
-        ]
+        rows = [m for m in ahead if m.start_utc <= end]
+        if not rows and ahead:
+            first = min(m.start_utc for m in ahead)
+            rows = [m for m in ahead if m.start_utc <= first + timedelta(days=OPENING_DAYS)]
         return _by_day(rows)
 
     def results(self, limit: int = RESULTS_SHOWN) -> list[DayGroup]:

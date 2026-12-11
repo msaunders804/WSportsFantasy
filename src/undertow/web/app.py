@@ -85,16 +85,27 @@ def league_context(request: Request) -> dict:
             if predictions_on or not item.needs_predictions
         ]
 
-    # One menu in the header per league: its name opens the list of its pages.
-    menus = [
-        {
-            "slug": of.slug,
-            "name": of.name,
-            "current": in_league and of is league,
-            "links": links(of),
-        }
-        for of in shown
-    ]
+    # One menu in the header per league, or per sport where leagues share one ("Volleyball"
+    # holds LOVB and MLV, each under its own name). The menu's name opens the list of pages.
+    menus: list[dict] = []
+    by_name: dict[str, dict] = {}
+    for of in shown:
+        here = in_league and of is league
+        group = {"slug": of.slug, "name": of.name, "current": here, "links": links(of)}
+        menu = by_name.get(of.menu) if of.menu else None
+        if menu is None:
+            menu = {
+                "slug": of.menu.lower().replace(" ", "-") if of.menu else of.slug,
+                "name": of.menu or of.name,
+                "shared": bool(of.menu),
+                "current": False,
+                "groups": [],
+            }
+            menus.append(menu)
+            if of.menu:
+                by_name[of.menu] = menu
+        menu["groups"].append(group)
+        menu["current"] = menu["current"] or here
     # Named so they cannot shadow a page's own values (a fantasy page has its own `league`).
     return {
         "site_league": league,

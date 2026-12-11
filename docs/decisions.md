@@ -660,3 +660,36 @@ Undertow says it is for newcomers and had nothing that explained the sport. `/pw
 - **One big period:** three or more goals by a team in one period is a storyline.
 - **Not repeated:** when a play line already gives the shot count, the separate "outshot" line is dropped.
 - **Still thin:** on quiet nights the third slot is often the penalty kill or a team's top shooter. More detectors can follow once we see which games read flat.
+
+## 2026-12-11: Leagues of one sport share a header menu
+
+- **Decision:** a league spec can name a `menu`. Leagues naming the same one share a single
+  header entry ("Volleyball"), and inside it each league's name heads its own links. A league
+  that names none keeps a menu under its own name (PWHL).
+- **Why:** Megan asked for "Volleyball" in the header with LOVB and MLV inside it. One entry per
+  league would crowd the header again as leagues are added; one per sport grows slowly.
+- **Addresses do not change:** pages stay at `/lovb/...`; only the header groups them.
+
+## 2026-12-11: Major League Volleyball, read from mlvb.com's feed
+
+- **Decision:** MLV is a league in the registry (`leagues/mlv.py`, reader `ingest/mlv.py`),
+  inside the Volleyball menu, switched on by adding `mlv` to `LEAGUES`.
+- **Permission:** the site's terms forbid automated reading. Megan emailed the league on
+  2026-12-11 and chose to read in the meantime and stop if asked, as with LOVB. So: a light
+  schedule, every request identified as Undertow, no league logos.
+- **How light:** one read each morning and reads every 20 minutes only while a result is
+  awaited. A read is two requests; the team and schedule lists are asked for once a day.
+- **Shared code:** storing a schedule, loading past seasons once and the three jobs moved out
+  of `leagues/lovb.py` into `leagues/match_league.py`; LOVB and MLV both use it. LOVB's job
+  names and behaviour are unchanged.
+- **Sets won only:** the feed has no points per set, so `LeagueSpec.segment_points` is off for
+  MLV and its pages leave points out. Box scores (VolleyStation) are a later step.
+- **What is ours, not the league's:** team codes (the site's are uneven: "Vegas Thrill",
+  "NorCal") and conferences (the feed has none; East and West are from the league's 2027
+  announcement). Tied teams are ordered by our volleyball rules, and the page says the league's
+  may differ.
+- **Postseason** is recognised by a match's title ("No. 1 ... vs. No. 4 ...", "Championship",
+  "Semi Finals", "Finals"); the feed has no flag for it. All-star matches and seed stand-ins are
+  skipped because their sides are not clubs. A postponed row is skipped; its replay is a new row.
+- **Empty schedule page:** when no match is within two weeks, the matches page shows the first
+  week of what comes next. This applies to every league on the shared pages.
