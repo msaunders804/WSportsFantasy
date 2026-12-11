@@ -55,6 +55,12 @@ class Settings(BaseSettings):
     # Earlier seasons to load once and keep (the year each one ended in), comma-separated.
     lovb_past_seasons: str = "2025,2026"
 
+    # Major League Volleyball, read from mlvb.com (undertow.ingest.mlv): the same three settings.
+    # A season is the year it is played in, as the league titles it.
+    mlv_user_agent: str = "UndertowSports/0.1 (+https://undertowsports.com; fan site)"
+    mlv_season: int = 2027
+    mlv_past_seasons: str = "2025,2026"
+
     # Comma-separated HockeyTech season IDs the worker keeps in sync (11 = 2026-27 regular season).
     ingest_season_ids: str = "11"
 

@@ -13,12 +13,12 @@ import json
 import re
 import threading
 import time
-from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
 import httpx
 
 from undertow.config import get_settings
+from undertow.ingest.league_store import MatchIn
 
 SITE = "https://www.lovb.com"
 # A match is "under way" from its start until this long after it, unless it has a result.
@@ -35,23 +35,7 @@ class LovbError(RuntimeError):
     pass
 
 
-@dataclass(frozen=True)
-class LovbMatch:
-    source_id: str
-    id_is_stable: bool  # False for a placeholder such as "first-serve"
-    home_slug: str
-    home_name: str
-    away_slug: str
-    away_name: str
-    start_utc: datetime
-    status: str  # scheduled / live / final
-    home_sets: int = 0
-    away_sets: int = 0
-    sets: tuple[tuple[int, int], ...] = ()  # (home points, away points) per set played
-    venue: str = ""
-    city: str = ""
-    label: str = ""  # a special event's name, when the league gives one
-    postseason: bool = False
+LovbMatch = MatchIn  # the shape every schedule-read league shares
 
 
 def schedule_url(season: int) -> str:

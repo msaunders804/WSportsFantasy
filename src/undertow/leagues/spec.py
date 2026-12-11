@@ -25,6 +25,9 @@ class LeagueSpec:
     timezone: str = "America/New_York"
     hashtags: str = ""
     segment_label: str = "Period"  # Set, Quarter
+    # Does the source give the points of each set or quarter? MLV's gives only sets won, so its
+    # pages leave the points out.
+    segment_points: bool = True
     sections: tuple[Section, ...] = ()
     # Registers this league's scheduled jobs. Called by the worker with its scheduler and the
     # settings; a league with no jobs yet leaves it as None.

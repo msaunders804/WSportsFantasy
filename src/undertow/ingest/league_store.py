@@ -98,6 +98,27 @@ def upsert_team(session: Session, competition_id: int, team: TeamIn) -> int:
 
 
 @dataclass(frozen=True)
+class MatchIn:
+    """One match as a league's site gives it, before our ids are known."""
+
+    source_id: str
+    id_is_stable: bool  # False for a placeholder such as "first-serve"
+    home_slug: str  # the source's own key for the team
+    home_name: str
+    away_slug: str
+    away_name: str
+    start_utc: datetime
+    status: str  # scheduled / live / final
+    home_sets: int = 0
+    away_sets: int = 0
+    sets: tuple[tuple[int, int], ...] = ()  # (home points, away points) per set played
+    venue: str = ""
+    city: str = ""
+    label: str = ""  # a special event's name, when the league gives one
+    postseason: bool = False
+
+
+@dataclass(frozen=True)
 class GameIn:
     source_id: str
     home_team_id: int

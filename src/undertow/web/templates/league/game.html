@@ -19,7 +19,7 @@
 <section class="block after-hero">
   <div class="wrap games">
     {% if m.final %}
-    <h2 class="squiggle">{{ L.segment_label }} by {{ L.segment_label | lower }}</h2>
+    <h2 class="squiggle">{% if m.segments %}{{ L.segment_label }} by {{ L.segment_label | lower }}{% else %}{{ L.segment_label }}s won{% endif %}</h2>
     <div class="table-scroll fit">
       <table class="data">
         <thead><tr><th scope="col">Team</th>{% for s in m.segments %}<th scope="col" class="num">{{ loop.index }}</th>{% endfor %}<th scope="col" class="num">{{ L.segment_label }}s won</th></tr></thead>

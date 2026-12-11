@@ -1,13 +1,12 @@
-# Major League Volleyball (MLV): data check
+# Major League Volleyball (MLV): the feed
 
-Checked 2026-12-11. **No reader is built.** This records what is known so one can be written
-quickly once Megan decides (permission from the league, or reading at her own risk as with LOVB).
+Checked 2026-12-11. Reader: `src/undertow/ingest/mlv.py`. Spec and jobs: `leagues/mlv.py`.
 
 ## The league
 
-- Site: `mlvb.com` (`provolleyball.com` redirects there). 12 teams in two conferences.
-- 2027 season: January 7 to April 24, 156 matches.
-- The site's own ids: season `102`, schedule `107` (both titled "2027").
+- Site: `mlvb.com` (`provolleyball.com` redirects there). 12 clubs in 2027, East and West.
+- 2027 season: January 7 to April 24 (Eastern), 156 matches. Earlier seasons are titled 2024,
+  2025 and 2026 (the league was the Pro Volleyball Federation until 2026).
 
 ## Rules
 
@@ -16,27 +15,41 @@ quickly once Megan decides (permission from the league, or reading at her own ri
   data mining, robots or similar data gathering or extraction methods designed to scrape",
   "applications that interact with our Site without our prior written consent", use beyond
   "personal, noncommercial use", and logos "without our prior written permission".
+- Megan emailed the league for permission on 2026-12-11 and chose to read lightly meanwhile,
+  and to stop if asked. No league logos are shown.
 
-## Where the data is
+## What we read
 
-The site is an Inertia (Vue) app. Pages arrive without matches in them; the browser then asks a
-JSON feed on the same host. Paths named in the site's script (none of them requested by us):
+The site is an Inertia (Vue) app that asks a JSON feed on its own host. Every list reply is
+`{"data": [...], "meta": {"last_page": n, ...}}`; `per_page=100` is honoured.
 
-- `/api/schedules/`, `/api/schedule-events/`, `/api/schedule-events/{id}`
-- `/api/standings/`, `/api/teams`, `/api/rosters/{id}/player-rosters`, `/api/players/`
-- Box scores come from VolleyStation: `/api/volley-station/match-stats-sheet`,
-  `/api/volley-station/team-stats`, `/api/volley-station/player-stats`
+| Path | Used for | How often |
+|---|---|---|
+| `/api/schedules/` | a season's schedule id (titled by year: "2027" is 107) | once a day |
+| `/api/teams?per_page=100` | names and slugs by team id | once a day |
+| `/api/schedule-events/?filter[schedule_id]=107&per_page=100&page=n` | every match | each read, two pages |
 
-Not yet known: the parameters each path takes, what a finished match looks like (set scores),
-and whether last season is served. As of this check the 2027 schedule page showed no matches.
+A match row: `id`, `title`, `start_datetime` (UTC), `location` (the arena), `status`
+(`scheduled`, `completed`, `postponed`), `venue_type`, `first_team_id`, `second_team_id`,
+`first_team_score`, `second_team_score` (sets won), `volley_station_match_id`.
 
-## What was fetched
+## Quirks
 
-Four pages (schedule, home, one team schedule, standings) and the site's script, all on
-2026-12-10 and 11, identified as Undertow. The JSON feed itself has not been read.
+- **Home and away:** the first team is the host, except when `venue_type` is `away` (27 rows
+  in 2025), where the first team is the visitor.
+- **Names can be missing** from a match row (`first_team_name: null`); the team list has them.
+- **Not clubs:** the team list also holds all-star sides and stand-ins ("No. 1 seed"). They
+  have no abbreviation, which is how they are told apart; matches involving them are skipped.
+- **Postseason** has no flag. Titles mark it: "No. 1 Indy Ignite vs. No. 4 Omaha Supernovas",
+  "2026 MLV Championship", "Semi Finals ...", "Finals ...".
+- **Postponed** matches stay as a row with status `postponed`; the replay is a new row.
+- **No points per set.** Only sets won. Box scores are served from VolleyStation through
+  `/api/volley-station/match-stats-sheet`, `/team-stats` and `/player-stats`, keyed by
+  `volley_station_match_id`. Not read yet.
+- Also present and not read: `/api/standings/`, `/api/rosters/{id}/player-rosters`,
+  `/api/players/`.
 
-## When a reader is written
+## What was fetched while building this
 
-Follow the LOVB pattern: one module `ingest/mlv.py`, stored through `ingest/league_store.py`,
-spec in `leagues/mlv.py` with `menu="Volleyball"`, recorded fixtures, no logos, a light
-schedule (daily schedule read, results after matches).
+On 2026-12-10 and 11: four pages and the site's script to find the feed, then about 16 feed
+requests (schedules, teams, and the 2025, 2026 and 2027 matches), all identified as Undertow.

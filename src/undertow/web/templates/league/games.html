@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "league/_parts.html" import result_card, upcoming_row, fine_print %}
 {% block title %}{{ L.name }} matches: results and what's next | Undertow Sports{% endblock %}
-{% block description %}Every {{ L.name }} match in plain words: the score, set by set, and what is coming up.{% endblock %}
+{% block description %}Every {{ L.name }} match in plain words: the score{% if L.segment_points %}, set by set,{% endif %} and what is coming up.{% endblock %}
 {% block head_extra %}
   <link rel="stylesheet" href="/static/games.css?v={{ v }}">
 {% endblock %}
@@ -11,7 +11,7 @@
   <div class="wrap games">
     <p class="eyebrow">{{ L.name }}{% if data %} · {{ data.season_name }}{% endif %}</p>
     <h1>Matches</h1>
-    <p class="lede">Every {{ L.name }} match: who won, set by set, and what is coming up.</p>
+    <p class="lede">Every {{ L.name }} match: who won{% if L.segment_points %}, set by set,{% endif %} and what is coming up.</p>
   </div>
 </section>
 <section class="block after-hero">
