@@ -212,6 +212,7 @@ def test_the_pages_show_sets_won_and_volleyball_holds_both_leagues(db, monkeypat
         assert 'data-group="lovb">LOVB<' in menu and 'href="/lovb/games"' in menu
         assert '<p class="nav-group is-current" data-group="mlv">MLV</p>' in menu
         assert games.text.count('class="nav-menu"') == 2  # PWHL and Volleyball
+        assert '<small class="wordmark-sport">volleyball</small>' in games.text
         match = client.get(f"/mlv/games/{first.id}")
         assert match.status_code == 200 and "Sets won" in match.text
         assert "Set by set" not in match.text

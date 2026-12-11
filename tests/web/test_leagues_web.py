@@ -56,6 +56,13 @@ def test_one_league_shows_no_switcher_and_the_header_lists_its_sections(client):
     assert page.count('class="nav-menu"') == 1 and 'data-menu="pwhl"' in page
     assert '<a class="nav-item" href="/pwhl/games">Games</a>' in page
     assert '<a class="nav-item" href="/pwhl/records">Records</a>' in page
+    assert "wordmark-sport" not in page  # a page of no league is plain "undertow"
+
+
+def test_a_league_page_names_its_sport_beside_the_wordmark(client):
+    page = client.get("/pwhl/basics").text
+    assert '<small class="wordmark-sport">hockey</small>' in page
+    assert "wordmark-sport" not in client.get("/fantasy-101").text
 
 
 def test_the_registry_reads_the_settings_and_ignores_names_it_does_not_know():
