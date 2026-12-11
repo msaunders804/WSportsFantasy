@@ -693,3 +693,12 @@ Undertow says it is for newcomers and had nothing that explained the sport. `/pw
   skipped because their sides are not clubs. A postponed row is skipped; its replay is a new row.
 - **Empty schedule page:** when no match is within two weeks, the matches page shows the first
   week of what comes next. This applies to every league on the shared pages.
+
+## 2026-12-11: The wordmark names the sport on a league's pages
+
+- **Decision:** on a league's pages the header reads "undertow hockey" or "undertow
+  volleyball" (the sport from the league's spec, in the small grey style the old "fantasy" tag
+  used). The home page and pages of no league read plain "undertow".
+- **Why:** Megan asked for it, so a visitor always knows which sport they are in now that the
+  site covers more than one.
+
