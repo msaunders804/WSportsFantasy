@@ -14,8 +14,8 @@ games were played, so there is nothing honest to compare the result with.
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from undertow.content import records
-from undertow.content.game_facts import GameFacts, Goal, Goalie, Skater, clock
+from undertow.content import records, review_charts
+from undertow.content.game_facts import GameFacts, Goal, Goalie, Skater, clock, period_label
 from undertow.content.review_checks import Checks
 from undertow.content.review_config import CONFIG, ReviewConfig
 
@@ -61,10 +61,19 @@ TIPS = {
     "on the ice (every shot attempt, faceoff and hit) and count how much of it happened in "
     "each team's end and how much in the middle. It is a stand-in for time spent in each "
     "end: the league's public data does not time that, so this counts events, not minutes.",
+    "control": "Three ways of asking who carried the play. Shots on goal: shots that would "
+    "have gone in if the goalie had not stopped them. Pressure: for each minute, which team "
+    "had more shot attempts in the five minutes around it. Territory: how much of everything "
+    "that happened (shot attempts, faceoffs, hits) took place in each team's end. We only "
+    "say a team controlled a game when it was clearly ahead on all three. It does not decide "
+    "who wins: a team that is behind often pushes harder.",
     "decision": "Each game has one winning goalie and one losing goalie. A loss in overtime "
     "or a shootout is listed separately because the team still earns a point in the "
     "standings.",
 }
+
+
+CONTROL_KEYS = ("control", "control_in_loss", "play_edge", "play_edge_in_loss")
 
 
 @dataclass(frozen=True)
@@ -134,38 +143,7 @@ def goalie_stories(facts: GameFacts, checks: Checks, config: ReviewConfig) -> li
             "own": own,
             "against": against,
         }
-        if (
-            won
-            and g.save_pct >= config.steal_min_save_pct
-            and against - own >= config.steal_min_shot_gap
-            and not g.shutout
-        ):
-            sentence = _pick(
-                facts,
-                "goalie_steal",
-                (
-                    "{goalie} stopped {saves} of {shots} shots, and {team} won while being "
-                    "outshot {against}-{own}.",
-                    "{team} was outshot {against}-{own} and still won. {goalie} made {saves} "
-                    "saves on {shots} shots.",
-                ),
-            ).format(**values)
-            numbers = (
-                *_goalie_numbers(g),
-                ("Shots on goal", f"{opponent.code} {against}, {team.code} {own}"),
-            )
-            out.append(
-                Storyline(
-                    "goalie_steal",
-                    team.id,
-                    prio["goalie_steal"],
-                    sentence,
-                    numbers,
-                    TIPS["save_pct"],
-                    g.player_id,
-                )
-            )
-        elif g.shutout:
+        if g.shutout:
             sentence = _pick(
                 facts,
                 "shutout",
@@ -186,25 +164,35 @@ def goalie_stories(facts: GameFacts, checks: Checks, config: ReviewConfig) -> li
                 )
             )
         elif (
-            g.save_pct >= config.goalie_min_save_pct and g.shots_against >= config.goalie_min_shots
+            g.shots_against >= config.goalie_busy_min_shots
+            and g.save_pct >= config.goalie_busy_min_save_pct
         ):
-            sentence = _pick(
-                facts,
-                "goalie_night",
-                (
-                    "{goalie} stopped {saves} of {shots} shots for {team}.",
-                    "{goalie} made {saves} saves on {shots} shots in the {team} net.",
-                ),
-            ).format(**values)
-            # In a loss this is the bright spot, so it edges ahead of a routine winner's line.
-            priority = prio["goalie_night"] + (0 if won else 2)
+            # A good save percentage on an ordinary night is what goalies do, so it is not a
+            # storyline. Facing this many shots is rare, and that is the story.
+            if won:
+                phrasings = (
+                    "{goalie} faced {shots} shots, far more than most nights, and stopped "
+                    "{saves} of them in a {team} win.",
+                    "{opp} put {shots} shots on {goalie}. She stopped {saves}, and {team} won.",
+                )
+            else:
+                phrasings = (
+                    "{goalie} faced {shots} shots, far more than most nights, and stopped "
+                    "{saves} of them to keep {team} in it.",
+                    "{opp} put {shots} shots on {goalie}, and she stopped {saves} of them.",
+                )
+            sentence = _pick(facts, "goalie_busy", phrasings).format(**values)
+            numbers = (
+                *_goalie_numbers(g),
+                ("Shots on goal", f"{opponent.code} {against}, {team.code} {own}"),
+            )
             out.append(
                 Storyline(
-                    "goalie_night",
+                    "goalie_busy",
                     team.id,
-                    priority,
+                    prio["goalie_busy"],
                     sentence,
-                    _goalie_numbers(g),
+                    numbers,
                     TIPS["save_pct"],
                     g.player_id,
                 )
@@ -598,6 +586,142 @@ def scorer_stories(facts: GameFacts, checks: Checks, config: ReviewConfig) -> li
     return out
 
 
+def control_stories(facts: GameFacts, checks: Checks, config: ReviewConfig) -> list[Storyline]:
+    """Who carried the play, from three measures at once: shots, pressure and territory.
+
+    Each measure alone is common and can mislead (a team that is behind shoots more). Clearly
+    ahead on all three is "controlled the game"; clearly ahead on two, with the other team
+    ahead on none, is the smaller "had more of the play".
+    """
+    if not checks.ok("shots", "box", "shot_map"):
+        return []
+    minutes = review_charts.pressure_minutes(facts)
+    ground = review_charts.territory(facts, config)
+    if minutes is None or ground is None:
+        return []
+    away, home = facts.away, facts.home
+    # Each gap is from the away team's side: positive means the away team was ahead.
+    gaps = {
+        "shots": (
+            facts.team_shots(away.id) - facts.team_shots(home.id),
+            config.control_min_shot_gap,
+        ),
+        "pressure": (minutes[0] - minutes[1], config.control_min_minute_gap),
+        # More of the action in the home team's end means the away team had the territory.
+        "territory": (
+            ground.game.away_attack - ground.game.home_attack,
+            config.control_min_territory_gap,
+        ),
+    }
+    away_ahead = [name for name, (gap, least) in gaps.items() if gap >= least]
+    home_ahead = [name for name, (gap, least) in gaps.items() if -gap >= least]
+    if len(away_ahead) >= 2 and not home_ahead:
+        team, opponent, ahead = away, home, away_ahead
+    elif len(home_ahead) >= 2 and not away_ahead:
+        team, opponent, ahead = home, away, home_ahead
+    else:
+        return []
+    is_away = team.id == away.id
+    own_shots, opp_shots = facts.team_shots(team.id), facts.team_shots(opponent.id)
+    own_minutes, opp_minutes = (minutes[0], minutes[1]) if is_away else (minutes[1], minutes[0])
+    share = ground.game.away_attack if is_away else ground.game.home_attack
+    other_share = ground.game.home_attack if is_away else ground.game.away_attack
+    values = {
+        "team": team.short,
+        "opp": opponent.short,
+        "own": own_shots,
+        "other": opp_shots,
+        "minutes": own_minutes,
+        "opp_minutes": opp_minutes,
+        "share": share,
+    }
+    measures = {
+        "shots": ("Shots on goal", f"{team.code} {own_shots}, {opponent.code} {opp_shots}"),
+        "pressure": (
+            "Minutes with the pressure",
+            f"{team.code} {own_minutes}, {opponent.code} {opp_minutes}",
+        ),
+        "territory": (
+            "Share of the game in each end",
+            f"{opponent.code}'s end {share}%, {team.code}'s end {other_share}%",
+        ),
+    }
+    numbers = tuple(measures[name] for name in ahead)
+    lost = team.id == facts.loser.id
+    if len(ahead) == 3:
+        key = "control_in_loss" if lost else "control"
+        if lost:
+            phrasings = (
+                "{team} carried the play and still lost. They outshot {opp} {own}-{other}, had "
+                "the pressure for {minutes} minutes to {opp_minutes}, and {share}% of the game "
+                "was played in {opp}'s end.",
+                "Everything but the score went {team}'s way: {own} shots to {other}, the "
+                "pressure for {minutes} minutes to {opp_minutes}, and {share}% of the game in "
+                "{opp}'s end.",
+            )
+        else:
+            phrasings = (
+                "{team} controlled this game. They outshot {opp} {own}-{other}, had the "
+                "pressure for {minutes} minutes to {opp_minutes}, and {share}% of the game was "
+                "played in {opp}'s end.",
+                "{team} had the better of it everywhere: {own} shots to {other}, the pressure "
+                "for {minutes} minutes to {opp_minutes}, and {share}% of the game in {opp}'s "
+                "end.",
+            )
+        sentence = _pick(facts, key, phrasings).format(**values)
+    else:
+        key = "play_edge_in_loss" if lost else "play_edge"
+        clauses = {
+            "shots": "outshot {opp} {own}-{other}",
+            "pressure": "had the pressure for {minutes} minutes to {opp_minutes}",
+            "territory": "kept {share}% of the game in {opp}'s end",
+        }
+        first, second = (clauses[name].format(**values) for name in ahead)
+        opening = "{team} had more of the play in a loss" if lost else "{team} had more of the play"
+        sentence = f"{opening.format(**values)}: they {first} and {second}."
+    return [Storyline(key, team.id, config.priorities[key], sentence, numbers, TIPS["control"])]
+
+
+def period_stories(facts: GameFacts, checks: Checks, config: ReviewConfig) -> list[Storyline]:
+    """One period where a team scored in a bunch."""
+    if not checks.ok("scoring") or facts.summary is None:
+        return []
+    counts: dict[tuple[int, int], int] = {}
+    for goal in facts.summary.goals:
+        if goal.period <= 3:
+            counts[(goal.team_id, goal.period)] = counts.get((goal.team_id, goal.period), 0) + 1
+    out = []
+    for team in (facts.away, facts.home):
+        best = max(
+            ((n, period) for (team_id, period), n in counts.items() if team_id == team.id),
+            default=(0, 0),
+        )
+        n, period = best
+        if n < config.big_period_goals:
+            continue
+        # One standout period only: three in each of two periods is a rout, told elsewhere.
+        if sum(1 for (t, _), c in counts.items() if t == team.id and c == n) > 1:
+            continue
+        total = facts.score_of(team.id) - (
+            1 if facts.result_type == "SO" and team.id == facts.winner.id else 0
+        )
+        label = period_label(period)
+        share = f"all {n} of their goals" if n == total else f"{n} of their {total} goals"
+        sentence = _pick(
+            facts,
+            "big_period",
+            (
+                "{team} scored {n} times in the {period} period.",
+                "The {period} period belonged to {team}: {share} came in it.",
+            ),
+        ).format(team=team.short, n=n, period=label, share=share)
+        numbers = ((f"Goals in the {label}", str(n)), ("Goals in the game", str(total)))
+        out.append(
+            Storyline("big_period", team.id, config.priorities["big_period"], sentence, numbers)
+        )
+    return out
+
+
 def shot_stories(facts: GameFacts, checks: Checks, config: ReviewConfig) -> list[Storyline]:
     if not checks.ok("shots", "box"):
         return []
@@ -769,6 +893,8 @@ DETECTORS: tuple[Detector, ...] = (
     winner_stories,
     debut_stories,
     scorer_stories,
+    control_stories,
+    period_stories,
     shot_stories,
     special_teams_stories,
     crowd_stories,
@@ -781,6 +907,13 @@ def detect(facts: GameFacts, checks: Checks, config: ReviewConfig = CONFIG) -> l
     if not checks.ok("box"):
         return []  # the player lines disagree with the score: say nothing rather than guess
     found = [s for detector in DETECTORS for s in detector(facts, checks, config)]
+    # The shot count is already inside a "who carried the play" line: do not say it twice.
+    counted = {
+        s.team_id
+        for s in found
+        if s.key in CONTROL_KEYS and any(label == "Shots on goal" for label, _ in s.numbers)
+    }
+    found = [s for s in found if not (s.key == "shot_edge" and s.team_id in counted)]
     found.sort(key=lambda s: (-s.priority, s.key, s.team_id, s.sentence))
     seen: set[int] = set()
     out: list[Storyline] = []

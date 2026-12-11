@@ -141,12 +141,9 @@ def test_a_clean_game_passes_every_check_and_leads_with_its_three_best_storyline
     assert check(facts).problems == ()
     review = gr.build_review(facts)
     assert review.headline == "Hometown beat Awayville 3-2"
-    assert [s.key for s in review.storylines] == ["goalie_steal", "comeback", "shot_edge"]
-    steal = review.storylines[0]
-    assert steal.sentence == (
-        "Greta Home stopped 32 of 34 shots, and Hometown won while being outshot 34-14."
-    )
-    assert ("Save percentage", ".941") in steal.numbers
+    assert [s.key for s in review.storylines] == ["comeback", "late_winner", "shot_edge"]
+    # A good night on an ordinary number of shots (32 of 34) is not a storyline.
+    assert not any("Greta Home" in s.sentence for s in review.storylines + review.more_storylines)
     # The team that lost still gets its bright spot in the top three.
     assert {s.team_id for s in review.storylines} == {AWAY.id, HOME.id}
     assert review.storylines[2].sentence == (
@@ -154,7 +151,7 @@ def test_a_clean_game_passes_every_check_and_leads_with_its_three_best_storyline
     )
     # One line per player: the late winner is Ida's, the two goals are Hana's.
     rest = [s.key for s in review.more_storylines]
-    assert rest == ["late_winner", "two_goals", "built_lead", "perfect_kill"]
+    assert rest == ["two_goals", "built_lead", "perfect_kill"]
     assert review.goals is not None and review.goalies is not None and review.flow is None
 
 
@@ -193,7 +190,10 @@ def test_goalie_lines_that_do_not_add_up_hide_the_goalie_table_and_goalie_storyl
     assert "goalies" in check(facts).hidden
     review = gr.build_review(facts)
     assert review.goalies is None
-    assert "goalie_steal" not in {s.key for s in review.storylines + review.more_storylines}
+    busy = replace(facts.goalies[1], saves=40, shots_against=41)  # would be a busy night
+    facts = replace(facts, goalies=[facts.goalies[0], replace(busy, saves=41)])
+    assert "goalies" in check(facts).hidden
+    assert "goalie_busy" not in keys(facts)
 
 
 def shots_for(facts, away, home, flip=0) -> list[Shot]:
@@ -305,7 +305,9 @@ def test_overtime_winner_shutout_and_power_play_winner():
         "Ida Home scored the overtime winner for Hometown, 49 seconds into the extra period.",
     )
     assert "shutout" in top and "24" in top["shutout"]
-    assert "goalie_night" in top and "Gia Away" in top["goalie_night"]  # the bright spot in a loss
+    assert not any(
+        "Gia Away" in sentence for sentence in top.values()
+    )  # 23 of 24 is a normal night
     assert review.period_labels == ["1st", "2nd", "3rd", "OT"]
     assert [name for name, _ in review.periods] == [
         "1st period",
@@ -388,7 +390,10 @@ def test_recorded_regulation_game_with_play_by_play(loaded):
         (0, 3),
     )
     assert (home.team.code, home.shots, home.shots_by_period) == ("MIN", 31, [11, 8, 12])
-    assert review.storylines[0].key == "goalie_steal"
+    lead = review.storylines[0]
+    assert lead.key == "control_in_loss" and lead.team_id == home.team.id
+    assert "31" in lead.sentence and "19" in lead.sentence  # Minnesota outshot Toronto 31-19
+    assert not any(s.key == "shot_edge" for s in review.storylines + review.more_storylines)
     assert {s.team_id for s in review.storylines} == {away.team.id, home.team.id}
     assert review.flow is not None and review.shot_map is not None
     assert [line.total for line in review.flow.lines] == [19, 31]
@@ -639,3 +644,93 @@ def test_the_note_covers_a_goal_at_the_wrong_net_alone_and_with_a_stretch():
         "period and 1:00 of overtime were entered at the wrong net, so we turned them around. "
         "Everything else is as recorded."
     )
+
+
+def busy_game(saves, against, decision="W"):
+    """The base game with the home goalie facing `against` shots (the away team's total)."""
+    facts = game()
+    summary = replace(
+        facts.summary,
+        team_shots={AWAY.id: against, HOME.id: 14},
+        shots_by_period={AWAY.id: [against - 20, 10, 10], HOME.id: [4, 6, 4]},
+    )
+    skaters = [replace(s, shots=against - 14) if s.player_id == 11 else s for s in facts.skaters]
+    goalies = [facts.goalies[0], goalie(29, HOME, "Greta Home", saves, against, decision)]
+    return replace(facts, summary=summary, skaters=skaters, goalies=goalies)
+
+
+def test_a_goalie_leads_only_for_a_shutout_or_an_unusually_busy_night():
+    # 35 of 37 is an excellent night and still not a storyline: one shot short of "busy".
+    assert "goalie_busy" not in keys(busy_game(35, 37))
+    facts = busy_game(38, 40)
+    assert check(facts).problems == ()
+    story = next(s for s in storylines.detect(facts, check(facts)) if s.key == "goalie_busy")
+    assert story.sentence in (
+        "Greta Home faced 40 shots, far more than most nights, and stopped 38 of them in a "
+        "Hometown win.",
+        "Awayville put 40 shots on Greta Home. She stopped 38, and Hometown won.",
+    )
+    assert ("Saves", "38 of 40") in story.numbers
+    assert story.priority < CONFIG.priorities["control"]
+    # The old names are gone: nothing can bring back "the goalie did well" as a lead.
+    assert not {"goalie_steal", "goalie_night"} & set(CONFIG.priorities)
+
+
+def play(facts, away_end=20, home_end=60):
+    """The base game with play-by-play: 34 away shots, 14 home shots, and faceoffs mostly in
+    the home team's end (the away team attacks high x)."""
+    where = spots(1, 500, home_end) + spots(2, 100, away_end, "hit")
+    return replace(facts, shots=shots_for(facts, 34, 14), spots=where)
+
+
+def test_a_team_ahead_on_shots_pressure_and_territory_carried_the_play():
+    facts = play(game())
+    assert check(facts).problems == ()
+    found = storylines.detect(facts, check(facts))
+    story = next(s for s in found if s.key == "control_in_loss")
+    # Awayville dominated and lost: behind only the comeback and the last-minute winner.
+    assert [s.key for s in found][:3] == ["comeback", "late_winner", "control_in_loss"]
+    assert story.team_id == AWAY.id
+    assert "34" in story.sentence and "14" in story.sentence and "Hometown's end" in story.sentence
+    assert [label for label, _ in story.numbers] == [
+        "Shots on goal",
+        "Minutes with the pressure",
+        "Share of the game in each end",
+    ]
+    assert story.tip == storylines.TIPS["control"]
+    assert "shot_edge" not in [s.key for s in found]  # the shot count is not said twice
+    assert "possession" not in story.sentence.lower()
+
+
+def test_two_of_three_is_the_smaller_line_and_a_split_verdict_is_no_line_at_all():
+    # Territory even: shots and pressure still say Awayville had more of the play.
+    facts = play(game(), away_end=60, home_end=40)
+    found = {s.key: s for s in storylines.detect(facts, check(facts))}
+    assert "control_in_loss" not in found
+    edge = found["play_edge_in_loss"]
+    assert edge.sentence.startswith("Awayville had more of the play in a loss: they outshot")
+    assert len(edge.numbers) == 2
+    # Territory clearly the other way: the measures disagree, so we say nothing.
+    facts = play(game(), away_end=140, home_end=0)
+    assert not set(storylines.CONTROL_KEYS) & set(keys(facts))
+    # Without play-by-play there is nothing to measure.
+    assert not set(storylines.CONTROL_KEYS) & set(keys(game()))
+
+
+def test_three_goals_in_one_period_is_a_storyline():
+    facts = game()
+    goals = [
+        goal(1, 100, AWAY, 11, "Ava Away", 1, 0),
+        goal(1, 400, AWAY, 12, "Bea Away", 2, 0),
+        goal(2, 300, HOME, 21, "Hana Home", 2, 1),
+        goal(2, 900, HOME, 21, "Hana Home", 2, 2),
+        goal(2, 1150, HOME, 22, "Ida Home", 2, 3, game_winner=True),
+    ]
+    facts = replace(facts, summary=replace(facts.summary, goals=goals))
+    story = next(s for s in storylines.detect(facts, check(facts)) if s.key == "big_period")
+    assert story.team_id == HOME.id
+    assert story.sentence in (
+        "Hometown scored 3 times in the 2nd period.",
+        "The 2nd period belonged to Hometown: all 3 of their goals came in it.",
+    )
+    assert "big_period" not in keys(game())  # two in a period is an ordinary night

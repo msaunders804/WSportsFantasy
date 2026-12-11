@@ -44,6 +44,7 @@ HOCKEY: tuple[Group, ...] = (
             Word("Overtime", TIPS["overtime"]),
             Word("Shootout", TIPS["shootout"]),
             Word("Faceoff", TIPS["faceoff"].split(" This is the share")[0]),
+            Word("Carrying the play", TIPS["control"]),
             Word(
                 "Line change",
                 "Skaters play in short bursts of under a minute, then swap with teammates "

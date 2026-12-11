@@ -9,12 +9,20 @@ from dataclasses import dataclass, field
 
 @dataclass(frozen=True)
 class ReviewConfig:
-    # Goalie steal: the winning goalie's save percentage, while her team was outshot by this many.
-    steal_min_save_pct: float = 0.940
-    steal_min_shot_gap: int = 8
-    # A strong night in goal that is not a steal or a shutout.
-    goalie_min_save_pct: float = 0.930
-    goalie_min_shots: int = 20
+    # A goalie leads a page only for a shutout or an unusually busy night: this many shots faced
+    # (about 1 start in 13 since 2024) with at least this save percentage. A good night on an
+    # ordinary number of shots is the norm, so it is left to the goalie table.
+    goalie_busy_min_shots: int = 38
+    goalie_busy_min_save_pct: float = 0.900
+    # Controlling a game: ahead by at least this much on all three measures at once. Shots on
+    # goal, minutes with the pressure (of the game's 60 or so), and percentage points of the
+    # action in the other team's end. About 1 game in 4 since 2024 has a team that clears all
+    # three, and that team lost a little over half of them.
+    control_min_shot_gap: int = 8
+    control_min_minute_gap: int = 12
+    control_min_territory_gap: int = 10
+    # One big period: this many goals by one team in a single period.
+    big_period_goals: int = 3
     # Comeback (winner) and "built a lead" (the other side of the same game).
     comeback_min_deficit: int = 2
     # Late heroics: the go-ahead goal came this close to the end of the third period.
@@ -68,22 +76,26 @@ class ReviewConfig:
         default_factory=lambda: {
             "league_record": 96,
             "franchise_first": 92,
-            "goalie_steal": 90,
             "comeback": 88,
             "overtime_winner": 86,
             "shutout": 85,
             "late_winner": 84,
             "hat_trick": 82,
             "shootout_win": 80,
+            "control_in_loss": 79,
+            "control": 78,
+            "goalie_busy": 74,
             "third_period_winner": 63,
             "debut": 50,  # plus the debut bonuses below
             "league_record_tied": 72,
             "big_night": 70,
+            "big_period": 68,
             "shot_edge_in_loss": 66,
             "special_teams": 64,
             "two_goals": 62,
-            "goalie_night": 60,
             "goalie_debut": 58,
+            "play_edge_in_loss": 58,
+            "play_edge": 56,
             "built_lead": 55,
             "first_goal": 50,
             "shot_edge": 45,
